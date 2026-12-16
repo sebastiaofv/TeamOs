@@ -140,7 +140,18 @@ main{width:min(100%,177.7777778vh);width:min(100%,177.7777778dvh)}
  .screen svg{touch-action:pan-x pan-y pinch-zoom}
  .tools,.controls{display:none}
 }
+#reader-dialog{width:min(440px,92vw);padding:24px;border:1px solid #375071;border-radius:14px;background:#0d1d35;color:#f4f8ff;font:16px/1.5 system-ui,sans-serif}
+#reader-dialog::backdrop{background:#020a19b8}
+#reader-dialog h2{font-size:21px;letter-spacing:-.03em}
+#reader-dialog p{margin:12px 0 22px;color:#c5d5ef}
+#reader-dialog .choices{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px}
+#reader-dialog button{width:auto;height:auto;border:1px solid #577699;border-radius:7px;padding:8px 14px;font-size:15px}
+#reader-dialog #show-local{background:#174bdc;border-color:#487aff}
+#reader-dialog.reading{width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0}
+#reader-dialog.reading #reader-warning{display:none}
+#local-view>div{overflow:auto;height:100dvh}
 @media print{
+ #reader-dialog{display:none!important}
  @page{size:16in 9in;margin:0}
  html,body,main{background:white!important;display:block;width:100%!important;height:auto!important;min-height:0;aspect-ratio:auto;overflow:visible;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .screen{position:relative;visibility:visible;break-inside:avoid;break-after:page;aspect-ratio:16/9}
@@ -709,9 +720,177 @@ main{width:min(100%,177.7777778vh);width:min(100%,177.7777778dvh)}
   <button type="button" id="prev" title="Anterior (←)" aria-label="Diapositivo anterior" disabled><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
   <button type="button" id="next" title="Seguinte (→)" aria-label="Diapositivo seguinte"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
 </nav>
-<nav class="tools" aria-label="Apresentação"><button id="speaker" type="button" aria-label="Abrir notas em janela separada" title="Janela do apresentador (P)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M12 17v4M8 21h8M7 8h10M7 12h6"/></svg></button><button type="button" id="full" aria-label="Alternar ecrã inteiro" title="Ecrã inteiro (F)"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></svg></button>
+<nav class="tools" aria-label="Apresentação"><button id="speaker" type="button" aria-label="Abrir guião do apresentador numa janela separada" title="Guião do apresentador (P)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M12 17v4M8 21h8M7 8h10M7 12h6"/></svg></button><button type="button" id="full" aria-label="Alternar ecrã inteiro" title="Ecrã inteiro (F)"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></svg></button>
 </nav>
 </main>
+<dialog id="reader-dialog" aria-label="Guião do apresentador">
+  <div id="reader-warning">
+    <h2>O guião não abriu noutra janela</h2>
+    <p>Se mostrares o guião aqui, o público também verá as notas. Para as manter em privado, abre o HTML diretamente no navegador e prime&nbsp;P.</p>
+    <div class="choices">
+      <button id="dismiss-reader" type="button">Cancelar</button>
+      <button id="show-local" type="button">Mostrar neste ecrã</button>
+    </div>
+  </div>
+  <div id="local-view"></div>
+</dialog>
+<template id="presenter-view">
+  <style>
+    :root,:host{color-scheme:dark;--speech-size:20px;--accent:#8bc9ff}
+    *{box-sizing:border-box}
+    body,:host{margin:0;background:#091528;color:#f4f8ff;font:16px/1.45 system-ui,sans-serif}
+    header{position:sticky;top:0;background:#0d1d35;border-bottom:1px solid #293d59;z-index:1}
+    .bar,main{max-width:1080px;margin:auto;padding-inline:clamp(16px,4.4vw,48px)}
+    .bar,nav,.tools,.size,.picker,.label{display:flex;align-items:center;gap:8px}
+    .bar{justify-content:space-between;flex-wrap:wrap;padding-block:12px}
+    button,select,.picker{font:550 15px/1.25 system-ui,sans-serif;color:inherit;cursor:pointer}
+    button,.picker{min-height:38px;border:1px solid #375071;border-radius:7px;background:#152947;padding:7px 12px}
+    button:not(:disabled):hover,.picker:hover{background:#213e68}
+    button:disabled{opacity:.42;cursor:default}
+    button:focus-visible,.picker:focus-within,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .picker{position:relative;font-variant-numeric:tabular-nums}
+    .picker::after{content:"";width:6px;height:6px;margin:-3px 1px 0 3px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+    select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+    option{background:#132748;color:white}
+    .size{gap:4px}
+    .size button{min-width:42px;padding-inline:8px}
+    #larger{font-size:17px}
+    .clock{display:flex;align-items:center;gap:10px;margin-left:12px;color:#b2c7e5;font-size:14px}
+    time{font-size:19px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+    main{padding-block:26px 36px}
+    .label{font-size:15px;color:#bacce5;gap:16px}
+    .label strong{font-size:13px;text-transform:uppercase;letter-spacing:.13em;color:var(--accent)}
+    #duration{padding-left:16px;border-left:1px solid #476282}
+    h1{font-size:clamp(24px,3.35vw,37px);line-height:1.15;letter-spacing:-.035em;margin:8px 0 22px}
+    article{font-size:var(--speech-size);line-height:1.46;overflow-wrap:anywhere}
+    p{margin:0 0 .76em}
+    p:last-child{margin-bottom:0;color:#a6d9ff}
+    aside{border-top:1px solid #2c405b;margin-top:24px;padding-top:15px;display:flex;align-items:baseline;gap:18px;font-size:14px;color:#a7bbda}
+    #sources{display:flex;flex-wrap:wrap;gap:6px 16px}
+    a{color:#aac9f3;text-underline-offset:3px}
+    @media(max-width:640px){
+      .bar{gap:6px;padding-block:8px}
+      button,.picker{font-size:14px;padding-inline:8px}
+      .clock span{display:none}
+      .clock{margin-left:2px}
+      main{padding-block:18px}
+    }
+    @media(max-width:470px){
+      .bar{justify-content:center}
+      nav{width:100%;justify-content:space-between}
+      .tools{width:100%;justify-content:space-between}
+      .clock span{display:inline}
+    }
+  </style>
+  <header>
+    <div class="bar">
+      <nav aria-label="Diapositivos">
+        <button id="back" type="button">Anterior</button>
+        <label class="picker">
+          <span id="position" aria-hidden="true"></span>
+          <select aria-label="Ir para o diapositivo"></select>
+        </label>
+        <button id="forward" type="button">Seguinte</button>
+      </nav>
+      <div class="tools">
+        <div class="size" role="group" aria-label="Tamanho do texto do guião">
+          <button type="button" id="smaller" aria-label="Diminuir letra" title="Diminuir letra">A−</button>
+          <button type="button" id="larger" aria-label="Aumentar letra" title="Aumentar letra">A+</button>
+        </div>
+        <button id="close-reader" type="button" hidden>Fechar</button>
+        <div class="clock"><span>Tempo total</span><time>00:00</time></div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="label"><strong>Guião oral</strong><span id="duration"></span></div>
+    <h1 id="subject" aria-live="polite"></h1>
+    <article id="speech" aria-labelledby="subject"></article>
+    <aside><span>Fontes</span><div id="sources"></div></aside>
+  </main>
+</template>
+<script id="presenter-code">
+// A janela e a vista local usam o mesmo guião, sem armazenamento do navegador.
+function mountReader(root,{notes,sources,start},change,closeLocal){
+ const find=selector=>root.querySelector(selector);
+ const target=root.host||window;
+ const fmt=i=>String(i).padStart(2,'0');
+ const sel=find('select'),back=find('#back'),forward=find('#forward');
+ let index=-1;
+ function show(n){
+  if(!Number.isInteger(n)||n<0||n>=notes.length||n===index)return;
+  index=n;
+  const {title,seconds,speech}=notes[n];
+  const minutes=Math.floor(seconds/60),remaining=seconds%60;
+  find('#position').textContent=fmt(n+1)+' / '+fmt(notes.length);
+  sel.value=n;
+  find('#duration').textContent=[minutes&&minutes+' min',remaining&&remaining+' s'].filter(Boolean).join(' ');
+  find('h1').textContent=title;
+  find('#speech').replaceChildren(...speech.map(paragraph=>{
+   const p=document.createElement('p');
+   p.textContent=paragraph;
+   return p;
+  }));
+  find('#sources').replaceChildren(...(sources[n+1]||[]).map(([text,url])=>{
+   const a=document.createElement('a');
+   a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+   return a;
+  }));
+  back.disabled=n===0;
+  forward.disabled=n===notes.length-1;
+  target.scrollTo(0,0);
+ }
+ function move(n){
+  if(n<0||n>=notes.length)return;
+  show(n);
+  change(n);
+ }
+ notes.forEach(({title},i)=>sel.add(new Option(fmt(i+1)+' · '+title,i)));
+ sel.onchange=()=>move(+sel.value);
+ back.onclick=()=>move(index-1);
+ forward.onclick=()=>move(index+1);
+ const smaller=find('#smaller'),larger=find('#larger');
+ let size=20;
+ function resizeText(delta){
+  size=Math.max(16,Math.min(34,size+delta));
+  (root.host||document.documentElement).style.setProperty('--speech-size',size+'px');
+  smaller.disabled=size===16;
+  larger.disabled=size===34;
+ }
+ smaller.onclick=()=>resizeText(-2);
+ larger.onclick=()=>resizeText(2);
+ if(closeLocal){
+  const close=find('#close-reader');
+  close.hidden=false;
+  close.onclick=closeLocal;
+  close.focus();
+ }
+ root.addEventListener('keydown',e=>{
+  if(e.target===sel||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+  if(e.key===' '&&e.target.tagName==='BUTTON')return;
+  if(['ArrowRight','PageDown',' '].includes(e.key))move(index+1);
+  else if(['ArrowLeft','PageUp'].includes(e.key))move(index-1);
+  else if(e.key==='Home')move(0);
+  else if(e.key==='End')move(notes.length-1);
+  else return;
+  e.preventDefault();
+ });
+ const t0=Date.now();
+ const tick=setInterval(()=>{
+  const s=Math.floor((Date.now()-t0)/1000);
+  find('time').textContent=fmt(Math.floor(s/60))+':'+fmt(s%60);
+ },1000);
+ show(start);
+ return {show,stop:()=>clearInterval(tick)};
+}
+function startPopup(model){
+ const {port1,port2}=new MessageChannel();
+ const reader=mountReader(document,model,n=>port1.postMessage(n));
+ port1.onmessage=event=>reader.show(event.data);
+ // Só o canal é entregue à janela de origem. O texto já está nesta página.
+ if(window.opener)window.opener.postMessage('teamos:reader-ready','*',[port2]);
+}
+</script>
 <script>
 const inlineMode=false;
 function sculpt(canvas,opts={}) {
@@ -761,84 +940,146 @@ function sculpt(canvas,opts={}) {
 }
 
 const notes = [
-  [
-    "TeamOS",
-    30,
-    "Como planeamos a evolução dos produtos quando a mesma equipa também tem de assegurar o serviço diário? Foi desta necessidade que nasceu o TeamOS, uma iniciativa que não estava prevista no plano de atividades.",
-    "Vamos mostrar como passamos do plano conjunto ao trabalho de cada pessoa e como a área de negócio pode acompanhar uma entrega. Depois, explicamos como usámos IA para desenvolver o TeamOS. Terminamos com uma demonstração de cinco minutos."
-  ],
-  [
-    "Entre o suporte e os novos projetos",
-    75,
-    "Temos oito aplicações em produção e três projetos em curso. Quem prepara uma nova entrega pode ter de interromper o trabalho para corrigir uma aplicação em produção. Quando isso acontece, precisamos de saber o que estava planeado, quem tem disponibilidade e que prazo pode ser afetado.",
-    "A imagem mostra o ponto de partida do TeamOS. O quadro pessoal já permitia pesquisar tarefas, filtrar prioridades e ordenar prazos. Para o podermos usar em equipa, precisávamos de ligar as tarefas de cada pessoa ao plano dos vários projetos e de dar às áreas de negócio uma forma de acompanhar as entregas."
-  ],
-  [
-    "O que faltava nas opções disponíveis?",
-    100,
-    "Os vistos indicam funções que a ferramenta oferece diretamente. A comparação toma o Excel de computador, o Planner Básico e o Trello Standard como referências. No Excel, por exemplo, conseguimos construir um cronograma com um modelo. Ficaria a nosso cargo manter as fórmulas e as relações entre tarefas. No GitHub, as dependências aplicam-se aos issues. A última linha refere-se a trabalhar diretamente nos ficheiros locais do projeto.",
-    "O GitHub Projects serviu bem o desenvolvimento. Havia também pessoas e processos fora do GitHub. No nosso caso, o custo das licenças inviabilizou o acesso previsto ao Azure DevOps. As restrições à partilha externa limitaram o uso do Trello com informação interna. Precisávamos de combinar o planeamento, a validação pelo negócio e o controlo dos ficheiros na mesma ferramenta."
-  ],
-  [
-    "Uma visão integrada da atividade da equipa",
-    95,
-    "No exemplo fictício, a equipa tem de validar os dados de origem no dia 12 e o relatório no dia 13. Vistos em separado, são dois prazos. Vistos em conjunto, mostram que um atraso na correção dos dados pode consumir o tempo disponível para validar o relatório.",
-    "Com a opção Todos, comparamos os calendários dos projetos ativos no Roadmap. O Quadro permite filtrar o trabalho de cada pessoa e o Planeador permite organizar a semana. A equipa decide o que precisa de ser reagendado. Para acompanhar uma entrega com o negócio, abrimos o Dashboard do respetivo projeto. Um portal de submissão de pedidos seria uma evolução futura."
-  ],
-  [
-    "Um produto, vários projetos",
-    80,
-    "Um produto responde a uma necessidade contínua. Um projeto tem um objetivo e um horizonte de entrega definidos. Aqui, a informação de mercados é o produto. A exportação do relatório e a qualidade dos dados são dois projetos que contribuem para esse objetivo.",
-    "Cada projeto pode ter a sua equipa, as suas regras e o seu calendário. Quando um erro detetado no relatório tem origem nos dados, podemos transferir o trabalho para o projeto adequado dentro do mesmo produto, mantendo a identidade, o histórico e os comentários. Essa possibilidade evita voltar a registar o problema e perder o contexto."
-  ],
-  [
-    "Do pedido à validação pelo negócio",
-    120,
-    "Queremos combinar ciclos de duas semanas inspirados em Scrum com a gestão visual e os limites de trabalho em curso de Kanban. Na preparação do backlog, identificamos o benefício esperado e os critérios de aceitação. No planeamento, escolhemos um objetivo para o sprint e o trabalho que cabe na capacidade da equipa. No dia a dia, revemos o quadro e as dependências antes de começar mais tarefas.",
-    "Na revisão, a área de negócio testa a entrega com base nos critérios acordados. Se descobrir uma nova necessidade, voltamos a ordená-la no backlog. Na retrospetiva, escolhemos uma melhoria na forma de trabalhar. O suporte continua a chegar durante o sprint. Uma urgência implica tornar visível o trabalho que adiamos. A duração dos ciclos e os limites de trabalho em curso são escolhas da equipa."
-  ],
-  [
-    "Seis módulos, uma plataforma",
-    100,
-    "No Roadmap vemos quando queremos entregar e como se relacionam as fases. Na Tabela abrimos uma história, vemos as tarefas associadas e ordenamos o trabalho que ainda aguarda planeamento. O Quadro mostra em que estado está cada tarefa e se o pedido aguarda validação. O Planeador permite reservar tempo para tarefas de vários projetos na mesma semana.",
-    "O Dashboard permite acompanhar a evolução do trabalho. O Controlo do projeto guarda os riscos, as decisões e as entregas associados a cada fase ou marco. Um gestor pode seguir uma entrega desde a data prevista até ao trabalho concreto sem ter de manter uma lista separada para cada reunião."
-  ],
-  [
-    "Cada projeto pode ter o seu próprio fluxo",
-    75,
-    "Estas duas sequências são exemplos de configuração. Em desenvolvimento, queremos acompanhar a implementação e os testes. Na revisão de um relatório, a equipa pode preferir distinguir preparação, revisão e aprovação. Podemos definir as colunas, as passagens permitidas e se uma mudança deve ser sugerida, automática ou feita manualmente. A aceitação funcional de uma história continua a exigir validação.",
-    "No exemplo do relatório, o desenvolvimento termina quando as duas tarefas técnicas ficam concluídas. A história continua em testes até alguém registar a aceitação. A equipa pode configurar uma sugestão para mudar a história de estado, deixando a decisão de aceitar o resultado a uma pessoa."
-  ],
-  [
-    "O projeto como base de conhecimento",
-    95,
-    "Imaginemos que temos de substituir a pessoa que acompanha o relatório. No Controlo do projeto encontramos o risco de receber tarde o ficheiro, o plano para mitigar esse risco e o motivo da decisão de conferir os totais. O ficheiro já foi entregue, mas o marco continua por concluir enquanto se aguarda a aceitação.",
-    "As dependências indicam o que pode ser afetado por um atraso. Nos detalhes de cada item, os comentários e os anexos guardam o contexto. A linha temporal permite consultar uma versão anterior do projeto em modo de leitura e, se necessário, restaurá-la. Isto facilita a passagem de trabalho entre pessoas e a preparação de reuniões de acompanhamento."
-  ],
-  [
-    "Os ficheiros do projeto e o potencial da IA",
-    100,
-    "A aplicação corre no navegador, seja distribuída por um site interno ou aberta a partir de um HTML autónomo. O utilizador dá acesso à pasta do projeto. O estado atual, o histórico e os anexos ficam separados. É possível analisar o plano sem incluir todo o histórico ou os ficheiros anexos.",
-    "Com uma ferramenta autorizada para os dados em causa, podemos selecionar a informação necessária para rever critérios de aceitação, identificar inconsistências, resumir o progresso ou preparar o próximo planeamento. Por exemplo, a equipa pode pedir uma lista de histórias sem critérios claros. A análise é externa ao TeamOS e alguém verifica as sugestões antes de as aplicar."
-  ],
-  [
-    "Como construímos o TeamOS",
-    115,
-    "Definimos o comportamento esperado e a arquitetura, preparámos instruções e exemplos para os agentes e avaliámos os resultados. Os agentes geraram todo o código da aplicação. As etiquetas no GitHub distinguiam o que aguardava esclarecimentos, implementação ou revisão. Um agente trabalhava num ramo próprio e outro modelo revia a alteração no pull request.",
-    "Esta iniciativa nasceu fora do plano inicial. Trabalhámos cerca de três meses de forma mais intensa, sobretudo ao fim do dia e aos fins de semana. Chegámos a pagar do nosso bolso cinco subscrições pessoais de cerca de 20 euros por mês cada. Em futuros projetos, interessa avaliar se as licenças permitem implementar e rever em paralelo, com os modelos adequados a cada tarefa."
-  ],
-  [
-    "A evolução do papel do engenheiro de software",
-    100,
-    "A experiência de engenharia foi essencial para decidir onde separar a interface, as regras de negócio e a gravação dos dados. Por exemplo, separar o estado atual do histórico permite abrir o projeto sem carregar todos os eventos. Essa regra orientou os agentes e deu-nos um resultado concreto a verificar.",
-    "Também verificámos o que a aplicação fazia em situações que podiam parecer iguais. Uma tarefa concluída e uma história aceite têm significados diferentes. Os testes automáticos, a revisão por outro modelo e a validação funcional em equipa complementam-se. Preparar instruções, escolher ferramentas e saber avaliar os resultados passam a fazer parte do trabalho de engenharia."
-  ],
-  [
-    "Software Factory",
-    115,
-    "A Software Factory é uma experiência posterior ao desenvolvimento inicial. Estamos a testar a coordenação automática das etapas a partir de uma tarefa no GitHub. Se os testes ou a revisão falharem, o trabalho volta à implementação, até ao limite de três rondas. A aprovação pode levar à integração automática após nova verificação. Os casos que precisam de uma decisão humana voltam à equipa.",
-    "Demonstração de cinco minutos. Abrir o Roadmap em Todos e comparar os dois projetos. Escolher Relatório diário de mercados e abrir a história de exportação na Tabela. Comparar as perspetivas do Quadro e mostrar os automatismos. Terminar no Controlo do projeto e no Dashboard, ligando o risco registado à entrega que aguarda aceitação."
-  ]
+  {
+    "title": "TeamOS",
+    "seconds": 30,
+    "speech": [
+      "Começo com uma pergunta. Imaginem que amanhã de manhã temos de interromper o trabalho para resolver um problema numa aplicação que está em produção. Se isso nos ocupar o dia, que entrega vai ficar para trás?",
+      "Foi para conseguirmos responder a perguntas como esta que criámos o TeamOS. Hoje vamos mostrar-vos a ferramenta e contar como a desenvolvemos com inteligência artificial."
+    ]
+  },
+  {
+    "title": "Entre o suporte e os novos projetos",
+    "seconds": 75,
+    "speech": [
+      "Neste momento, temos oito aplicações em produção e três projetos em curso. E quem está a desenvolver as novas funcionalidades é também quem dá apoio às aplicações que já estão em utilização.",
+      "Por isso, quando alguém nos pergunta se conseguimos entregar uma alteração até sexta-feira, olhar só para o plano desse projeto pode dar-nos uma resposta enganadora. A pessoa de quem precisamos para testar a alteração pode já ter a manhã de sexta-feira reservada para dar apoio a outra aplicação.",
+      "O que veem à direita é a primeira versão do TeamOS, de fevereiro de 2026. Era um quadro pessoal, bastante simples, onde já se podiam pesquisar tarefas, filtrar por prioridade e ordenar por prazo.",
+      "A certa altura percebemos que, se conseguíssemos cruzar o trabalho de toda a equipa, aquele quadro podia ajudar-nos a decidir que compromissos assumir. Que alternativas tínhamos à disposição?"
+    ]
+  },
+  {
+    "title": "O que faltava nas opções disponíveis?",
+    "seconds": 100,
+    "speech": [
+      "É natural perguntarem por que razão decidimos desenvolver uma ferramenta de gestão de projetos, quando já existem tantas. Se olharem para a primeira linha, todas nos permitem registar tarefas e prazos. As diferenças começam a aparecer à medida que descemos no quadro.",
+      "Peguemos no Excel. Conseguimos montar um plano, desenhar um cronograma e até calcular datas com fórmulas. Agora imaginem que muda um prazo e há quatro tarefas que dependem dele. Alguém tem de garantir que essas relações estão bem definidas e continuam a funcionar à medida que o projeto cresce.",
+      "No Planner, algumas das funções de que precisávamos, como as dependências e os sprints, exigem um plano superior ao Básico. O GitHub funcionou bem para desenvolver o próprio TeamOS, mas também queríamos envolver colegas que trabalham fora desse ambiente.",
+      "O acesso ao Azure DevOps acabou por não avançar por causa do custo das licenças. E, no caso do Trello, tínhamos restrições à partilha de informação interna.",
+      "Precisávamos de planear vários projetos, envolver quem ia validar as entregas e poder escolher onde guardar os ficheiros. Foi essa combinação que nos levou a avançar com o TeamOS."
+    ]
+  },
+  {
+    "title": "Uma visão integrada da atividade da equipa",
+    "seconds": 95,
+    "speech": [
+      "Para vos mostrar a diferença, preparámos dois projetos fictícios que vamos abrir daqui a pouco. Um trata da qualidade dos dados e o outro da produção de um relatório diário.",
+      "Reparem nas duas datas. No dia doze, a equipa prevê ter os dados de origem validados. No dia treze, a área de negócio conta testar o relatório. Se a correção dos dados passar para a tarde do dia treze, continuamos a ter a mesma data de entrega no plano. Mas quanto tempo sobra para testar?",
+      "Na vista que têm aqui, conseguimos ver os dois calendários em conjunto. A coordenação pode decidir qual dos trabalhos tem prioridade. O gestor de projeto consegue explicar o impacto de um atraso. E quem vai fazer a correção pode consultar a agenda da semana e identificar o que terá de reagendar.",
+      "Para os colegas do negócio, há uma vantagem muito concreta. Podemos avisá-los a tempo de reservarem outra altura para validar o relatório. E é precisamente esse relatório que liga os dois projetos."
+    ]
+  },
+  {
+    "title": "Um produto, vários projetos",
+    "seconds": 80,
+    "speech": [
+      "Para quem recebe o relatório todos os dias, é relativamente indiferente se a equipa tem um projeto ou dois. O que interessa é receber informação correta e a tempo de a utilizar.",
+      "É por isso que distinguimos o produto dos projetos. Neste exemplo, o produto é a Informação de Mercados. Podemos terminar o projeto que permite exportar o relatório por data e continuar a melhorar a qualidade dos dados que o alimentam.",
+      "Imaginem que alguém encontra duas linhas iguais no ficheiro exportado. É natural que registe o problema no projeto do relatório. Ao investigar, a equipa percebe que a duplicação já vinha do ficheiro de origem.",
+      "Nesse caso, podemos transferir o registo para o outro projeto do mesmo produto, mantendo os comentários e o histórico. Quem recebe o trabalho consegue ver o que já foi investigado. E quem fez o pedido não tem de explicar o problema uma segunda vez."
+    ]
+  },
+  {
+    "title": "Do pedido à validação pelo negócio",
+    "seconds": 120,
+    "speech": [
+      "Como é que queremos organizar este trabalho no dia a dia? A nossa proposta é combinar sprints de duas semanas, inspirados em Scrum, com um quadro Kanban que também nos permita gerir o suporte.",
+      "Vamos pegar num pedido simples. Um colega diz-nos que precisa de exportar o relatório de um determinado dia. Antes de começarmos a desenvolver, perguntamos-lhe como é que vai confirmar que o ficheiro está certo.",
+      "Neste caso, chegamos a três critérios. O ficheiro só pode ter registos do dia escolhido, cada registo deve aparecer uma única vez e o total tem de coincidir com o que aparece no ecrã.",
+      "Com isto claro, conseguimos comparar o pedido com os restantes, perceber o esforço envolvido e decidir se cabe no próximo sprint. Durante essas duas semanas, revemos o quadro todos os dias e procuramos terminar o que já começámos.",
+      "E se, a meio, surgir uma urgência em produção? Avaliamos o impacto. Se for preciso interromper uma tarefa, deixamos claro qual foi a tarefa adiada e revemos o prazo com as pessoas afetadas.",
+      "No fim do sprint, voltamos ao colega que fez o pedido e testamos o ficheiro com ele. O que aprendermos nessa revisão ajuda-nos a definir as prioridades do ciclo seguinte."
+    ]
+  },
+  {
+    "title": "Seis módulos, uma plataforma",
+    "seconds": 100,
+    "speech": [
+      "Se acompanharmos este pedido dentro do TeamOS, é mais fácil perceber para que servem os seis módulos que veem aqui.",
+      "À esquerda temos o planeamento. No Roadmap vemos a data em que queremos validar o relatório. Na Tabela podemos abrir o pedido e ver as duas tarefas que lhe estão associadas. Uma é filtrar os dados pela data escolhida. A outra é gerar o ficheiro e conferir os totais.",
+      "Ao centro temos o trabalho do dia a dia. No Quadro vemos se a tarefa já começou, se está em testes ou se está concluída. No Planeador podemos reservar, por exemplo, a manhã de quinta-feira para uma correção e ver o que já estava previsto para os outros projetos.",
+      "À direita temos o acompanhamento. O Dashboard permite perceber o que avançou desde a última reunião. No Controlo do projeto encontramos os riscos, as decisões e as entregas que ainda aguardam validação.",
+      "A vantagem é que, quando atualizamos uma tarefa, essa alteração fica disponível nas várias vistas. Não temos de voltar a escrever a mesma informação para preparar a reunião de acompanhamento."
+    ]
+  },
+  {
+    "title": "Cada projeto pode ter o seu próprio fluxo",
+    "seconds": 75,
+    "speech": [
+      "Há uma palavra que costuma gerar alguma confusão entre quem desenvolve uma aplicação e quem a vai utilizar. É a palavra «pronto».",
+      "Se perguntarmos à equipa técnica se a exportação está pronta, a resposta pode ser sim. O filtro funciona, o ficheiro é gerado e os testes passaram. Mas, se perguntarmos à pessoa que pediu o relatório se já o pode distribuir, a resposta pode ser «ainda não o validei».",
+      "No TeamOS conseguimos representar estes dois momentos. Quando termina a última tarefa técnica, a aplicação pode sugerir que o pedido passe a testes ou fazer essa passagem automaticamente. A aceitação continua a ser feita por uma pessoa.",
+      "Na segunda linha, veem como uma equipa pode usar o mesmo quadro para preparar, rever e aprovar relatórios. É a própria equipa que define as etapas e as passagens permitidas entre elas."
+    ]
+  },
+  {
+    "title": "O projeto como base de conhecimento",
+    "seconds": 95,
+    "speech": [
+      "Imaginem agora que amanhã têm de assumir o acompanhamento deste relatório e que a pessoa que o conhece melhor está de férias. Por onde é que começavam?",
+      "Se abrirmos o Controlo do projeto, encontramos três informações que fazem diferença logo no primeiro dia. Sabemos que o ficheiro de origem pode chegar tarde e que há uma hora combinada para confirmar a receção. Sabemos que foi decidido conferir os totais antes da publicação e conseguimos consultar a razão dessa decisão. E sabemos que o ficheiro já foi entregue, mas continua a aguardar validação.",
+      "Este último detalhe é importante. Enquanto a entrega estiver por aceitar, o marco a que está associada fica por concluir.",
+      "Se precisarmos de perceber como chegámos aqui, podemos abrir os comentários, consultar os anexos e seguir as ligações entre tarefas. Podemos até voltar a uma data anterior para ver como estava o projeto nessa altura.",
+      "Assim, quando o trabalho muda de mãos, a pessoa que o recebe tem um ponto de partida. E a forma como guardamos esta informação abre outra possibilidade."
+    ]
+  },
+  {
+    "title": "Os ficheiros do projeto e o potencial da IA",
+    "seconds": 100,
+    "speech": [
+      "O TeamOS corre no navegador. Podemos disponibilizá-lo num site interno ou abrir um único ficheiro HTML. Em qualquer dos casos, escolhemos a pasta do projeto e damos ao navegador autorização para trabalhar nessa pasta.",
+      "Reparem no ficheiro que está destacado ao centro, o project.json. É aí que guardamos o estado atual do projeto. Temos lá os pedidos, as tarefas e o planeamento. O histórico e os anexos ficam separados.",
+      "Porque é que isto é interessante para a inteligência artificial? Imaginem que estamos a preparar o próximo sprint e queremos perceber quais dos pedidos ainda estão demasiado vagos para podermos estimar o esforço.",
+      "Com uma ferramenta autorizada para esses dados, podemos selecionar a informação necessária e pedir uma primeira análise. Por exemplo, se um pedido disser apenas «melhorar o relatório», que perguntas devemos fazer a quem o escreveu antes de começar?",
+      "Somos nós que escolhemos a informação e avaliamos as sugestões. O TeamOS não envia automaticamente os dados para um modelo.",
+      "Até aqui, falámos de como a IA nos pode ajudar a gerir um projeto. Agora gostava de vos mostrar como a usámos para construir a própria aplicação."
+    ]
+  },
+  {
+    "title": "Como construímos o TeamOS",
+    "seconds": 115,
+    "speech": [
+      "Estes cem por cento referem-se ao código da aplicação. Foi todo gerado por agentes de inteligência artificial. E vale a pena explicar o que é que isto implicou do nosso lado.",
+      "O nosso trabalho começava no GitHub. Descrevíamos o que queríamos que a aplicação fizesse, dávamos exemplos e definíamos como iríamos testar o resultado. Usávamos etiquetas para sabermos o que já podia avançar, o que precisava de esclarecimentos e o que estava à espera de revisão.",
+      "Ao longo do projeto, usámos Claude, GPT e Gemini. Escolhíamos um modelo para implementar a alteração e outro para rever o código. Como cada alteração era feita num ramo separado, conseguíamos trabalhar em várias funcionalidades em paralelo.",
+      "Tínhamos testes unitários e testes automáticos no navegador. Depois, ambos experimentávamos a funcionalidade na aplicação. Abríamos também os ficheiros do projeto para confirmar que a informação tinha ficado guardada como pretendíamos.",
+      "Esta iniciativa nasceu fora do plano de atividades. Durante cerca de três meses, trabalhámos sobretudo ao fim do dia e aos fins de semana. Chegámos a pagar do nosso bolso cinco subscrições de cerca de vinte euros por mês cada.",
+      "Isto dá-nos uma referência concreta para projetos futuros. Se quisermos desenvolver e rever em paralelo, vale a pena perceber que modelos e que limites de utilização temos em cada licença."
+    ]
+  },
+  {
+    "title": "A evolução do papel do engenheiro de software",
+    "seconds": 100,
+    "speech": [
+      "Falo aqui também da minha experiência como engenheiro de software. Há uns anos, se me tivessem dito que ia desenvolver uma aplicação desta dimensão sem escrever uma linha de código à mão, teria perguntado logo «Então e o que é que fica para o engenheiro fazer?»",
+      "Dou-vos um exemplo. Quando abrimos um projeto, queremos ver o estado atual do trabalho. Se o projeto já tiver vários anos, faz sentido carregar todas as alterações que alguma vez foram feitas só para abrir o quadro?",
+      "Foi por isso que decidimos separar o estado atual do histórico. Os agentes implementaram essa separação. A nós coube definir como devia funcionar e verificar se, ao pedir uma versão anterior, conseguíamos recuperar a informação certa.",
+      "Há outra competência que ganhou peso. Temos de saber que contexto dar a cada agente, que ferramentas lhe disponibilizar e que exemplo usar para perceber se interpretou bem o pedido.",
+      "E houve uma coisa que nos chamou a atenção. Sempre que um agente terminava o trabalho, lá íamos nós pedir a outro que o revisse. Até que ponto podíamos automatizar essa coordenação?"
+    ]
+  },
+  {
+    "title": "Software Factory",
+    "seconds": 115,
+    "speech": [
+      "É essa a ideia da Software Factory. É uma experiência mais recente. Quando construímos o TeamOS, éramos nós que coordenávamos os agentes. Agora estamos a testar até onde conseguimos automatizar essa sequência.",
+      "Partimos de um pedido no GitHub com a etiqueta «factory». Na configuração que estamos a experimentar, o Claude lê o pedido e, se faltar informação, faz perguntas. Quando o pedido está claro, o Codex prepara a especificação e define como se vai verificar o resultado.",
+      "O Claude implementa a alteração. A seguir, correm os testes automáticos e o Codex revê o código. Se houver problemas, a alteração volta para correção. Definimos um limite de três rondas. Se o problema persistir, a equipa intervém.",
+      "Quando as verificações passam, o agente que faz a avaliação final pode autorizar a integração automática ou pedir uma decisão à equipa.",
+      "É isto que queremos aproveitar nos próximos projetos. Podemos reutilizar o processo de revisão e adaptar os testes e as instruções dos agentes a cada nova aplicação.",
+      "Voltemos à pergunta do início. Se amanhã tivermos de interromper o trabalho para resolver uma urgência, que entrega vai ficar para trás? Vou abrir o TeamOS e mostrar-vos como podemos responder, usando os dois projetos que acabámos de ver."
+    ]
+  }
 ];
 const sources = {
   "1": [
@@ -1043,38 +1284,85 @@ function go(n,scroll=true){
  get('#current').textContent=fmt(n+1);deck.style.setProperty('--position',(100*(n+1)/pages.length)+'%');
  get('#prev').disabled=n===0;get('#next').disabled=n===pages.length-1;
  if(scroll&&portrait.matches)pages[n].scrollIntoView({block:'start'});
- if(presenter&&!presenter.closed)syncNotes();
+ syncNotes();
+}
+const readerDialog=get('#reader-dialog'),localView=get('#local-view');
+let readerPort=null,localReader=null,readerUrl=null,readerTimeout;
+function readerModel(){return {notes,sources,start:current}}
+function disposePopup(){
+ clearTimeout(readerTimeout);
+ if(readerPort)readerPort.close();
+ if(readerUrl)URL.revokeObjectURL(readerUrl);
+ readerPort=null;
+ readerUrl=null;
+ presenter=null;
 }
 function syncNotes(){
- if(inlineMode)return;const doc=presenter.document,[name,seconds,first,last]=notes[current];
- doc.querySelector('h1').textContent=name;
- doc.querySelector('select').value=current;
- doc.querySelector('#duration').textContent=fmt(current+1)+' / '+fmt(pages.length)+'   ·   '+(seconds>=60?Math.floor(seconds/60)+' min':'')+(seconds%60?' '+seconds%60+' s':'');
- doc.querySelector('#first').textContent=first;
- doc.querySelector('#last').textContent=last;
- doc.querySelector('#sources').replaceChildren();
- for(const [text,url] of sources[current+1]||[]){
-  const a=doc.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';doc.querySelector('#sources').append(a);
- }
- doc.querySelector('#back').disabled=current===0;doc.querySelector('#forward').disabled=current===pages.length-1;
+ if(localReader)localReader.show(current);
+ if(presenter?.closed)disposePopup();
+ if(readerPort)readerPort.postMessage(current);
 }
+window.addEventListener('message',event=>{
+ if(!presenter||event.source!==presenter||event.data!=='teamos:reader-ready'||!event.ports[0])return;
+ clearTimeout(readerTimeout);
+ readerPort?.close();
+ readerPort=event.ports[0];
+ readerPort.onmessage=({data})=>{
+  if(Number.isInteger(data)&&data>=0&&data<pages.length)go(data);
+ };
+ syncNotes();
+});
+// Se o navegador não abrir a janela, só mostrar as notas no ecrã partilhado
+// depois de uma escolha explícita do apresentador.
+get('#show-local').onclick=()=>{
+ const host=document.createElement('div');
+ localView.append(host);
+ const root=host.attachShadow({mode:'open'});
+ root.append(get('#presenter-view').content.cloneNode(true));
+ readerDialog.classList.add('reading');
+ localReader=mountReader(root,readerModel(),go,()=>readerDialog.close());
+};
+get('#dismiss-reader').onclick=()=>readerDialog.close();
+readerDialog.addEventListener('close',()=>{
+ localReader?.stop();
+ localReader=null;
+ readerDialog.classList.remove('reading');
+ localView.replaceChildren();
+});
 function presenterMode(){
- if(inlineMode)return;if(presenter&&!presenter.closed){presenter.focus();return}
- presenter=window.open('','_blank','popup,width=890,height=780');
- if(!presenter){return}
- const doc=presenter.document;doc.title='TeamOS · Apresentador';doc.documentElement.lang='pt-PT';
- doc.body.innerHTML='<style>body{font:clamp(17px,2.22vw,23px)/1.44 system-ui;background:#0a162b;color:white;margin:4.5%}header,nav,#sources{display:flex;gap:.75em;flex-wrap:wrap;align-items:center}header{justify-content:space-between;margin-bottom:1.55em}h1{font-size:1.7em;line-height:1.18;margin:.35em 0;letter-spacing:-.03em}time,a,#duration{color:#93cdff;font-variant-numeric:tabular-nums}#duration,#sources{font-size:.77em}button,select{background:#1b3d76;color:white;border:1px solid #7398ce77;font:inherit;font-size:.78em;padding:.5em .7em;border-radius:6px;max-width:100%;cursor:pointer}button:disabled{opacity:.4}</style><header><nav><button id="back">Anterior</button><button id="forward">Seguinte</button><select aria-label="Ir para o diapositivo"></select></nav><time>00:00</time></header><div id="duration"></div><h1></h1><p id="first"></p><p id="last"></p><div id="sources"></div>';
- const t0=Date.now();
- presenter.setInterval(()=>{let s=Math.floor((Date.now()-t0)/1000);doc.querySelector('time').textContent=fmt(Math.floor(s/60))+':'+fmt(s%60)},1000);
- const sel=doc.querySelector('select');
- notes.forEach(([title],i)=>sel.add(new Option(fmt(i+1)+' · '+title,i)));
- sel.onchange=()=>go(+sel.value);doc.querySelector('#back').onclick=()=>go(current-1);doc.querySelector('#forward').onclick=()=>go(current+1);
- doc.addEventListener('keydown',e=>{if(e.target.tagName!=='SELECT')navigate(e)});
- syncNotes()
+ if(readerDialog.open)return;
+ if(presenter&&!presenter.closed){presenter.focus();return}
+ disposePopup();
+ // Uma página autónoma também funciona quando o visualizador isola a origem
+ // da janela. A sincronização transmite apenas o número do diapositivo.
+ const model=JSON.stringify(readerModel()).replaceAll('<','\\u003c');
+ const html='<!doctype html><html lang="pt-PT"><head><meta charset="utf-8">'+
+  '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<title>TeamOS · Guião do apresentador</title></head><body>'+
+  get('#presenter-view').innerHTML+'<script>'+get('#presenter-code').textContent+
+  '\nstartPopup('+model+');<\/script></body></html>';
+ try{
+  readerUrl=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+  presenter=window.open(readerUrl,'_blank','popup,width=1000,height=850');
+ }catch{
+  // Alguns visualizadores recusam a abertura em vez de devolverem null.
+  presenter=null;
+ }
+ if(!presenter){
+  disposePopup();
+  readerDialog.showModal();
+  return;
+ }
+ readerTimeout=setTimeout(()=>{
+  if(presenter&&!presenter.closed&&!readerPort){
+   disposePopup();
+   readerDialog.showModal();
+  }
+ },4000);
 }
 async function full(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{get('#full').hidden=true}}
 function navigate(e){
- if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+ if(readerDialog.open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
  let key=e.key.toLowerCase();
  if(key===' '&&e.target.tagName==='BUTTON')return;
  if(['arrowright','pagedown',' '].includes(key))go(current+1);
