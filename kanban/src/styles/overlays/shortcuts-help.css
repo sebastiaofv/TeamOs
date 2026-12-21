@@ -27,13 +27,13 @@
 
 .shortcut-preference p {
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.5;
 }
 
 .shortcut-section-title {
     margin-top: 8px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--text-muted);
@@ -67,7 +67,7 @@
     border: 1px solid var(--border);
     background: var(--bg-secondary);
     color: var(--text-primary);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1;
     padding: 3px 6px;
@@ -78,12 +78,12 @@
 
 .shortcut-plus {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 0.6875rem;
 }
 
 .shortcut-desc {
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .shortcut-sections-grid {
@@ -100,7 +100,7 @@
 }
 
 .shortcut-section-card-title {
-    font-size: 11px;
+    font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--text-secondary);
@@ -133,7 +133,7 @@
 }
 
 .help-intro-text {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--text-primary);
 }
 
@@ -153,7 +153,7 @@
 }
 
 .help-card-title {
-    font-size: 11px;
+    font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--text-secondary);
@@ -161,7 +161,7 @@
 
 .help-card p,
 .help-card li {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-primary);
 }
 
@@ -175,7 +175,7 @@
 .help-note {
     border-top: 1px solid var(--border-light);
     padding-top: 10px;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-secondary);
 }
 
@@ -190,7 +190,7 @@
     padding: 1px 5px;
     background: var(--bg-secondary);
     color: var(--text-primary);
-    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 0.75rem ui-monospace, SFMono-Regular, Menlo, monospace;
     white-space: nowrap;
 }
 
@@ -200,7 +200,7 @@
     border-bottom-width: 2px;
     background: var(--bg-card);
     color: var(--text-secondary);
-    font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 0.6875rem ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .help-card .palette-help-examples {
@@ -228,7 +228,7 @@
     grid-template-columns: max-content 1fr;
     gap: 6px 12px;
     align-items: center;
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .palette-help-tokens > div {

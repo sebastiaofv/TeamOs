@@ -42,7 +42,7 @@ export function AttachmentImage({ src = '', mime = '', alt, ...props }: ImgHTMLA
     const view = attachmentImageView(src, mime, load);
     if (view.status === 'error') return <span role="alert">{view.message}</span>;
     if (view.status === 'loading') return <span role="status">…</span>;
-    return <img {...props} src={view.url} alt={alt} />;
+    return <img loading="lazy" decoding="async" {...props} src={view.url} alt={alt} />;
 }
 export function AttachmentDownload({ href = '', download, children, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
     const [error, setError] = useState('');

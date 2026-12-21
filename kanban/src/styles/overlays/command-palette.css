@@ -7,7 +7,7 @@
     align-items: flex-start;
     justify-content: center;
     padding: 12vh 12px 12px;
-    background: rgba(0, 0, 0, 0.32);
+    background: var(--backdrop-palette);
 }
 
 .palette {
@@ -36,7 +36,7 @@
     padding: 1px 7px;
     border: 1px solid var(--accent);
     color: var(--accent);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
 }
 
@@ -63,7 +63,7 @@
     background: transparent;
     color: var(--text-primary);
     font: inherit;
-    font-size: 15px;
+    font-size: 0.9375rem;
 }
 
 .palette-results {
@@ -73,7 +73,7 @@
 
 .palette-section {
     padding: 8px 14px 4px;
-    font-size: 10px;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -101,7 +101,7 @@
     width: 18px;
     text-align: center;
     color: var(--text-muted);
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .palette-item-label {
@@ -110,7 +110,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .palette-item-label mark {
@@ -121,7 +121,7 @@
 
 .palette-item-detail {
     margin-left: 8px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--text-muted);
 }
 
@@ -137,7 +137,7 @@
     border-bottom-width: 2px;
     background: var(--bg-card);
     color: var(--text-secondary);
-    font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 0.6875rem ui-monospace, SFMono-Regular, Menlo, monospace;
     white-space: nowrap;
 }
 
@@ -150,7 +150,7 @@
 
 .palette-preview-title {
     margin-bottom: 6px;
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 700;
 }
 
@@ -165,7 +165,7 @@
     border: 1px solid var(--border);
     background: var(--bg-card);
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: 0.6875rem;
 }
 
 .palette-chip.strong {
@@ -189,7 +189,7 @@
     gap: 6px 14px;
     padding: 8px 14px;
     border-top: 1px solid var(--border-light);
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--text-muted);
 }
 

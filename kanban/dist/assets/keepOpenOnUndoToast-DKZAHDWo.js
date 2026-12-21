@@ -1,0 +1,1 @@
+function e(e){let t=e.detail?.originalEvent?.target;t instanceof Element&&t.closest(`#undoToast`)&&e.preventDefault()}export{e as t};

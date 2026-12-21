@@ -3,7 +3,7 @@
     gap: 8px;
     padding: 8px 12px;
     border-bottom: 1px solid var(--border);
-    background: #f4f1ea;
+    background: var(--panel-warm-bg);
 }
 
 .timeline-panel.active {
@@ -39,17 +39,17 @@
 }
 
 .timeline-panel-title {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #4f4a40;
+    color: var(--panel-warm-text);
 }
 
 .timeline-panel-subtitle {
     margin-top: 2px;
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 0.6875rem;
 }
 
 .timeline-panel-actions {
@@ -63,10 +63,10 @@
     align-items: center;
     gap: 6px;
     padding: 4px 8px;
-    border: 1px solid #d3c29c;
-    background: #ebe0bf;
-    color: #5c4718;
-    font-size: 11px;
+    border: 1px solid var(--warning-border);
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    font-size: 0.6875rem;
     font-weight: 700;
 }
 
@@ -88,7 +88,7 @@
 
 .timeline-slider {
     width: 100%;
-    accent-color: #b9770e;
+    accent-color: var(--panel-warm-accent);
     cursor: pointer;
 }
 
@@ -97,9 +97,9 @@
     align-items: center;
     gap: 4px;
     padding: 3px 6px;
-    border: 1px solid #d7d1c5;
-    background: #fbfaf7;
-    color: #5d5548;
+    border: 1px solid var(--panel-warm-border);
+    background: var(--panel-warm-surface);
+    color: var(--panel-warm-text);
 }
 
 .timeline-body {
@@ -113,8 +113,8 @@
     min-height: 120px;
     max-height: 240px;
     overflow: auto;
-    border: 1px solid var(--border);
-    background: #fcfbf8;
+    border: 1px solid var(--panel-warm-border);
+    background: var(--panel-warm-surface);
 }
 
 .timeline-event-list {
@@ -127,7 +127,7 @@
     display: grid;
     gap: 3px;
     padding: 8px;
-    border: 1px solid #fcfbf8;
+    border: 1px solid transparent;
     cursor: pointer;
     width: 100%;
     appearance: none;
@@ -137,13 +137,13 @@
 }
 
 .timeline-event-item:hover {
-    background: #f2eee6;
-    border-color: #d9d2c6;
+    background: var(--panel-warm-hover);
+    border-color: var(--panel-warm-border);
 }
 
 .timeline-event-item.active {
-    background: #e7e2d8;
-    border-color: #b7b0a4;
+    background: var(--panel-warm-active);
+    border-color: var(--panel-warm-border-strong);
 }
 
 .timeline-event-item:focus-visible {
@@ -152,21 +152,21 @@
 }
 
 .timeline-event-kind {
-    font-size: 10px;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: #6c6458;
+    color: var(--panel-warm-accent);
 }
 
 .timeline-event-summary {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .timeline-event-time {
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--text-muted);
 }
 
@@ -180,7 +180,7 @@
 }
 
 .timeline-event-detail-title {
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -195,15 +195,15 @@
     display: grid;
     gap: 6px;
     padding: 8px;
-    background: #f5f2eb;
-    border: 1px solid #e2ddd1;
+    background: var(--panel-warm-active);
+    border: 1px solid var(--panel-warm-border);
     align-content: start;
 }
 
 .timeline-diff-field {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 700;
-    color: #7a5a21;
+    color: var(--panel-warm-accent);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
@@ -225,7 +225,7 @@
 }
 
 .timeline-diff-label {
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -235,10 +235,10 @@
 .timeline-diff-value {
     margin: 0;
     padding: 6px;
-    background: #fff;
-    border: 1px solid #ddd7cb;
+    background: var(--bg-card);
+    border: 1px solid var(--panel-warm-border);
     color: var(--text-primary);
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1.45;
     white-space: pre-wrap;
     word-break: break-word;
@@ -248,23 +248,23 @@
 .timeline-empty {
     padding: 8px;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .timeline-toggle-btn {
     min-width: 92px;
     padding: 5px 8px;
-    border: 1px solid #cfc8bb;
-    background: #fbfaf7;
-    color: #4f4a40;
-    font-size: 11px;
+    border: 1px solid var(--panel-warm-border);
+    background: var(--panel-warm-surface);
+    color: var(--panel-warm-text);
+    font-size: 0.6875rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 
 .timeline-toggle-btn:hover {
-    background: #f1eee7;
+    background: var(--panel-warm-hover);
 }
 
 .timeline-summary-row {
