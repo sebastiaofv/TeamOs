@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { BoardData } from '../../src/domain/types';
 import { validateBoardData } from '../../src/domain/board';
 import { serializeBoardDataFromObject } from '../../src/domain/serialize';
-import { dashboardControl, dashboardOverviewPlanning, dashboardPeriodWorkitems, dashboardReportable, dashboardSnapshot, dashboardStatistics } from '../../src/domain/dashboardOverview';
+import { dashboardControl, dashboardOverviewPlanning, dashboardPeriodWorkitems, dashboardReportable, dashboardSnapshot, dashboardStatistics } from '../../src/domain/dashboardReport';
 
 const fixture = (): BoardData => serializeBoardDataFromObject(JSON.parse(readFileSync('tests/fixtures/manual/us-9-sections.board.json', 'utf8')));
 const ids = (items: { id: number }[]) => items.map((item) => item.id);

@@ -1,16 +1,21 @@
-import { permanentBlockedIds } from '@/domain/permanentRelations';
 import { formatDate } from '@/domain/dates';
 import { DateInput } from '@/shared/ui/DateInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { BoardData, RoadmapItem, Task } from '@/domain/types';
-import { dashboardHistorySummary, dashboardMetrics, dashboardSprints, dashboardSprintScopeChanges } from '@/domain/dashboard';
-import { DASHBOARD_SECTIONS, dashboardSnapshot, type DashboardSection } from '@/domain/dashboardOverview';
+import {
+    DASHBOARD_SECTIONS,
+    dashboardHistorySummary,
+    dashboardMetrics,
+    dashboardSprints,
+    dashboardSprintScopeChanges,
+    type DashboardSection
+} from '@/domain/dashboardReport';
 import { DashboardOverview } from './DashboardOverview';
 import { getWorkflow, workflowKind } from '@/domain/workflow';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { useAppStore } from '@/features/portfolio/state/store';
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
+import { buildPortfolioDashboardContext } from '@/features/portfolio/queries/portfolioDashboardViews';
 import { navigateToRoadmapItem } from '@/features/portfolio/roadmap/roadmapTreeState';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
 import { useI18n } from '@/shared/i18n';
@@ -96,17 +101,6 @@ function Drilldown({ drill, boardId }: { drill: Drill | null; boardId: string })
 
 function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const state = useAppStore(useShallow((value) => ({ portfolioBoards: value.portfolioBoards, selectedPortfolioBoardId: value.selectedPortfolioBoardId, portfolioTimelineSelection: value.portfolioTimelineSelection, unloadedRelationSources: value.unloadedRelationSources })));
-    const timeline = useMemo(() => hidden ? null : getSelectedPortfolioTimelineView(state), [hidden, state]);
-    const board = timeline?.boardRecord;
-    const historyUnavailable = timeline?.isPreview && !timeline.timeline?.events[0]?.snapshot?.board;
-    const data = useMemo(() => {
-        if (historyUnavailable) return null;
-        if (timeline?.isPreview && timeline.projectedBoard && timeline.timeline) return {
-            ...timeline.projectedBoard,
-            extensions: { ...timeline.projectedBoard.extensions, timeline: { ...timeline.timeline, events: timeline.timeline.events.slice(0, timeline.selectedIndex! + 1) } }
-        };
-        return board?.data;
-    }, [historyUnavailable, timeline, board]);
     const today = useLocalToday();
     const { t } = useI18n();
     const [tab, setTab] = useState<'overview' | 'sprintAnalytics'>('overview');
@@ -115,23 +109,27 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const [from, setFrom] = useState(() => { const date = new Date(`${today}T12:00:00Z`); date.setUTCDate(date.getUTCDate() - 7); return date.toISOString().slice(0, 10); });
     const [to, setTo] = useState('');
     const [visible, setVisible] = useState<DashboardSection[]>([...DASHBOARD_SECTIONS]);
-    const referenceDate = timeline?.isPreview ? timeline.selectedEvent!.at.slice(0, 10) : today;
-    const end = to || referenceDate;
-    const invalidPeriod = from > end;
-    const snapshot = useMemo(() => !hidden && data && !invalidPeriod ? dashboardSnapshot(data, end, referenceDate) : null, [hidden, data, end, referenceDate, invalidPeriod]);
-    const displayData = snapshot?.data;
-    const dependencyBlockedIds = useMemo(() => displayData ? permanentBlockedIds(displayData,
-        timeline?.isPreview || end < today ? [{ id: boardId, data: displayData }] : state.portfolioBoards.map(project => project.id === boardId ? { ...project, data: displayData } : project),
-        timeline?.isPreview || end < today ? [] : state.unloadedRelationSources.flatMap(entry => entry.relations)) : new Set<number>(),
-    [displayData, timeline?.isPreview, end, today, state.portfolioBoards, state.unloadedRelationSources, boardId]);
-    const activePhase = displayData?.extensions.roadmap?.phases.some((phase) => phase.id === phaseId) ? phaseId : '';
+    const context = useMemo(
+        () => hidden ? null : buildPortfolioDashboardContext(state, { boardId, from, to, phaseId, today }),
+        [hidden, state, boardId, from, to, phaseId, today]
+    );
+    const timeline = context?.timeline || null;
+    const historyUnavailable = Boolean(context?.historyUnavailable);
+    const data = context?.sourceData || null;
+    const referenceDate = context?.referenceDate || today;
+    const end = context?.end || referenceDate;
+    const invalidPeriod = Boolean(context?.invalidPeriod);
+    const snapshot = context?.snapshot || null;
+    const displayData = context?.displayData;
+    const dependencyBlockedIds = context?.dependencyBlockedIds || new Set<number>();
+    const activePhase = context?.activePhase || '';
     const observations = useMemo(() => !hidden && data && !invalidPeriod ? dashboardHistorySummary(data, activePhase, from, end) : [], [hidden, data, activePhase, from, end, invalidPeriod]);
     // Changing source state invalidates a drilldown so old rows cannot masquerade as current data.
     const source = useRef(displayData);
     useEffect(() => { if (source.current !== displayData) { source.current = displayData; setDrill(null); } }, [displayData]);
     if (hidden) return null;
     if (historyUnavailable) return <section className="dashboard-panel"><p>{t('dashboard.noHistoryBaseline')}</p><button type="button" className="btn" onClick={() => actions.movePortfolioTimelineToLatest(boardId)}>{t('dashboard.current')}</button></section>;
-    if (!board || !data || !timeline) return null;
+    if (!data || !timeline) return null;
     const inspect: Inspect = (name, members, context = displayData || data) => setDrill({ name, tasks: members, data: context });
     const openRoadmap = (kind: 'phases' | 'milestones' | 'sprints', item: RoadmapItem) => {
         if (snapshot?.index !== null && snapshot?.index !== undefined) actions.setPortfolioTimelineSelection(boardId, snapshot.index);

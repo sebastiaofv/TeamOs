@@ -14,7 +14,7 @@ import { closeSprint } from '../../src/domain/sprintResults';
 import { createProjectDirectory, getDirectoryProject, loadDirectoryHistory, openProjectDirectory } from '../../src/infrastructure/persistence/projectDirectory';
 import { projectStorage as BoardRepository } from '../../src/infrastructure/persistence/projectStorage';
 import { getWorkflow } from '../../src/domain/workflow';
-import { dashboardMetrics, dashboardTasks } from '../../src/domain/dashboard';
+import { dashboardMetrics, dashboardTasks } from '../../src/domain/dashboardReport';
 const { writeHandle: writeJsonToFileHandle, getFileState: getProjectFileState, refreshBaseline: refreshProjectFileBaseline, restoreRecovery: restoreProjectRecovery, syncSaveStates: syncProjectSaveStates } = BoardRepository;
 import type { ProjectRecovery } from '../../src/infrastructure/persistence/projectRecovery';
 import { useAppStore } from '../../src/features/portfolio/state/store';
