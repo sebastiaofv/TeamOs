@@ -11,7 +11,7 @@ import { getWorkflow, workflowKind } from '@/domain/workflow';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
-import { navigateToRoadmapItem } from '@/features/portfolio/commands/roadmapNavigation';
+import { navigateToRoadmapItem } from '@/features/portfolio/roadmap/roadmapTreeState';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
 import { useI18n } from '@/shared/i18n';
 import { useLocalToday } from '@/shared/hooks/useLocalToday';

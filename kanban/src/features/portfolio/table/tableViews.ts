@@ -1,10 +1,10 @@
-import { getWorkflow } from '@/domain/workflow';
 import { isPlanningUnit, eligibleSprint, consultSprintParticipation, hasPendingWork, type SprintParticipation } from '@/domain/workitems';
 import type { BoardData, RoadmapItem, SprintIdentity } from '@/domain/types';
 import type { PortfolioRow } from '@/features/portfolio/types';
 import { getSprintCatalog } from '@/domain/sprintCatalog';
 import { getSprintStatus, type SprintCalendarStatus } from '@/domain/roadmap';
 import { statusCategory } from '@/domain/workflow';
+import { buildSprintRosterRows } from '@/features/portfolio/queries/portfolioRowViews';
 
 export type TableView = 'hierarchy' | 'all' | 'unplanned' | 'sprints' | 'epics' | 'stories' | 'independent';
 export type { SprintCalendarStatus } from '@/domain/roadmap';
@@ -43,10 +43,7 @@ export function currentSprintRosters(boardData: BoardData, rows: PortfolioRow[])
         const rosterSource = { ...boardData, board: { ...boardData.board, tasks: [...new Map([...rows.map((row) => row.task), ...boardData.board.tasks].map((task) => [task.id, task])).values()] } };
         const participation = consultSprintParticipation(rosterSource, sprint.id);
         const snapshot = participation.boardData;
-        const rosterRows = participation.members.map((task): PortfolioRow => {
-            const current = rows.find((row) => row.taskId === task.id);
-            return { boardIndex: current?.boardIndex || 0, boardId: current?.boardId || rows[0]?.boardId || '', taskId: task.id, taskIndex: current?.taskIndex ?? -1, boardTitle: boardData.board.settings.title, boardFileName: current?.boardFileName || '', canMutate: Boolean(current?.canMutate) && participation.isCurrent(task.id) && !current?.historical, historical: !participation.isCurrent(task.id) || !current || current.historical, liveDetails: Boolean(current && !current.historical), columnTitle: getWorkflow(snapshot, task).states.find((state) => state.id === task.status)?.name, boardData: snapshot, task };
-        });
+        const rosterRows = buildSprintRosterRows({ participation, boardData, sourceRows: rows, allowMutation: true });
         const closure = boardData.extensions.sprintResults?.closures.find((entry) => entry.sprintId === sprint.id);
         return { sprint, boardData: snapshot, participation, source: closure ? 'closure' : 'current', rows: rosterRows, identity: identities.get(sprint.id), ...(closure ? { closedAt: closure.closedAt } : {}) };
     });

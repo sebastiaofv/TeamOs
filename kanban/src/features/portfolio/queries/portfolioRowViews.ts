@@ -1,3 +1,5 @@
+import type { BoardData, Task } from '@/domain/types';
+import type { SprintParticipation } from '@/domain/workitems';
 import { permanentBlockedIds } from '@/domain/permanentRelations';
 import type { BoardRecord, PortfolioRow } from '@/features/portfolio/types';
 import type { AppState } from '@/features/portfolio/state/slices';
@@ -71,5 +73,82 @@ export function buildPortfolioRowsFromBoardData(
             boardData: normalizedBoard,
             task: { ...normalizeTask(task, { workflow: getWorkflow(normalizedBoard, task) }), blocked: Boolean(task.blocked) || dependencyBlocked.has(task.id) }
         }));
+    });
+}
+
+/** Shared Sprint-participation row builder used by both Table Sprint rosters and Roadmap Sprint scopes. */
+export function buildSprintRosterRows({
+    participation,
+    boardData,
+    sourceRows,
+    board,
+    state,
+    scopedTasks,
+    historical = false,
+    allowMutation = false
+}: {
+    participation: SprintParticipation;
+    boardData: BoardData;
+    sourceRows: readonly PortfolioRow[];
+    board?: BoardRecord | null;
+    state?: SelectorState;
+    scopedTasks?: readonly Task[];
+    historical?: boolean;
+    allowMutation?: boolean;
+}): PortfolioRow[] {
+    const context = participation.boardData;
+    const members = scopedTasks ? [...scopedTasks] : participation.members;
+    const byId = new Map(sourceRows.map((row) => [row.taskId, row]));
+    const fallbackBoardId = board?.id || sourceRows[0]?.boardId || '';
+    const fallbackBoardTitle = board?.title || boardData.board.settings.title;
+    const fallbackBoardFileName = board?.fileName || sourceRows[0]?.boardFileName || '';
+    const boardIndex = board && state?.portfolioBoards
+        ? state.portfolioBoards.findIndex((entry) => entry.id === board.id)
+        : (sourceRows[0]?.boardIndex ?? 0);
+
+    let frozenDependencies: Set<number> | null = null;
+    if (members.some((task) => !participation.isCurrent(task.id) || !byId.has(task.id))) {
+        // Keep blockers outside the Sprint roster available in its consultation context.
+        const blockingContext: BoardData = {
+            ...context,
+            board: {
+                ...context.board,
+                tasks: [...new Map([...boardData.board.tasks, ...context.board.tasks].map((task) => [task.id, task])).values()]
+            }
+        };
+        const boardRecords = board
+            ? [{ ...board, data: blockingContext }]
+            : (state?.portfolioBoards || []);
+        frozenDependencies = new Set([
+            ...getDependencyBlockedTaskIds(blockingContext),
+            ...permanentBlockedIds(blockingContext, boardRecords)
+        ]);
+    }
+
+    return members.map((task): PortfolioRow => {
+        const current = byId.get(task.id);
+        const isCurrent = participation.isCurrent(task.id);
+        const isHistorical = historical || !isCurrent || !current || Boolean(current.historical);
+        const manuallyBlocked = isCurrent && current ? Boolean(current.manuallyBlocked) : Boolean(task.blocked);
+        const dependencyBlocked = isCurrent && current && current.dependencyBlocked !== undefined
+            ? Boolean(current.dependencyBlocked)
+            : Boolean(frozenDependencies?.has(task.id));
+        const resolvedTask = isCurrent && current ? current.task : { ...task, blocked: manuallyBlocked || dependencyBlocked };
+        return {
+            boardIndex: current?.boardIndex ?? boardIndex,
+            boardId: current?.boardId || fallbackBoardId,
+            boardTitle: current?.boardTitle || fallbackBoardTitle,
+            boardFileName: current?.boardFileName || fallbackBoardFileName,
+            taskIndex: current?.taskIndex ?? -1,
+            taskId: task.id,
+            columnTitle: (isCurrent && current?.columnTitle) || getWorkflow(context, task).states.find((entry) => entry.id === task.status)?.name || task.status,
+            canMutate: allowMutation && Boolean(current?.canMutate) && isCurrent && !current?.historical && !historical,
+            historical: isHistorical,
+            liveDetails: !historical && Boolean(current && !current.historical),
+            manuallyBlocked,
+            dependencyBlocked,
+            boardData: context,
+            task: resolvedTask
+        };
     });
 }

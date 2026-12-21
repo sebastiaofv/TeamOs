@@ -13,7 +13,7 @@ import { portfolioActions as actions } from '@/features/portfolio/commands/portf
 import { buildPortfolioRoadmapView } from '@/features/portfolio/queries';
 import { formatRoadmapDateRange, getRoadmapAxisTicks, getRoadmapYearTicks, getRoadmapTimelinePlacement, getRoadmapTodayMarker } from '@/domain/roadmap';
 import { formatDueDateForUi } from '@/domain/calendar';
-import { selectRoadmapMilestone, setAllRoadmapProjectsExpanded } from '@/features/portfolio/commands/roadmapNavigation';
+import { ROADMAP_PROJECT_KEY, roadmapPhaseTreeKey, selectRoadmapMilestone, setAllRoadmapProjectsExpanded } from './roadmapTreeState';
 import { ROADMAP_TABLE_COLUMNS } from '@/features/portfolio/table/tableModel';
 import { formatClosureDate, WorkitemTable } from '@/features/portfolio/table/PortfolioTable';
 import { useI18n } from '@/shared/i18n';
@@ -92,7 +92,7 @@ function PlanningRow({ row, view, canEdit }: { row: RoadmapPlanningRow; view: Po
         role="group" aria-labelledby={`${rowId}-title`}>
         <div className="roadmap-row-main">
             <div className="roadmap-row-labels" style={{ paddingInlineStart: 12 + Math.min(row.depth, 12) * 14 }}>
-                {row.hasChildren ? <button className="roadmap-action-btn roadmap-tree-toggle" type="button" aria-expanded={!row.treeCollapsed} aria-label={t('roadmap.toggleSubphases', { title: item.title })} onClick={() => actions.togglePortfolioRoadmapRowExpanded(view.boardId, `tree:${item.id}`)}>{row.treeCollapsed ? '▸' : '▾'}</button>
+                {row.hasChildren ? <button className="roadmap-action-btn roadmap-tree-toggle" type="button" aria-expanded={!row.treeCollapsed} aria-label={t('roadmap.toggleSubphases', { title: item.title })} onClick={() => actions.togglePortfolioRoadmapRowExpanded(view.boardId, roadmapPhaseTreeKey(item.id))}>{row.treeCollapsed ? '▸' : '▾'}</button>
                     : <span className="roadmap-tree-spacer" aria-hidden="true" />}
                 <button type="button" className="roadmap-row-title roadmap-edit-name" title={item.title} id={`${rowId}-title`} onClick={() => actions.openRoadmapEntityModal(row.kind, item.id, { boardId: view.boardId })}>{item.title}</button>
                 <button className="roadmap-disclosure-btn" type="button" aria-expanded={row.expanded} aria-controls={workAreaId(row, view)} aria-label={`${t(row.expanded ? 'roadmap.hideTasksFor' : 'roadmap.showTasksFor', { title: item.title })}: ${row.visibleCount}/${row.progress.associated}`} title={t('roadmap.visibleAssociated', { visible: row.visibleCount, total: row.progress.associated })} onClick={toggleWorkitems}><WorkspaceIcon name="table" /> {row.visibleCount}/{row.progress.associated}</button>
@@ -118,7 +118,7 @@ function ProjectGroup({ project, view }: { project: RoadmapProjectGroup; view: P
         <div className="roadmap-row roadmap-project-row" data-roadmap-kind="project">
             <div className="roadmap-row-main">
                 <div className="roadmap-row-labels">
-                    <button className="roadmap-action-btn roadmap-tree-toggle" type="button" aria-expanded={project.expanded} aria-controls={id} aria-label={t('roadmap.toggleProject', { title: project.item.title })} onClick={() => actions.togglePortfolioRoadmapRowExpanded(project.view.boardId, 'project')}>{project.expanded ? '▾' : '▸'}</button>
+                    <button className="roadmap-action-btn roadmap-tree-toggle" type="button" aria-expanded={project.expanded} aria-controls={id} aria-label={t('roadmap.toggleProject', { title: project.item.title })} onClick={() => actions.togglePortfolioRoadmapRowExpanded(project.view.boardId, ROADMAP_PROJECT_KEY)}>{project.expanded ? '▾' : '▸'}</button>
                     <span className="roadmap-row-title" id={`${id}-title`} title={project.item.title}>{project.item.title}</span>
                     {!placement && <span className="roadmap-row-meta">{percent(project)}</span>}
                 </div>

@@ -1,5 +1,5 @@
-import { resolveHierarchyAutomations } from './changePipeline';
-import { workitemReviewRow } from './changePipeline';
+import { resolveHierarchyAutomations, workitemReviewRow } from './changePipeline';
+import { revealPhaseAncestors, toggleRoadmapExpansion } from '@/features/portfolio/roadmap/roadmapTreeState';
 import { formatDate } from '@/domain/dates';
 import { closeSprint, startSprint } from '@/domain/sprintResults';
 import { addBusinessDays, businessDaysBetween } from '@/domain/businessDays';
@@ -138,8 +138,7 @@ export function createRoadmapActions({ getState, commitState, getBoardRecord, ca
 
     function togglePortfolioRoadmapRowExpanded(boardId: string, key: string) {
         if (!boardId || !key) return;
-        const expandedRows = getState().portfolioRoadmapExpandedRowsByBoardId?.[boardId] || {};
-        const nextRows = { ...expandedRows, [key]: !(expandedRows[key] ?? key.startsWith('tree:')) };
+        const nextRows = toggleRoadmapExpansion(getState().portfolioRoadmapExpandedRowsByBoardId?.[boardId], key);
         commitState({
             portfolioRoadmapExpandedRowsByBoardId: {
                 ...(getState().portfolioRoadmapExpandedRowsByBoardId || {}),
@@ -526,15 +525,8 @@ export function createRoadmapActions({ getState, commitState, getBoardRecord, ca
         if (changed) {
             // Reveal the edited branch when creating or moving a subphase under a collapsed parent.
             if (context.kind === 'phases' && draft.parentId) {
-                const rows = { ...getState().portfolioRoadmapExpandedRowsByBoardId[context.boardId] };
                 const phases = getRoadmapExtension(getBoardRecord(context.boardId)?.data)?.phases || [];
-                let parentId = draft.parentId;
-                const visited = new Set<string>();
-                while (parentId && !visited.has(parentId)) {
-                    visited.add(parentId);
-                    rows[`tree:${parentId}`] = false;
-                    parentId = phases.find((phase) => phase.id === parentId)?.parentId || '';
-                }
+                const rows = revealPhaseAncestors(getState().portfolioRoadmapExpandedRowsByBoardId[context.boardId], phases, draft.parentId);
                 commitState({ portfolioRoadmapExpandedRowsByBoardId: { ...getState().portfolioRoadmapExpandedRowsByBoardId, [context.boardId]: rows } });
             }
             closeRoadmapEntity();
