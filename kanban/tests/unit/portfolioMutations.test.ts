@@ -5,7 +5,7 @@ import { createAppStore as createStore } from '../../src/features/portfolio/stat
 import { describe, expect, it, vi } from 'vitest';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { createPortfolioMutationActions } from '../../src/features/portfolio/commands/portfolioCommands';
-import { getPortfolioBulkTaskIds } from '../../src/features/portfolio/queries';
+import { getPortfolioBulkTaskIds } from '../../src/features/portfolio/queries/portfolioTimelineViews';
 import { reconstructBoardStateFromTimeline } from '@/domain/timeline';
 import { legacyWorkflow } from '../../src/domain/workflow';
 

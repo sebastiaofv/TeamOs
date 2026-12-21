@@ -17,7 +17,7 @@ import type { BoardData, Task } from '@/domain/types';
 import { getWorkflow } from '@/domain/workflow';
 import { assertAcceptance, assertWorkitemTransition, workitemType, WorkitemError } from '@/domain/workitems';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
-import { isBoardInHistoricalPreview } from '@/features/portfolio/queries';
+import { isBoardInHistoricalPreview } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { canEditProjectWorkitems, projectAccessBlockers } from '@/features/portfolio/queries/projectAccess';
 import { useAppStore, type AppStore } from '@/features/portfolio/state/store';
 import type { BoardRecord, DialogName } from '@/features/portfolio/types';

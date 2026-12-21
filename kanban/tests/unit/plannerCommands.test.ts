@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { createAppStore, useAppStore } from '../../src/features/portfolio/state/store';
 import { createPortfolioMutationActions } from '../../src/features/portfolio/commands/portfolioCommands';
-import { buildPortfolioPlannerViewModel } from '../../src/features/portfolio/queries';
+import { buildPortfolioPlannerViewModel } from '../../src/features/portfolio/queries/portfolioPlannerViews';
 
 function createBoard() {
   const data = createEmptyProjectData('Project');

@@ -32,7 +32,7 @@ import { getRoadmapExtension, isValidRoadmapAssignment } from '@/domain/roadmap'
 import { canTransition, getWorkflow } from '@/domain/workflow';
 import { removeTaskParticipant, setTaskResponsible } from '@/domain/taskAssignments';
 
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
+import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 import {
     buildTaskEditorViewModel,
     buildTaskDetailViewModel,

@@ -3,7 +3,7 @@ import { getHierarchyAutomations, parseHierarchyAutomations, type HierarchyAutom
 import type { Workflow, WorkflowKind, WorkitemType } from '@/domain/types';
 import { applyWorkflow, applyWorkflowTypes, functionalWorkitemTypes, getWorkflow, workflowKind } from '@/domain/workflow';
 import type { BoardMutationContext } from './changePipeline';
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
+import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { applyProjectSettings, ProjectDataError, type ProjectSettingsDraft } from '@/domain/projectData';
 import { createBoardStateSnapshot } from '@/domain/serialize';
 import { appendTimelineEvent } from '@/domain/timeline';

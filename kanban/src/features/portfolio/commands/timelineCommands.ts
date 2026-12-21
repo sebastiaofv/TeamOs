@@ -10,7 +10,7 @@ import { cloneSerializable } from '@/domain/serializable';
 import { retainControlContext } from '@/domain/controlHistory';
 import { getBoardTimelineData, recordBoardRestoreTimelineEvent } from '@/domain/timeline';
 
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
+import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 
 export function createTimelineActions(
     { getState, commitState, getBoardRecord, notifyPortfolioMutationUnavailable, runPortfolioBoardMutation }: BoardMutationContext,

@@ -6,8 +6,8 @@ import type { PortfolioRow } from '../../src/features/portfolio/types';
 import {
   TABLE_COLUMNS, DEFAULT_TABLE_COLUMNS, DEFAULT_TABLE_FILTERS,
   filterTableRows, tableCellValue, sortTableRows, normalizeTableColumns, buildTableCsv
-} from '../../src/features/portfolio/table/tableModel';
-import type { TableColumnId, TableFilters } from '../../src/features/portfolio/table/tableModel';
+} from '../../src/features/portfolio/table/tableQuery';
+import type { TableColumnId, TableFilters } from '../../src/features/portfolio/table/tableQuery';
 
 function row(id: number, fields: Partial<Task> = {}): PortfolioRow {
   return {

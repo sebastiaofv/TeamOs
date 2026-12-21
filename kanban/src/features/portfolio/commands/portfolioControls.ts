@@ -16,7 +16,60 @@ import { closePortfolioContextsForProject as defaultClosePortfolioContextsForPro
 import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { useAppStore, type AppState, type AppStore } from '@/features/portfolio/state/store';
 import { updatePortfolioUrlState } from './portfolioNavigation';
-import { buildPortfolioCalendarViewModel, getPortfolioBulkTaskIds } from '@/features/portfolio/queries';
+import { buildPortfolioCalendarViewModel } from '@/features/portfolio/queries/portfolioCalendarViews';
+import { getPortfolioBulkTaskIds } from '@/features/portfolio/queries/portfolioTimelineViews';
+import type { TableFilters, TableSort } from '@/features/portfolio/table/tableQuery';
+
+export type TableFilterState = TableFilters & { type: string };
+export const DEFAULT_TABLE_FILTER_STATE: TableFilterState = Object.freeze({ ...DEFAULT_PORTFOLIO_FILTERS, type: '' });
+
+export function getTableFilters(scope = useAppStore.getState().activeTableFilterScope): TableFilterState {
+    return useAppStore.getState().tableFiltersByScope[scope] || DEFAULT_TABLE_FILTER_STATE;
+}
+
+export function setTableFilter<K extends keyof TableFilterState>(key: K, value: unknown, scope = useAppStore.getState().activeTableFilterScope): void {
+    if (!scope) return;
+    useAppStore.setState((state) => ({
+        tableFiltersByScope: {
+            ...state.tableFiltersByScope,
+            [scope]: {
+                ...(state.tableFiltersByScope[scope] || DEFAULT_TABLE_FILTER_STATE),
+                [key]: key === 'type' ? (typeof value === 'string' ? value : '') : normalizePortfolioFilterValue(key, value)
+            }
+        }
+    }));
+}
+
+export function clearTableFilters(keepSearch = false, scope = useAppStore.getState().activeTableFilterScope): void {
+    if (!scope) return;
+    useAppStore.setState((state) => ({
+        tableFiltersByScope: {
+            ...state.tableFiltersByScope,
+            [scope]: { ...DEFAULT_TABLE_FILTER_STATE, search: keepSearch ? (state.tableFiltersByScope[scope]?.search || '') : '' }
+        }
+    }));
+}
+
+export function clearTablePanelFilters(scope: string): void {
+    clearTableFilters(true, scope);
+}
+
+export function setTableSort(column: TableSort['column'], direction: TableSort['direction'] = 'asc'): void {
+    const state = useAppStore.getState();
+    if (!state.selectedPortfolioBoardId) return;
+    useAppStore.setState({
+        portfolioTableSortByBoardId: {
+            ...state.portfolioTableSortByBoardId,
+            [state.selectedPortfolioBoardId]: { column, direction }
+        }
+    });
+}
+
+export function getActivePortfolioSearch(state: Pick<AppState, 'selectedPortfolioViewMode' | 'tableFiltersByScope' | 'activeTableFilterScope' | 'portfolioFilters'>): string {
+    return state.selectedPortfolioViewMode === 'table'
+        ? (state.tableFiltersByScope[state.activeTableFilterScope]?.search || '')
+        : state.portfolioFilters.search;
+}
 
 export type PortfolioControlOptions = {
     store?: AppStore;
@@ -394,3 +447,13 @@ export const {
     clearPortfolioFilter,
     clearPortfolioFilters,
 } = createPortfolioControlActions();
+
+export function setActivePortfolioSearch(text: string): void {
+    if (useAppStore.getState().selectedPortfolioViewMode === 'table') setTableFilter('search', text);
+    else setPortfolioFilter('search', text);
+}
+
+export function resetActivePortfolioFilters(): void {
+    if (useAppStore.getState().selectedPortfolioViewMode === 'table') clearTableFilters();
+    else resetPortfolioFilters();
+}

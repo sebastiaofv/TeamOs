@@ -29,12 +29,7 @@ import {
 } from '@/domain/dayPlanner';
 import { todayLocalIsoDate } from '@/domain/util';
 import { useAppStore } from '@/features/portfolio/state/store';
-import {
-    buildPortfolioPlannerViewModel,
-    type PlannerBlockView,
-    type PlannerTrayItem,
-    type PlannerViewModel
-} from '@/features/portfolio/queries';
+import { buildPortfolioPlannerViewModel, type PlannerBlockView, type PlannerTrayItem, type PlannerViewModel } from '@/features/portfolio/queries/portfolioPlannerViews';
 import {
     setPortfolioViewMode,
     setPortfolioPlannerMode,

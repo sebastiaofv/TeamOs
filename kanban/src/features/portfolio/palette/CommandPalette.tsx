@@ -31,9 +31,10 @@ import { useAppStore } from '@/features/portfolio/state/store';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
 import { closeDialog, openDialog } from '@/app/overlays/dialogs';
 import {
-    resetPortfolioFilters,
+    getActivePortfolioSearch,
+    resetActivePortfolioFilters,
     selectPortfolioBoard,
-    setPortfolioFilter,
+    setActivePortfolioSearch,
     setPortfolioViewMode
 } from '@/features/portfolio/commands/portfolioControls';
 import { createNewProject, importPortfolioProjects } from '@/features/portfolio/projects/projectCommands';
@@ -46,7 +47,6 @@ import { closeDocs, openDocs, openDocsForCurrentView } from '@/app/docs/docsMode
 import { PALETTE_DOCS_TOPIC } from '@/app/docs/docsModel';
 import { loadRecentPaletteItems, rememberPaletteItem } from './recentItems';
 import { requestOpenFilters } from './openCommandPalette';
-import { clearTableFilters, setTableFilter } from '@/features/portfolio/table/tableControls';
 
 const ICONS: Record<PaletteIcon, LucideIcon | null> = {
     task: Circle, project: Square, roadmap: Diamond, command: ChevronRight, filter: Search, create: Plus,
@@ -92,7 +92,7 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
         rows: s.portfolioTasks,
         selectedBoardId: s.selectedPortfolioBoardId,
         tableView: s.selectedPortfolioViewMode === 'table',
-        boardSearch: s.selectedPortfolioViewMode === 'table' ? (s.tableFiltersByScope[s.activeTableFilterScope]?.search || '') : s.portfolioFilters.search
+        boardSearch: getActivePortfolioSearch(s)
     })));
     const [query, setQuery] = useState(initialQuery);
     const [stack, setStack] = useState<PaletteFrame[]>([]);
@@ -125,16 +125,10 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
         setPriority: (boardId, taskId, priority) => actions.setPortfolioTaskPriority(boardId, taskId, priority),
         planTask: (boardId, taskId, date, startMinutes) => actions.addPlannerBlock(boardId, taskId, date, startMinutes),
         createTask: (boardId, fields) => actions.createPortfolioTaskFromFields(boardId, fields),
-        setBoardSearch: (text) => {
-            if (useAppStore.getState().selectedPortfolioViewMode === 'table') setTableFilter('search', text);
-            else setPortfolioFilter('search', text);
-        },
+        setBoardSearch: setActivePortfolioSearch,
         setViewMode: (mode) => setPortfolioViewMode(mode),
         selectBoard: (boardId) => selectPortfolioBoard(boardId),
-        resetFilters: () => {
-            if (useAppStore.getState().selectedPortfolioViewMode === 'table') clearTableFilters();
-            else resetPortfolioFilters();
-        },
+        resetFilters: resetActivePortfolioFilters,
         openFilters: () => {
             requestOpenFilters();
         },

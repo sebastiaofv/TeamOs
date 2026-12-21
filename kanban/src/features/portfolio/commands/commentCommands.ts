@@ -5,7 +5,7 @@ import type { BoardMutationContext } from './changePipeline';
 import { buildComment, getComments, validateCommentInput, type CommentInput } from '@/domain/comments';
 import { CommentError } from '@/domain/commentImages';
 import { appendTimelineEvent } from '@/domain/timeline';
-import { isBoardInHistoricalPreview } from '@/features/portfolio/queries';
+import { isBoardInHistoricalPreview } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { validateCommentImagePixels } from '@/infrastructure/browser/commentImages';
 import { translateCurrent } from '@/shared/i18n';
 

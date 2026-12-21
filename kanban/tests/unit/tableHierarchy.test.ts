@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeTask } from '@/domain/task';
 import type { PortfolioRow } from '@/features/portfolio/types';
-import { groupTableRows, visibleTableRows } from '@/features/portfolio/table/tableHierarchy';
+import { groupTableRows, visibleTableRows } from '@/features/portfolio/table/tableQuery';
 
 function row(id: number, type: 'epic' | 'story' | 'task' | 'bug', parentId?: number): PortfolioRow {
     return { boardId: 'p', boardTitle: 'Project', boardFileName: 'p.json', boardIndex: 0, taskIndex: id - 1, taskId: id,

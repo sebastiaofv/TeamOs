@@ -2,7 +2,7 @@
 // owns the drag gesture itself (dnd-kit) and the visual classes.
 
 import type { BoardMutationContext } from './changePipeline';
-import { getPortfolioBulkTaskIds } from '@/features/portfolio/queries';
+import { getPortfolioBulkTaskIds } from '@/features/portfolio/queries/portfolioTimelineViews';
 
 type MoveTaskToStatus = (boardId: string, taskId: number, targetStatus: unknown) => Promise<boolean>;
 

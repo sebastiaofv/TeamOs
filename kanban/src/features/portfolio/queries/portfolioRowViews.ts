@@ -1,12 +1,15 @@
 import type { BoardData, Task } from '@/domain/types';
 import type { SprintParticipation } from '@/domain/workitems';
+import { comparePortfolioRows, normalizePortfolioSortDir, normalizePortfolioSortKey } from '@/domain/board';
+import { DEFAULT_PORTFOLIO_FILTERS, normalizePortfolioFilterSet, taskMatchesPortfolioFilters } from '@/domain/portfolioFilters';
 import { permanentBlockedIds } from '@/domain/permanentRelations';
-import type { BoardRecord, PortfolioRow } from '@/features/portfolio/types';
+import type { BoardRecord, PortfolioFilters, PortfolioRow } from '@/features/portfolio/types';
 import type { AppState } from '@/features/portfolio/state/slices';
 import { normalizeTask } from '@/domain/task';
 import { createBoardStateSnapshot } from '@/domain/serialize';
 import { getWorkflow, withWorkflowReadCache } from '@/domain/workflow';
 import { getDependencyBlockedTaskIds } from '@/domain/taskRelations';
+import { getSelectedPortfolioTimelineView } from './portfolioTimelineViews';
 
 // Selectors accept any slice of the store: components pass the fields they
 // subscribe to.
@@ -15,6 +18,32 @@ export type SelectorState = Partial<AppState> | null | undefined;
 export function getBoardRecord(state: SelectorState, boardId: string | null | undefined): BoardRecord | null {
     return (Array.isArray(state?.portfolioBoards) ? state.portfolioBoards : [])
         .find((board) => board?.id === boardId) || null;
+}
+
+// Keep explicit people filters even when edits leave zero matching rows.
+export function normalizePortfolioFilters(state: SelectorState): PortfolioFilters {
+    return normalizePortfolioFilterSet(state?.portfolioFilters);
+}
+
+export function getFilteredSortedPortfolioRows(state: SelectorState, options: { sourceRows?: PortfolioRow[] } = {}): PortfolioRow[] {
+    const filters = { ...DEFAULT_PORTFOLIO_FILTERS, ...(state?.portfolioFilters || {}) };
+    const sortBy = normalizePortfolioSortKey(state?.portfolioSortKey);
+    const sortDir = normalizePortfolioSortDir(state?.portfolioSortDir);
+    const timelineView = getSelectedPortfolioTimelineView(state);
+    const sourceRows = options.sourceRows
+        || ((timelineView?.isPreview && timelineView.projectedBoard)
+            ? buildPortfolioRowsFromBoardData(state, timelineView.boardRecord, timelineView.projectedBoard, {
+                canMutate: false,
+                historical: true
+            })
+            : (Array.isArray(state?.portfolioTasks) ? state.portfolioTasks : buildPortfolioTasks(state)));
+
+    return sourceRows
+        .filter((item) => {
+            if (state?.selectedPortfolioBoardId && item.boardId !== state.selectedPortfolioBoardId) return false;
+            return taskMatchesPortfolioFilters(item.task, filters, item.boardData || getBoardRecord(state, item.boardId)?.data, item);
+        })
+        .sort((a, b) => comparePortfolioRows(a, b, sortBy, sortDir));
 }
 
 export function buildPortfolioTasks(state: SelectorState, previousRows: readonly PortfolioRow[] = []): PortfolioRow[] {

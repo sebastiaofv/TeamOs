@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import type { PortfolioCalendarViewModel } from '@/features/portfolio/types';
 import { useAppStore } from '@/features/portfolio/state/store';
-import { buildPortfolioCalendarViewModel } from '@/features/portfolio/queries';
+import { buildPortfolioCalendarViewModel } from '@/features/portfolio/queries/portfolioCalendarViews';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
 import {
     setPortfolioCalendarPeriod,

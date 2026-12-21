@@ -1,6 +1,6 @@
 import type { WorkflowKind } from '@/domain/types';
 import { useAppStore } from '@/features/portfolio/state/store';
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
+import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { portfolioActions } from '@/features/portfolio/commands/portfolioCommands';
 import { getWorkflow } from '@/domain/workflow';
 import { hiddenBoardStates } from '@/domain/boardView';
