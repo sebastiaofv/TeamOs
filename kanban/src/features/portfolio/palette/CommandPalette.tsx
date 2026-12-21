@@ -6,6 +6,24 @@ import { WORKITEM_TYPES } from '@/domain/workitems';
 
 import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import {
+    Archive,
+    ArrowRight,
+    ArrowUpRight,
+    AtSign,
+    CalendarClock,
+    Check,
+    ChevronRight,
+    Circle,
+    CircleAlert,
+    Clock,
+    Diamond,
+    Pencil,
+    Plus,
+    Search,
+    Square,
+    type LucideIcon
+} from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import type { CommandPaletteProps } from '@/features/portfolio/types';
 import { todayLocalIsoDate } from '@/domain/util';
@@ -30,10 +48,12 @@ import { loadRecentPaletteItems, rememberPaletteItem } from './recentItems';
 import { requestOpenFilters } from './openCommandPalette';
 import { clearTableFilters, setTableFilter } from '@/features/portfolio/table/tableControls';
 
-const ICONS: Record<PaletteIcon, string> = {
-    task: '●', project: '■', roadmap: '◆', command: '›', filter: '⌕', create: '+', open: '↗', move: '→',
-    assign: '@', priority: '!', plan: '◷', edit: '✎', archive: '▭', person: '', time: '◷'
+const ICONS: Record<PaletteIcon, LucideIcon | null> = {
+    task: Circle, project: Square, roadmap: Diamond, command: ChevronRight, filter: Search, create: Plus,
+    open: ArrowUpRight, move: ArrowRight, assign: AtSign, priority: CircleAlert, plan: CalendarClock,
+    edit: Pencil, archive: Archive, person: null, time: Clock
 };
+const FILLED_ICONS = new Set<PaletteIcon>(['task', 'project', 'roadmap']);
 
 function Highlighted({ text, ranges }: { text: string; ranges: [number, number][] }) {
     if (!ranges.length) return <>{text}</>;
@@ -49,10 +69,14 @@ function Highlighted({ text, ranges }: { text: string; ranges: [number, number][
 }
 
 function ItemIcon({ item }: { item: PaletteItem }) {
-    if (item.checked !== undefined) return <span className="palette-item-icon" aria-hidden="true">{item.checked ? '✓' : ''}</span>;
+    if (item.checked !== undefined) {
+        return <span className="palette-item-icon" aria-hidden="true">{item.checked ? <Check size={14} strokeWidth={2} /> : null}</span>;
+    }
+    const Icon = ICONS[item.icon];
+    const filled = FILLED_ICONS.has(item.icon);
     return (
         <span className="palette-item-icon" aria-hidden="true" style={item.color ? { color: item.color } : undefined}>
-            {ICONS[item.icon]}
+            {Icon && <Icon size={filled ? 10 : 14} strokeWidth={1.75} fill={filled ? 'currentColor' : 'none'} />}
         </span>
     );
 }
@@ -194,10 +218,7 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
                 </div>
             )}
             <div className="palette-input-row">
-                <svg className="palette-input-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                    <circle cx="7" cy="7" r="4.5" />
-                    <path d="M10.5 10.5 14 14" />
-                </svg>
+                <Search className="palette-input-icon" size={16} strokeWidth={1.75} aria-hidden="true" />
                 <input
                     ref={inputRef}
                     id="commandPaletteInput"

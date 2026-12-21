@@ -6,6 +6,7 @@ import { DateInput } from '@/shared/ui/DateInput';
 // outside click, Escape, or Done, returning focus to the button.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Funnel } from 'lucide-react';
 import { useI18n } from '@/shared/i18n';
 import { OPEN_FILTERS_EVENT } from '@/features/portfolio/palette/openCommandPalette';
 
@@ -23,11 +24,7 @@ export type FilterMenuField = {
 };
 
 function FilterIcon() {
-    return (
-        <svg className="portfolio-filters-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <path d="M2 3h12l-4.5 5.5V13l-3-1.5v-3z" />
-        </svg>
-    );
+    return <Funnel className="portfolio-filters-icon" size={14} strokeWidth={1.75} aria-hidden="true" />;
 }
 
 // Board and Table use the same toolbar button, dropdown, field layout and focus behavior.

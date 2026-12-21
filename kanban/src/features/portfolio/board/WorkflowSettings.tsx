@@ -1,11 +1,12 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { BoardData, WorkflowCategory, WorkflowState, WorkitemType } from '@/domain/types';
 import { WORKFLOW_CATEGORIES, unreachableWorkflowStateIds, workflowKind } from '@/domain/workflow';
 import type { ProjectWorkflowEditor } from '@/features/portfolio/projects/useProjectSettingsEditor';
 import { useI18n } from '@/shared/i18n';
 
 function Chevron() {
-    return <svg className="workflow-select-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>;
+    return <ChevronDown className="workflow-select-arrow" size={14} strokeWidth={1.75} aria-hidden="true" />;
 }
 
 function WorkflowSelect({ value, onChange, disabled, label, children }: { value: string; onChange: (value: string) => void; disabled?: boolean; label: string; children: ReactNode }) {
