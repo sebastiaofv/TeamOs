@@ -10,7 +10,7 @@ import { getBoardTimelineData } from '@/domain/timeline';
 import { applyWorkitemChange } from './workitemChanges';
 import { isBoardInHistoricalPreview } from '@/features/portfolio/queries';
 import { canEditProjectWorkitems, projectAccessBlockers } from '@/features/portfolio/queries/projectAccess';
-import { enqueueProjectSave, markProjectDirty } from '@/infrastructure/persistence/projectFiles';
+import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { closeDialog, openDialog } from '@/app/overlays/dialogs';
 import { showAlert, showConfirm, showChoice, showPrompt, type ConfirmOptions } from '@/app/overlays/appMessages';
 import { translateCurrent } from '@/shared/i18n';
@@ -48,8 +48,8 @@ type MutationOptions = { allowHistorical?: boolean; confirmSprintAllocation?: bo
 // `alert` and `confirm` return promises (see appMessages.ts); await `confirm`.
 export function createBoardMutationContext({
     store = useAppStore,
-    enqueueSave = enqueueProjectSave,
-    markDirty = markProjectDirty,
+    enqueueSave = projectStorage.enqueueSave,
+    markDirty = projectStorage.markDirty,
     closeDialogFn = closeDialog,
     openDialogFn = openDialog,
     alert = showAlert,

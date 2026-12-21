@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useProjectHistory } from '@/features/portfolio/hooks/useProjectHistory';
-import { getDirectoryProject, isDirectoryHistoryLoaded } from '@/infrastructure/persistence/projectDirectory';
+import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { flushSync } from 'react-dom';
 import type { PortfolioTimelineViewModel } from '@/features/portfolio/types';
 import type { TimelineEvent } from '@/domain/types';
@@ -226,10 +226,9 @@ export function PortfolioTimeline() {
     const view = useAppStore((state) => state.portfolioTimelineView);
     const boardId = view?.boardId || '';
     const board = useAppStore((state) => state.portfolioBoards.find((entry) => entry.id === boardId));
-    const storage = getDirectoryProject(board?.handle);
     const [requestedBoard, setRequestedBoard] = useState('');
     const historyLoad = useProjectHistory(boardId, requestedBoard === boardId);
-    const deferred = storage && !isDirectoryHistoryLoaded(board?.handle);
+    const deferred = projectStorage.hasDeferredHistory(board?.handle);
     const className = boardId
         ? `timeline-panel active${view?.isExpanded ? '' : ' collapsed'}`
         : 'timeline-panel';

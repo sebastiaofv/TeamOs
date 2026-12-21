@@ -1,4 +1,3 @@
-import { activateDirectoryProject } from '@/infrastructure/persistence/projectDirectory';
 import { assertUniqueProjectAcronym, projectNameKey } from '@/domain/projectData';
 // Store-backed portfolio controls and project-session actions.
 //
@@ -14,12 +13,7 @@ import { shiftPlannerDate } from '@/domain/dayPlanner';
 import { todayLocalIsoDate } from '@/domain/util';
 import { portfolioActions } from './portfolioCommands';
 import { closePortfolioContextsForProject as defaultClosePortfolioContextsForProject } from '@/app/overlays/dialogs';
-import {
-    forgetProjectFileState,
-    retryProjectSave,
-    syncProjectSaveStates
-} from '@/infrastructure/persistence/projectFiles';
-import { primeProjectFileBaselines } from '@/infrastructure/persistence/projectFileWatcher';
+import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { useAppStore, type AppState, type AppStore } from '@/features/portfolio/state/store';
 import { updatePortfolioUrlState } from './portfolioNavigation';
 import { buildPortfolioCalendarViewModel, getPortfolioBulkTaskIds } from '@/features/portfolio/queries';
@@ -69,12 +63,12 @@ async function recordsReferToSameFile(left: BoardRecord, right: BoardRecord): Pr
 export function createPortfolioControlActions({
     store = useAppStore,
     updateUrlState = null,
-    primeProjectFiles = primeProjectFileBaselines,
+    primeProjectFiles = projectStorage.primeBaselines,
     closePortfolioContextsForProject = defaultClosePortfolioContextsForProject,
     clearPortfolioTimelineSelection = () => portfolioActions.clearPortfolioTimelineSelection(),
     openCreateSprintModal = (boardId) => portfolioActions.openRoadmapEntityModal('sprints', '', { mode: 'create-sprint-from-selection', boardId }),
     openAssignSprintModal = (boardId) => portfolioActions.openRoadmapEntityModal('sprints', '', { mode: 'assign-sprint-from-selection', boardId }),
-    forgetFileState = forgetProjectFileState
+    forgetFileState = projectStorage.forgetFileState
 }: PortfolioControlOptions = {}) {
     const getState = () => store.getState();
     let appendQueue = Promise.resolve();
@@ -121,7 +115,7 @@ export function createPortfolioControlActions({
                     continue;
                 }
                 if (record.data.extensions.project) assertUniqueProjectAcronym(record.data.extensions.project, [...candidates, ...additions].flatMap((candidate) => candidate.data.extensions.project ? [candidate.data.extensions.project] : []));
-                activateDirectoryProject(record.handle);
+                projectStorage.attachRecord(record);
                 additions.push(record);
             }
             if (additions.length === 0) {
@@ -160,7 +154,7 @@ export function createPortfolioControlActions({
                 partial.portfolioBulkSelectionByBoardId = {};
             }
             commitState(partial);
-            syncProjectSaveStates(store);
+            projectStorage.syncSaveStates(store);
 
             void primeProjectFiles(additions);
         });
@@ -294,7 +288,7 @@ export function createPortfolioControlActions({
     }
 
     function retryPortfolioSave(boardId: string) {
-        return retryProjectSave(boardId);
+        return projectStorage.retrySave(boardId);
     }
 
     function setPortfolioCalendarPeriod(year: unknown, month: unknown) {

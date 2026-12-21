@@ -1,4 +1,4 @@
-import { ensureProjectHistoryLoaded } from '@/infrastructure/persistence/projectFiles';
+import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { workitemLabelFor } from '@/domain/taskIdentity';
 import type { BoardMutationContext } from './mutationContext';
@@ -19,7 +19,7 @@ export function createCommentActions({ getState, getBoardRecord, canUsePortfolio
         inFlight.add(input.id);
         let applied = false;
         try {
-            await ensureProjectHistoryLoaded(boardId);
+            await projectStorage.ensureHistoryLoaded(boardId);
             validateCommentInput(input);
             for (const image of input.images) await validateCommentImagePixels(image);
             await runPortfolioBoardMutation(boardId, (data) => {

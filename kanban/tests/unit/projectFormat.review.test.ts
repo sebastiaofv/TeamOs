@@ -12,10 +12,10 @@ import { applyProjectPatch, diffProjectState } from '../../src/domain/projectPat
 import { newControlRecord, saveControlRecord, type ControlRecord } from '../../src/domain/projectControl';
 import { closeSprint } from '../../src/domain/sprintResults';
 import { createProjectDirectory, getDirectoryProject, loadDirectoryHistory, openProjectDirectory } from '../../src/infrastructure/persistence/projectDirectory';
-import { BoardRepository, writeJsonToFileHandle } from '../../src/infrastructure/persistence/boardRepository';
+import { projectStorage as BoardRepository } from '../../src/infrastructure/persistence/projectStorage';
 import { getWorkflow } from '../../src/domain/workflow';
 import { dashboardMetrics, dashboardTasks } from '../../src/domain/dashboard';
-import { getProjectFileState, refreshProjectFileBaseline, restoreProjectRecovery, syncProjectSaveStates } from '../../src/infrastructure/persistence/projectFiles';
+const { writeHandle: writeJsonToFileHandle, getFileState: getProjectFileState, refreshBaseline: refreshProjectFileBaseline, restoreRecovery: restoreProjectRecovery, syncSaveStates: syncProjectSaveStates } = BoardRepository;
 import type { ProjectRecovery } from '../../src/infrastructure/persistence/projectRecovery';
 import { useAppStore } from '../../src/features/portfolio/state/store';
 import { MemoryDirectory, MemoryFile } from '../support/projectDirectory';

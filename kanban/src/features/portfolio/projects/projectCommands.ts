@@ -1,4 +1,4 @@
-import { createProjectDirectory, findProjectDirectories, ProjectFolderExistsError } from '@/infrastructure/persistence/projectDirectory';
+import { createPortfolioRecord, ProjectFolderExistsError, projectStorage } from '@/infrastructure/persistence/projectStorage';
 import type { ProjectDirectoryHandle } from '@/infrastructure/browser/types';
 // File-picker and loose-file actions for the portfolio.
 //
@@ -10,9 +10,6 @@ import type { BoardFile } from '@/infrastructure/browser/types';
 import { BOARD_FILE_EXTENSION } from '@/domain/constants';
 import { createEmptyProjectData, slugifyColumnName } from '@/domain/board';
 import { assertRequiredExtension, formatErrorMessage, hasRequiredExtension, isAbortError } from '@/domain/util';
-import { BoardRepository, writeJsonToFileHandle } from '@/infrastructure/persistence/boardRepository';
-import { checkProjectFilesNow } from '@/infrastructure/persistence/projectFileWatcher';
-import { createPortfolioRecord } from '@/infrastructure/persistence/portfolioRecord';
 import { assertUniqueProjectAcronym, ProjectDataError } from '@/domain/projectData';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { openDialog, closeDialog, closePortfolioContextsForProject } from '@/app/overlays/dialogs';
@@ -30,7 +27,7 @@ export type PortfolioFileOptions = {
     prompt?: typeof showPrompt;
     choose?: (text: string, choices: readonly Choice<string>[], options?: { title?: string }) => unknown;
     logger?: Pick<typeof Logger, 'error'>;
-    checkFiles?: typeof checkProjectFilesNow;
+    checkFiles?: typeof projectStorage.checkAllNow;
     closeContexts?: (boardId: string) => void;
     windowRef?: PickerWindow | null;
 };
@@ -50,7 +47,7 @@ export function createPortfolioFileActions({
     prompt = showPrompt,
     openDialogFn = openDialog,
     logger = Logger,
-    checkFiles = checkProjectFilesNow,
+    checkFiles = projectStorage.checkAllNow,
     closeContexts = closePortfolioContextsForProject,
     windowRef = null
 }: PortfolioFileOptions = {}) {
@@ -76,7 +73,7 @@ export function createPortfolioFileActions({
                         const parent = await browserWindow.showDirectoryPicker({ mode: 'readwrite' });
                         const handle = await createFolder(parent, draft);
                         if (!handle) return false;
-                        const record = await BoardRepository.createRecordFromHandle(handle);
+                        const record = await projectStorage.createRecordFromHandle(handle);
                         await appendPortfolioRecords([record], { selectBoardId: record.id });
                         closeDialog('projectSettings');
                         return true;
@@ -90,7 +87,7 @@ export function createPortfolioFileActions({
                     assertRequiredExtension(handle.name, BOARD_FILE_EXTENSION, translateCurrent('projects.projectFile'));
                     // Another project may have been opened while the picker was showing.
                     assertUniqueProjectAcronym(project, useAppStore.getState().portfolioBoards.flatMap((board) => board.data.extensions.project ? [board.data.extensions.project] : []));
-                    await writeJsonToFileHandle(handle, BoardRepository.serialize(draft));
+                    await projectStorage.writeHandle(handle, projectStorage.serialize(draft));
                     const record = createPortfolioRecord({ handle, fileName: handle.name || `${stem}${BOARD_FILE_EXTENSION}`, data: draft });
                     await appendPortfolioRecords([record], { selectBoardId: record.id });
                     closeDialog('projectSettings');
@@ -109,7 +106,7 @@ export function createPortfolioFileActions({
     async function createFolder(parent: ProjectDirectoryHandle, draft: import('@/domain/types').BoardData) {
         let name = slugifyColumnName(draft.board.settings.title) || 'project';
         while (true) {
-            try { return await createProjectDirectory(parent, name, draft); }
+            try { return await projectStorage.createFolder(parent, name, draft); }
             catch (error) {
                 if (!(error instanceof ProjectFolderExistsError)) throw error;
                 const next = await prompt(translateCurrent('projects.folderExists', { name }), name, { required: true });
@@ -124,9 +121,9 @@ export function createPortfolioFileActions({
             const browserWindow = getBrowserWindow();
             if (!browserWindow?.showDirectoryPicker) return importLegacyProjectFiles();
             const directory = await browserWindow.showDirectoryPicker({ mode: 'readwrite' });
-            const found = await findProjectDirectories(directory);
-            const imported = await BoardRepository.importFromHandles(found.handles);
-            const legacy = await BoardRepository.importFromHandles(found.legacyHandles);
+            const found = await projectStorage.findFolders(directory);
+            const imported = await projectStorage.importFromHandles(found.handles);
+            const legacy = await projectStorage.importFromHandles(found.legacyHandles);
             const errors = [...found.errors, ...imported.errors, ...legacy.errors];
             const knownIds = new Set([...useAppStore.getState().portfolioBoards, ...imported.loaded].map((record) => record.data.extensions.project?.id));
             for (const source of legacy.loaded) {
@@ -135,7 +132,7 @@ export function createPortfolioFileActions({
                     source.data.extensions.projectStorage = { version: 1, baselineEventId: '', legacyFileName: source.fileName };
                     const handle = await createFolder(directory, source.data);
                     if (handle) {
-                        const record = await BoardRepository.createRecordFromHandle(handle);
+                        const record = await projectStorage.createRecordFromHandle(handle);
                         imported.loaded.push(record);
                         knownIds.add(record.data.extensions.project?.id);
                     }
@@ -162,7 +159,7 @@ export function createPortfolioFileActions({
                 types: [{ description: translateCurrent('projects.projectJson'), accept: { 'application/json': [BOARD_FILE_EXTENSION] } }]
             });
 
-            const { loaded, errors } = await BoardRepository.importFromHandles(handles);
+            const { loaded, errors } = await projectStorage.importFromHandles(handles);
             await appendPortfolioRecords(loaded);
             if (errors.length > 0) {
                 alert(translateCurrent('projects.someNotImported', { errors: errors.join('\n') }), { title: translateCurrent('projects.importIncomplete') });
@@ -184,7 +181,7 @@ export function createPortfolioFileActions({
                 return;
             }
 
-            const { loaded, errors } = await BoardRepository.importFromLooseFiles(boardFiles);
+            const { loaded, errors } = await projectStorage.importFromLooseFiles(boardFiles);
             await appendPortfolioRecords(loaded);
             if (errors.length > 0) {
                 alert(translateCurrent('projects.someNotImported', { errors: errors.join('\n') }), { title: translateCurrent('projects.importIncomplete') });

@@ -1,6 +1,6 @@
 import { workitemReviewRow, statusName } from './workitemReview';
 import { resolveHierarchyAutomations } from './hierarchyAutomationChanges';
-import { ensureProjectHistoryLoaded } from '@/infrastructure/persistence/projectFiles';
+import { projectStorage, tryWithTransferLock } from '@/infrastructure/persistence/projectStorage';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { childTransferReview, projectTransferFields } from './projectTransferReview';
 import { requestWorkitemAcceptance } from './workitemAcceptance';
@@ -16,7 +16,6 @@ import { validateBoardData } from '@/domain/board';
 import { canTransferProjectFile, projectAccessBlockers } from '@/features/portfolio/queries/projectAccess';
 import { translateCurrent as t } from '@/shared/i18n';
 import { lockProjectTransfers, isProjectTransferLocked } from './projectTransferLocks';
-import { tryWithTransferLock } from '@/infrastructure/persistence/projectLock';
 
 export function createProjectTransferActions(context: BoardMutationContext, checkFiles = () => checkPortfolioFiles(), lock?: typeof tryWithTransferLock) {
     const { getState, getBoardRecord, commitState, enqueueSave, markDirty, alert, choose, confirm, prompt, onBoardChanged } = context;
@@ -86,11 +85,11 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
     async function resumeUnlocked(destinationId: string, operationId: string): Promise<boolean> {
         try {
             await checkFiles();
-            await ensureProjectHistoryLoaded(destinationId);
+            await projectStorage.ensureHistoryLoaded(destinationId);
             const operation = getBoardRecord(destinationId)?.data.extensions.projectTransfers?.operations.find((entry) => entry.id === operationId);
             if (!operation) throw new TransferError('stale');
             const source = getState().portfolioBoards.find((board) => board.data.extensions.project?.id === operation.from.projectId);
-            if (source) await ensureProjectHistoryLoaded(source.id);
+            if (source) await projectStorage.ensureHistoryLoaded(source.id);
             const complete = await finish(destinationId, operation);
             await alert(t(complete ? 'transfer.complete' : 'transfer.pending'));
             return complete;
@@ -106,7 +105,7 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
         preparing = true;
         try {
             await checkFiles();
-            await ensureProjectHistoryLoaded(boardId);
+            await projectStorage.ensureHistoryLoaded(boardId);
             const source = getBoardRecord(boardId);
             const task = source?.data.board.tasks.find((item) => item.id === taskId);
             // A copy may come from a read-only file, but never from a stale or historical view of it.
@@ -131,7 +130,7 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
             if (!eligible.length) throw new TransferError('unavailable');
             const destinationId = await choose(t('transfer.destinationHelp', { source: source.title }), eligible.map((board) => ({ value: board.id, label: board.title })), { title: t(`transfer.${mode}`), selectionLabel: t('transfer.destination'), requiredSelection: true });
             if (!destinationId) return false;
-            await ensureProjectHistoryLoaded(destinationId);
+            await projectStorage.ensureHistoryLoaded(destinationId);
             const destination = getBoardRecord(destinationId)!;
             const hierarchy = children.length ? [task, ...children] : [];
             const rootFields = projectTransferFields(source.data, destination.data, task, '', hierarchy);
