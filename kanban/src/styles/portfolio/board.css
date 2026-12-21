@@ -22,9 +22,9 @@
     align-items: baseline;
     padding: 4px 12px;
     border-bottom: 1px solid var(--border);
-    background: #fff8e1;
-    color: #5c4718;
-    font-size: 11px;
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    font-size: 0.6875rem;
 }
 
 .portfolio-bulk-actions {
@@ -34,7 +34,7 @@
     gap: 12px;
     padding: 10px 16px;
     border-bottom: 1px solid var(--border);
-    background: #f7f3ea;
+    background: var(--panel-warm-bg);
 }
 
 .portfolio-bulk-actions.active {
@@ -42,7 +42,7 @@
 }
 
 .portfolio-bulk-actions-summary {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-secondary);
 }
 
@@ -91,7 +91,7 @@
 }
 
 .portfolio-column-body.drag-over {
-    background: rgba(58, 124, 246, 0.06);
+    background: var(--accent-soft);
 }
 
 /* A long press starts a touch drag: keep the browser's callout and text
@@ -153,7 +153,7 @@
     padding: 2px 8px;
     border: 1px solid var(--border);
     border-radius: 4px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1.2;
     max-width: 100%;
 }
@@ -178,14 +178,14 @@
 }
 
 .column-title {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
 
 .column-count {
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--text-muted);
     background: var(--bg-card);
     padding: 2px 8px;
@@ -199,7 +199,7 @@
 }
 
 .column-body.drag-over {
-    background: #e8f4fc;
+    background: var(--accent-tint);
 }
 
 .add-task-card {
@@ -213,7 +213,7 @@
     cursor: pointer;
     text-align: left;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.4px;
 }
@@ -229,7 +229,7 @@
     padding: 12px;
     margin-bottom: 8px;
     cursor: grab;
-    transition: all 0.15s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .task-card:hover {
@@ -264,7 +264,7 @@
 }
 
 .task-title {
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
     line-height: 1.3;
     flex: 1;
@@ -286,12 +286,14 @@
 }
 
 .task-action-btn {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
     border: 1px solid var(--border);
     background: var(--bg-card);
     cursor: pointer;
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--text-secondary);
     display: flex;
     align-items: center;
@@ -323,9 +325,9 @@
 }
 
 .task-action-btn.task-action-danger:hover {
-    background: #FDECEC;
-    border-color: #D93025;
-    color: #B3261E;
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
 }
 
 .effort-dot {
@@ -365,8 +367,8 @@
 }
 
 .search-highlight {
-    background: #fff176;
-    color: #111;
+    background: var(--highlight-bg);
+    color: var(--highlight-text);
     padding: 0 1px;
 }
 
@@ -395,96 +397,96 @@
 }
 
 .empty-state-text {
-    font-size: 12px;
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
 .modal-content.workflow-dialog { width: min(1040px, calc(100vw - 32px)); max-width: 1040px; height: min(770px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; border-radius: 0; }
 .workflow-dialog .modal-header, .workflow-dialog .modal-footer { flex-shrink: 0; }
 .workflow-modal-header { align-items: flex-start; padding: 22px 24px 18px; background: var(--bg-primary); }
-.workflow-modal-header .modal-title { font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
-.workflow-modal-description { margin-top: 5px; color: var(--text-secondary); font-size: 12px; }
+.workflow-modal-header .modal-title { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.workflow-modal-description { margin-top: 5px; color: var(--text-secondary); font-size: 0.75rem; }
 .workflow-tabs { display: flex; gap: 22px; padding: 0 24px; border-bottom: 1px solid var(--border); background: var(--bg-primary); flex-shrink: 0; }
-.workflow-tabs > button { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); padding: 12px 0; font: inherit; font-size: 12px; cursor: pointer; }
+.workflow-tabs > button { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); padding: 12px 0; font: inherit; font-size: 0.75rem; cursor: pointer; }
 .workflow-tabs > button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
-.workflow-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; min-height: 20px; padding: 2px 6px; color: var(--text-secondary); background: var(--bg-secondary); border: 1px solid var(--border-light); font-size: 10px; font-weight: 500; }
+.workflow-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; min-height: 20px; padding: 2px 6px; color: var(--text-secondary); background: var(--bg-secondary); border: 1px solid var(--border-light); font-size: 0.6875rem; font-weight: 500; }
 .workflow-count:empty { display: none; }
 .workflow-dialog .modal-body.workflow-editor { min-height: 0; flex: 1; overflow: hidden; padding: 0; }
 .workflow-state-layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); height: 100%; min-height: 0; }
 .workflow-state-sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-secondary); border-right: 1px solid var(--border); padding: 18px 12px; }
-.workflow-sidebar-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 12px; color: var(--text-secondary); font-size: 11px; }
-.workflow-sidebar-heading h3 { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; }
+.workflow-sidebar-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 12px; color: var(--text-secondary); font-size: 0.6875rem; }
+.workflow-sidebar-heading h3 { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; }
 .workflow-state-list { display: grid; align-content: start; flex: 1; min-height: 0; overflow-y: auto; gap: 3px; }
 .workflow-state-list > button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; text-align: left; border: 1px solid transparent; background: transparent; color: var(--text-primary); font: inherit; cursor: pointer; }
 .workflow-state-list > button:hover { background: var(--bg-card); border-color: var(--border); }
 .workflow-state-list > button[aria-pressed="true"] { background: var(--bg-card); border-color: var(--accent); }
-.workflow-state-position { color: var(--text-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.workflow-state-position { color: var(--text-muted); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .workflow-state-dot { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; border-radius: 3px; }
 .workflow-state-list-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.workflow-state-list-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 500; }
-.workflow-state-list-text > span { color: var(--text-secondary); font-size: 10px; line-height: 12px; }
-.workflow-state-next-count { color: var(--text-muted); font-size: 10px; white-space: nowrap; }
-.workflow-state-issue { color: var(--priority-high); font-size: 13px; font-weight: 700; }
-.workflow-add-state { flex-shrink: 0; margin-top: 14px; text-align: center; width: 100%; font-size: 11px; }
+.workflow-state-list-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; line-height: 16px; font-weight: 500; }
+.workflow-state-list-text > span { color: var(--text-secondary); font-size: 0.6875rem; line-height: 12px; }
+.workflow-state-next-count { color: var(--text-muted); font-size: 0.6875rem; white-space: nowrap; }
+.workflow-state-issue { color: var(--priority-high); font-size: 0.8125rem; font-weight: 700; }
+.workflow-add-state { flex-shrink: 0; margin-top: 14px; text-align: center; width: 100%; font-size: 0.6875rem; }
 .workflow-dialog .workflow-state { min-width: 0; min-height: 0; overflow-y: auto; padding: 24px; }
 .workflow-state-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .workflow-state-heading-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.workflow-state-heading h3 { font-size: 17px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+.workflow-state-heading h3 { font-size: 1.0625rem; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
 .workflow-order-actions { display: flex; flex-shrink: 0; gap: 5px; }
 .workflow-order-actions .btn { width: 29px; min-height: 29px; padding: 0; }
-.workflow-state-description { font-size: 11px; line-height: 1.6; color: var(--text-secondary); margin: 7px 0 20px; }
+.workflow-state-description { font-size: 0.6875rem; line-height: 1.6; color: var(--text-secondary); margin: 7px 0 20px; }
 .workflow-editor fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .workflow-state-fields, .workflow-reference-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .workflow-name-field { grid-column: 1 / -1; }
-.workflow-state-fields > label, .workflow-reference-fields > label, .workflow-relocations > label { display: grid; align-content: start; gap: 7px; min-width: 0; color: var(--text-secondary); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
-.workflow-editor input:not([type="checkbox"]):not([type="color"]), .workflow-editor .workflow-select > select { display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 36px; padding: 8px 10px; border: 1px solid var(--border); color: var(--text-primary); background-color: var(--bg-card); font: inherit; font-size: 12px; text-transform: none; letter-spacing: normal; }
+.workflow-state-fields > label, .workflow-reference-fields > label, .workflow-relocations > label { display: grid; align-content: start; gap: 7px; min-width: 0; color: var(--text-secondary); font-size: 0.6875rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+.workflow-editor input:not([type="checkbox"]):not([type="color"]), .workflow-editor .workflow-select > select { display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 36px; padding: 8px 10px; border: 1px solid var(--border); color: var(--text-primary); background-color: var(--bg-card); font: inherit; font-size: 0.75rem; text-transform: none; letter-spacing: normal; }
 .workflow-select { display: block; position: relative; width: 100%; min-width: 0; }
 .workflow-editor .workflow-select > select { appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer; background-image: none; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .workflow-select > .workflow-select-arrow { position: absolute; width: 14px; height: 14px; top: 50%; right: 11px; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
 .workflow-select:has(select:disabled) { opacity: 0.65; }
 .workflow-editor .workflow-select > select:disabled { cursor: default; }
 .workflow-editor input:focus-visible, .workflow-editor select:focus-visible, .workflow-dialog button:focus-visible, .workflow-state-identity summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.workflow-color-control { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 5px 8px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.workflow-color-control { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 5px 8px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .workflow-color-control input[type="color"] { display: block; flex: 0 0 25px; width: 25px; height: 23px; border: 0; background: transparent; padding: 0; cursor: pointer; }
 .workflow-color-control input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .workflow-color-control input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border-light); border-radius: 3px; }
 .workflow-transitions-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; border-top: 1px solid var(--border-light); margin-top: 24px; padding-top: 20px; margin-bottom: 12px; }
-.workflow-transitions-heading h4 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-.workflow-transitions-heading p { margin-top: 5px; color: var(--text-secondary); font-size: 11px; line-height: 1.5; }
+.workflow-transitions-heading h4 { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.workflow-transitions-heading p { margin-top: 5px; color: var(--text-secondary); font-size: 0.6875rem; line-height: 1.5; }
 .workflow-transitions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .workflow-transitions > label { display: flex; align-items: center; gap: 9px; padding: 10px; min-width: 0; border: 1px solid var(--border-light); background: var(--bg-card); cursor: pointer; }
 .workflow-transitions > label:hover { border-color: var(--border); background: var(--bg-primary); }
 .workflow-transitions > label.is-allowed { border-color: var(--accent); background: var(--bg-secondary); }
 .workflow-transitions input[type="checkbox"] { flex: 0 0 14px; width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
 .workflow-transitions > label > span:last-child { display: grid; gap: 3px; min-width: 0; }
-.workflow-transitions strong { font-size: 11px; font-weight: 500; overflow-wrap: anywhere; }
-.workflow-transitions > label > span:last-child > span { font-size: 10px; color: var(--text-secondary); }
+.workflow-transitions strong { font-size: 0.6875rem; font-weight: 500; overflow-wrap: anywhere; }
+.workflow-transitions > label > span:last-child > span { font-size: 0.6875rem; color: var(--text-secondary); }
 .workflow-state-bottom { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border-light); }
-.workflow-state-bottom > p { font-size: 10px; color: var(--text-secondary); line-height: 1.5; }
-.workflow-remove-state { background: transparent; color: var(--priority-high); border: 0; padding: 5px 0 5px 10px; cursor: pointer; font: inherit; font-size: 11px; }
+.workflow-state-bottom > p { font-size: 0.6875rem; color: var(--text-secondary); line-height: 1.5; }
+.workflow-remove-state { background: transparent; color: var(--priority-high); border: 0; padding: 5px 0 5px 10px; cursor: pointer; font: inherit; font-size: 0.6875rem; }
 .workflow-remove-state:disabled { color: var(--text-muted); cursor: default; }
-.workflow-state-identity { margin-top: 14px; color: var(--text-muted); font-size: 10px; }
+.workflow-state-identity { margin-top: 14px; color: var(--text-muted); font-size: 0.6875rem; }
 .workflow-state-identity summary { cursor: pointer; width: fit-content; }
 .workflow-state-identity code { display: block; overflow-wrap: anywhere; padding-top: 6px; }
-.workflow-status-note, .workflow-warning { margin-top: 12px; padding: 10px 12px; font-size: 11px; line-height: 1.6; border: 1px solid var(--border-light); color: var(--text-secondary); background: var(--bg-primary); }
+.workflow-status-note, .workflow-warning { margin-top: 12px; padding: 10px 12px; font-size: 0.6875rem; line-height: 1.6; border: 1px solid var(--border-light); color: var(--text-secondary); background: var(--bg-primary); }
 .workflow-warning { border-left: 2px solid var(--priority-medium); }
 .workflow-general { padding: 24px; max-width: 860px; height: 100%; overflow-y: auto; margin: 0 auto; }
-.workflow-general > header h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
-.workflow-general > header p { color: var(--text-secondary); font-size: 12px; line-height: 1.6; margin: 8px 0 24px; }
-.workflow-general-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 24px; background: var(--bg-primary); border: 1px solid var(--border-light); padding: 14px; color: var(--text-secondary); font-size: 11px; line-height: 1.7; }
-.workflow-general-note > span { font-size: 14px; color: var(--accent); }
+.workflow-general > header h3 { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.workflow-general > header p { color: var(--text-secondary); font-size: 0.75rem; line-height: 1.6; margin: 8px 0 24px; }
+.workflow-general-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 24px; background: var(--bg-primary); border: 1px solid var(--border-light); padding: 14px; color: var(--text-secondary); font-size: 0.6875rem; line-height: 1.7; }
+.workflow-general-note > span { font-size: 0.875rem; color: var(--accent); }
 .workflow-relocations { display: grid; gap: 14px; margin-top: 24px; border-top: 1px solid var(--border-light); padding-top: 20px; }
-.workflow-relocations h4 { font-size: 12px; }
-.workflow-validation { flex-shrink: 0; max-height: 100px; overflow-y: auto; background: var(--bg-secondary); border-top: 1px solid var(--border); padding: 12px 24px; color: var(--priority-high); font-size: 11px; line-height: 1.6; }
+.workflow-relocations h4 { font-size: 0.75rem; }
+.workflow-validation { flex-shrink: 0; max-height: 100px; overflow-y: auto; background: var(--bg-secondary); border-top: 1px solid var(--border); padding: 12px 24px; color: var(--priority-high); font-size: 0.6875rem; line-height: 1.6; }
 .workflow-modal-footer { justify-content: space-between; align-items: center; padding: 14px 24px; background: var(--bg-primary); }
-.workflow-modal-footer > span { font-size: 11px; color: var(--text-secondary); }
+.workflow-modal-footer > span { font-size: 0.6875rem; color: var(--text-secondary); }
 .workflow-modal-footer > div { display: flex; gap: 8px; }
 @media (max-width: 680px) {
     .modal-content.workflow-dialog { width: calc(100vw - 24px); height: calc(100dvh - 24px); max-height: calc(100dvh - 24px); }
     .workflow-modal-header { padding: 17px 16px; }
-    .workflow-modal-header .modal-title { font-size: 14px; }
+    .workflow-modal-header .modal-title { font-size: 0.875rem; }
     .workflow-tabs { padding: 0 16px; gap: 18px; }
-    .workflow-tabs > button { font-size: 11px; }
+    .workflow-tabs > button { font-size: 0.6875rem; }
     .workflow-dialog .modal-body.workflow-editor { overflow-y: auto; }
     .workflow-state-layout { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100%; }
     .workflow-state-sidebar { padding: 12px; border-right: 0; border-bottom: 1px solid var(--border); }
@@ -494,50 +496,46 @@
     .workflow-state-position, .workflow-state-next-count { display: none; }
     .workflow-add-state { margin-top: 9px; }
     .workflow-dialog .workflow-state, .workflow-general { padding: 18px 16px; overflow: visible; height: auto; }
-    .workflow-state-heading h3 { font-size: 16px; }
+    .workflow-state-heading h3 { font-size: 1rem; }
     .workflow-state-fields, .workflow-reference-fields { gap: 12px; }
     .workflow-transitions { gap: 6px; }
     .workflow-transitions > label { padding: 9px 7px; gap: 6px; }
     .workflow-transitions .workflow-state-dot { display: none; }
     .workflow-modal-footer { padding: 12px 16px; gap: 10px; }
-    .workflow-modal-footer > span { max-width: 130px; font-size: 10px; }
+    .workflow-modal-footer > span { max-width: 130px; font-size: 0.6875rem; }
     .workflow-validation { padding: 10px 16px; }
 }
 .board-column-menu { position: relative; }
 .board-column-menu > summary { list-style: none; cursor: pointer; }
 .board-column-menu > summary::-webkit-details-marker { display: none; }
 .board-column-panel { --table-panel-width: 360px; position: absolute; z-index: 25; right: 0; top: calc(100% + 6px); min-width: 240px; max-width: min(360px, 90vw); max-height: var(--table-panel-height, 50vh); overflow: auto; border: 1px solid var(--border); background: var(--bg-card); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14); padding: 12px; }
-.board-column-panel p { margin-bottom: 10px; color: var(--text-secondary); font-size: 11px; }
-.board-column-panel label { display: flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--text-primary); font-size: 12px; }
+.board-column-panel p { margin-bottom: 10px; color: var(--text-secondary); font-size: 0.6875rem; }
+.board-column-panel label { display: flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--text-primary); font-size: 0.75rem; }
 .board-columns-empty { width: 100%; padding: 24px; color: var(--text-secondary); background: var(--bg-primary); }
 
 /* Workitem views use the existing theme, buttons and modal primitives. */
 .workitem-board-shell { display: flex; flex-direction: column; width: 100%; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg-primary); }
 .workitem-board-toolbar { display: flex; flex-wrap: wrap; align-items: center; flex-shrink: 0; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg-secondary); }
 .workitem-board-columns { display: flex; flex: 1; min-height: 0; gap: 1px; overflow-x: auto; background: var(--border-light); }
-.workitem-card-context { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; color: var(--text-muted); }
-.workitem-type { display: inline-block; border: 1px solid var(--border); border-radius: 4px; padding: 2px 5px; color: var(--text-secondary); background: var(--bg-secondary); font-size: 11px; }
+.workitem-card-context { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.6875rem; color: var(--text-muted); }
+.workitem-type { display: inline-block; border: 1px solid var(--border); border-radius: 4px; padding: 2px 5px; color: var(--text-secondary); background: var(--bg-secondary); font-size: 0.6875rem; }
 .workitem-hierarchy { padding: 0 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
 .workitem-field { white-space: pre-wrap; overflow-wrap: anywhere; }
 .workitem-child-section { margin-top: 12px; }
-.workitem-child-section h3 { font-size: 12px; }
+.workitem-child-section h3 { font-size: 0.75rem; }
 .workitem-child-section ul { padding-left: 20px; }
 .workitem-child-section li { padding: 5px 0; }
 
-.workitem-type[data-workitem-type="epic"] { --workitem-color: #6d28d9; }
-.workitem-type[data-workitem-type="story"] { --workitem-color: #047857; }
-.workitem-type[data-workitem-type="task"] { --workitem-color: #1d4ed8; }
-.workitem-type[data-workitem-type="bug"] { --workitem-color: #b91c1c; }
-[data-theme="dark"] .workitem-type[data-workitem-type="epic"] { --workitem-color: #c4b5fd; }
-[data-theme="dark"] .workitem-type[data-workitem-type="story"] { --workitem-color: #6ee7b7; }
-[data-theme="dark"] .workitem-type[data-workitem-type="task"] { --workitem-color: #93c5fd; }
-[data-theme="dark"] .workitem-type[data-workitem-type="bug"] { --workitem-color: #fca5a5; }
+.workitem-type[data-workitem-type="epic"] { --workitem-color: var(--workitem-epic); }
+.workitem-type[data-workitem-type="story"] { --workitem-color: var(--workitem-story); }
+.workitem-type[data-workitem-type="task"] { --workitem-color: var(--workitem-task); }
+.workitem-type[data-workitem-type="bug"] { --workitem-color: var(--workitem-bug); }
 .workitem-type[data-workitem-type] { color: var(--workitem-color); border-color: color-mix(in srgb, var(--workitem-color) 45%, var(--border)); background: color-mix(in srgb, var(--workitem-color) 10%, var(--bg-card)); }
 
 /* Cards show decision-making essentials; the detail view holds the full record. */
 .portfolio-task-card { display: flex; flex-direction: column; gap: 9px; padding: 14px; }
 .portfolio-task-card .task-header { margin: 0; }
-.portfolio-task-card .task-title { font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.portfolio-task-card .task-title { font-size: 0.875rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 .portfolio-task-card-select { padding-top: 3px; }
 .workitem-card-context .task-actions { margin-left: auto; flex-shrink: 0; }
 .portfolio-task-card .task-action-btn { border-color: transparent; background: none; color: var(--text-muted); }
@@ -547,24 +545,24 @@
 .task-card-id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workitem-card-context .workitem-type { padding: 0; border: 0; border-radius: 0; background: none; color: inherit; white-space: nowrap; }
 .task-card-context-dot { color: var(--border); }
-.task-card-project { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.task-card-project { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.6875rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 .task-card-project-dot { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; }
-.task-card-progress { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text-secondary); }
+.task-card-progress { display: flex; align-items: center; gap: 10px; font-size: 0.6875rem; color: var(--text-secondary); }
 .task-card-progress > span:first-child { flex-shrink: 0; }
 .task-card-progress-track { flex: 1; height: 3px; overflow: hidden; border-radius: 2px; background: var(--border-light); }
 .task-card-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
-.portfolio-task-card .task-card-blocker.task-tag-blocked { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--priority-high); font-size: 11px; font-weight: 600; }
-.task-card-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding-top: 2px; font-size: 11px; color: var(--text-secondary); }
+.portfolio-task-card .task-card-blocker.task-tag-blocked { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--priority-high); font-size: 0.6875rem; font-weight: 600; }
+.task-card-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding-top: 2px; font-size: 0.6875rem; color: var(--text-secondary); }
 .task-card-owner { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-.task-card-avatar { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 21px; height: 21px; border-radius: 50%; background: var(--bg-secondary); color: var(--text-secondary); font-size: 9px; font-weight: 600; }
+.task-card-avatar { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 21px; height: 21px; border-radius: 50%; background: var(--bg-secondary); color: var(--text-secondary); font-size: 0.6875rem; font-weight: 600; }
 .task-card-owner-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-card-urgency { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-left: auto; }
 .task-card-priority, .task-card-due { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .task-card-due.is-overdue { color: var(--priority-high); }
 
 .column-category { display: block; margin-top: 3px; font-size: 0.5em; font-weight: 400; color: var(--text-muted); }
-.board-active-sprints { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
-.task-advance { flex: none; align-self: flex-start; font-size: 20px; }
-.task-card-owner select { min-width: 0; max-width: 160px; padding: 3px; font-size: 12px; }
+.board-active-sprints { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; white-space: nowrap; }
+.task-advance { flex: none; align-self: flex-start; font-size: 1.25rem; }
+.task-card-owner select { min-width: 0; max-width: 160px; padding: 3px; font-size: 0.75rem; }
 
 @media (prefers-reduced-motion: reduce) { .task-card, .task-actions { transition: none; } }

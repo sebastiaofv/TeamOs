@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-hePW80VL.js";import{i as t}from"./vendor-react-3pf7eau7.js";var n=e(t(),1);function r(){let e=(0,n.useRef)(!1),[t,r]=(0,n.useState)(!1);return{busy:t,run:(0,n.useCallback)(async t=>{if(!e.current){e.current=!0,r(!0);try{return await t()}finally{e.current=!1,r(!1)}}},[]),isRunning:(0,n.useCallback)(()=>e.current,[])}}export{r as t};

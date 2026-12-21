@@ -42,6 +42,68 @@
     --effort-m: #795700;
     --effort-l: #a34d00;
     --effort-xl: #cc3300;
+    --backdrop-overlay: rgba(0, 0, 0, 0.5);
+    --backdrop-palette: rgba(0, 0, 0, 0.32);
+    --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
+    --accent-ring: color-mix(in srgb, var(--accent) 22%, transparent);
+    --accent-marker: color-mix(in srgb, var(--accent) 38%, transparent);
+    --warning-bg: #fff6e8;
+    --warning-border: #d3c29c;
+    --warning-text: #5c4718;
+    --warning-strong: #8b5e0a;
+    --conflict-text: #a13f10;
+    --danger-bg: #fdecec;
+    --danger-border: #e79797;
+    --danger-text: #a11c1c;
+    --highlight-bg: #fff176;
+    --highlight-text: #111111;
+    --panel-warm-bg: #f4f1ea;
+    --panel-warm-surface: #fbfaf7;
+    --panel-warm-hover: #f2eee6;
+    --panel-warm-active: #e7e2d8;
+    --panel-warm-border: #cfc8bb;
+    --panel-warm-border-strong: #b7b0a4;
+    --panel-warm-text: #4f4a40;
+    --panel-warm-accent: #7a5a21;
+    --today-bg: #fff9c4;
+    --today-ring: color-mix(in srgb, var(--accent) 20%, transparent);
+    --today-marker: #2563eb;
+    --today-marker-contrast: #ffffff;
+    --badge-backlog-bg: #202124;
+    --badge-backlog-border: #555555;
+    --badge-backlog-text: #ffffff;
+    --badge-planned-bg: #e1ecff;
+    --badge-planned-border: #90b4f1;
+    --badge-planned-text: #174a93;
+    --badge-active-bg: #fff0cc;
+    --badge-active-border: #dca738;
+    --badge-active-text: #744b00;
+    --badge-done-bg: #d9f2e3;
+    --badge-done-border: #83bd98;
+    --badge-done-text: #176331;
+    --span-default-bg: #f5efe3;
+    --span-default-border: #cfc8bb;
+    --span-default-text: #5e4720;
+    --span-milestone-bg: #f0e3c5;
+    --span-milestone-border: #c99b3f;
+    --span-milestone-text: #6b4a12;
+    --span-phase-bg: #e7eefc;
+    --span-phase-border: #6f91d8;
+    --span-phase-text: #24406d;
+    --span-sprint-bg: #ece8df;
+    --span-sprint-border: #8d7c5d;
+    --span-sprint-text: #4d4333;
+    --workitem-epic: #6d28d9;
+    --workitem-story: #047857;
+    --workitem-task: #1d4ed8;
+    --workitem-bug: #b91c1c;
+    --control-risk-fg: #b42318;
+    --control-risk-bg: #fee4e2;
+    --control-decision-fg: #5925dc;
+    --control-decision-bg: #ebe9fe;
+    --control-deliverable-fg: #026aa2;
+    --control-deliverable-bg: #e0f2fe;
 }
 
 :root[data-theme="dark"] {
@@ -66,6 +128,66 @@
     --effort-m: #e4b84d;
     --effort-l: #f4a35d;
     --effort-xl: #ff7a59;
+    --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+    --accent-tint: color-mix(in srgb, var(--accent) 16%, var(--bg-card));
+    --accent-ring: color-mix(in srgb, var(--accent) 30%, transparent);
+    --accent-marker: color-mix(in srgb, var(--accent) 46%, transparent);
+    --warning-bg: #3a2f18;
+    --warning-border: #806642;
+    --warning-text: #ffe0a1;
+    --warning-strong: #f1c56a;
+    --conflict-text: #f1c56a;
+    --danger-bg: #3c2222;
+    --danger-border: #7a3b35;
+    --danger-text: #ffb3a8;
+    --highlight-bg: #5c4912;
+    --highlight-text: #fff2b6;
+    --panel-warm-bg: #242119;
+    --panel-warm-surface: #1f211f;
+    --panel-warm-hover: #2c2922;
+    --panel-warm-active: #302b20;
+    --panel-warm-border: #5a5041;
+    --panel-warm-border-strong: #66593d;
+    --panel-warm-text: #f0dba8;
+    --panel-warm-accent: #e4b84d;
+    --today-bg: #3a321c;
+    --today-ring: color-mix(in srgb, var(--priority-medium) 45%, transparent);
+    --today-marker: #64a8ff;
+    --today-marker-contrast: #111111;
+    --badge-backlog-bg: #2f343c;
+    --badge-backlog-border: #58606d;
+    --badge-backlog-text: #f1f3f5;
+    --badge-planned-bg: #1c2e47;
+    --badge-planned-border: #4e7cc0;
+    --badge-planned-text: #c9ddff;
+    --badge-active-bg: #3a2f18;
+    --badge-active-border: #b88b32;
+    --badge-active-text: #ffe0a1;
+    --badge-done-bg: #183224;
+    --badge-done-border: #458a63;
+    --badge-done-text: #b7f0cc;
+    --span-default-bg: #332c21;
+    --span-default-border: #806642;
+    --span-default-text: #efd7a2;
+    --span-milestone-bg: #3a2f18;
+    --span-milestone-border: #d7a946;
+    --span-milestone-text: #ffe0a1;
+    --span-phase-bg: #202f45;
+    --span-phase-border: #6798de;
+    --span-phase-text: #c9ddff;
+    --span-sprint-bg: #2f2c24;
+    --span-sprint-border: #b49a63;
+    --span-sprint-text: #ead8b6;
+    --workitem-epic: #c4b5fd;
+    --workitem-story: #6ee7b7;
+    --workitem-task: #93c5fd;
+    --workitem-bug: #fca5a5;
+    --control-risk-fg: #ffb3a8;
+    --control-risk-bg: #3c2222;
+    --control-decision-fg: #d4c5ff;
+    --control-decision-bg: #2b2245;
+    --control-deliverable-fg: #9bd6f5;
+    --control-deliverable-bg: #193244;
 }
 
 html,
@@ -77,12 +199,19 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     background: var(--bg-primary);
     color: var(--text-primary);
-    font-size: 13px;
+    caret-color: var(--accent);
+    scrollbar-color: var(--border) var(--bg-secondary);
+    font-size: 0.8125rem;
     line-height: 1.4;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+
+::selection {
+    background: var(--accent-tint);
+    color: var(--text-primary);
 }
 
 button,
@@ -187,7 +316,7 @@ textarea::placeholder {
     border: 1px solid var(--border);
     background: var(--bg-card);
     color: var(--text-primary);
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 500;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -281,7 +410,7 @@ textarea::placeholder {
 }
 
 .filter-group label {
-    font-size: 11px;
+    font-size: 0.6875rem;
     color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -290,7 +419,7 @@ textarea::placeholder {
 .filter-group select {
     padding: 5px 10px;
     border: 1px solid var(--border);
-    font-size: 12px;
+    font-size: 0.75rem;
     background: var(--bg-card);
     cursor: pointer;
 }
@@ -319,11 +448,11 @@ textarea::placeholder {
     inset: 12px;
     border: 2px dashed var(--accent);
     border-radius: 8px;
-    background: rgba(0, 102, 204, 0.08);
+    background: var(--accent-soft);
     color: var(--accent);
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    font-size: 12px;
+    font-size: 0.75rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -392,7 +521,7 @@ textarea::placeholder {
 }
 
 .save-spinner { display: inline-block; width: 12px; height: 12px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: save-spin .7s linear infinite; vertical-align: middle; margin-inline-end: 5px; }
-.save-indicator { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
+.save-indicator { display: inline-flex; gap: 4px; align-items: center; font-size: 0.75rem; }
 @keyframes save-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
     /* A static dotted ring accompanies the Saving text and aria-busy state. */

@@ -2,13 +2,13 @@
 .portfolio-control > .control-tabs { padding: 0; flex-shrink: 0; }
 .control-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 0; }
 .control-tabs .active { color: var(--accent); border-color: var(--accent); background: var(--bg-card); }
-.control-related > label { display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 1.5; }
+.control-related > label { display: flex; flex-direction: column; gap: 8px; font-size: 0.75rem; line-height: 1.5; }
 .control-link { color: var(--accent); background: transparent; border: 0; cursor: pointer; font: inherit; text-align: left; padding: 2px; text-decoration: underline; text-underline-offset: 3px; }
 .control-risk { font-weight: 600; white-space: nowrap; }
 .control-risk::before { content: '●'; margin-right: 6px; }
-.control-risk.low::before { color: #23834b; }
-.control-risk.medium::before { color: #bd8800; }
-.control-risk.high::before { color: #d44444; }
+.control-risk.low::before { color: var(--priority-low); }
+.control-risk.medium::before { color: var(--priority-medium); }
+.control-risk.high::before { color: var(--priority-high); }
 .control-modal .modal-content { width: min(1120px, calc(100vw - 40px)); max-width: 1120px; height: min(840px, calc(100dvh - 40px)); max-height: calc(100dvh - 40px); display: flex; flex-direction: column; overflow: hidden; }
 .control-modal .modal-body { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; padding: 0; }
 .control-modal .modal-header, .control-modal .modal-footer, .control-modal .control-tabs { flex-shrink: 0; }
@@ -31,7 +31,7 @@
 .control-associations { margin-top: 16px; }
 
 .control-modal .detail-tabs { display: flex; gap: 26px; padding: 0 28px; margin: 0; background: var(--bg-card); border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
-.control-modal .detail-tabs button { flex: 0 0 auto; padding: 14px 0; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); background: none; font: inherit; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; white-space: nowrap; cursor: pointer; }
+.control-modal .detail-tabs button { flex: 0 0 auto; padding: 14px 0; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); background: none; font: inherit; font-size: 0.8125rem; font-weight: 500; text-transform: none; letter-spacing: 0; white-space: nowrap; cursor: pointer; }
 .control-modal .detail-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 .control-modal .detail-tabs button:disabled { opacity: .45; cursor: default; }
 .control-response, .control-tab-panel { padding: 26px 28px; }
@@ -40,9 +40,9 @@
 @media (min-width: 761px) {
     .control-modal .workitem-sidebar { top: 0; }
 }
-.control-type[data-control-kind="risks"] { color: #b42318; background: #fee4e2; }
-.control-type[data-control-kind="decisions"] { color: #5925dc; background: #ebe9fe; }
-.control-type[data-control-kind="deliverables"] { color: #026aa2; background: #e0f2fe; }
+.control-type[data-control-kind="risks"] { color: var(--control-risk-fg); background: var(--control-risk-bg); }
+.control-type[data-control-kind="decisions"] { color: var(--control-decision-fg); background: var(--control-decision-bg); }
+.control-type[data-control-kind="deliverables"] { color: var(--control-deliverable-fg); background: var(--control-deliverable-bg); }
 .control-associations > h3 { margin-bottom: 12px; }
 .control-associations .workitem-child-section { margin-top: 24px; }
 .control-record-list { list-style: none; margin: 12px 0 0; padding: 0; }

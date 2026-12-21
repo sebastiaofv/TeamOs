@@ -43,7 +43,7 @@ import { formatPlannerDateLabel, useI18n } from '@/shared/i18n';
 import { buildPaletteModel, type PaletteFrame, type PaletteIcon, type PaletteItem } from './paletteModel';
 import { keepsDocsOpen, runPaletteAction, type PaletteDeps } from './paletteActions';
 import { closeDocs, openDocs, openDocsForCurrentView } from '@/app/docs/docsMode';
-import { PALETTE_DOCS_TOPIC } from '@/app/docs/docsModel';
+import { PALETTE_DOCS_TOPIC } from '@/app/docs/docsTopics';
 import { loadRecentPaletteItems, rememberPaletteItem } from './recentItems';
 import { requestOpenFilters } from './openCommandPalette';
 import { clearTableFilters, setTableFilter } from '@/features/portfolio/table/tableControls';

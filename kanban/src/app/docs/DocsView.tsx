@@ -13,7 +13,7 @@ import {
     type DocBlock,
     type DocTopic
 } from './docsModel';
-import { DOCS_HEADING_ID, selectDocsTopic } from './docsMode';
+import { consumePendingDocsFocus, DOCS_HEADING_ID, selectDocsTopic } from './docsMode';
 
 type Navigate = (topicId: string) => void;
 
@@ -250,6 +250,12 @@ export function DocsView() {
     const { topic } = locateTopic(sections, topicId);
     const articleRef = useRef<HTMLElement>(null);
     const focusAfterNavigate = useRef(false);
+
+    useEffect(() => {
+        if (open && consumePendingDocsFocus()) {
+            document.getElementById(DOCS_HEADING_ID)?.focus({ preventScroll: true });
+        }
+    }, [open]);
 
     useEffect(() => {
         const article = articleRef.current;

@@ -36,7 +36,7 @@
 }
 
 .docs-eyebrow {
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -75,7 +75,7 @@
     padding: 7px 10px 7px 30px;
     border: 1px solid var(--border);
     background: var(--bg-primary);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .docs-search input:focus {
@@ -99,7 +99,7 @@
 .docs-no-results {
     padding: 16px;
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: 0.75rem;
 }
 
 .docs-toc {
@@ -119,7 +119,7 @@
     gap: 8px;
     align-items: baseline;
     padding: 10px 16px 4px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -141,7 +141,7 @@
     padding: 5px 16px 5px 40px;
     border-left: 2px solid transparent;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: 0.8125rem;
     text-decoration: none;
 }
 
@@ -173,18 +173,18 @@
     max-width: 780px;
     margin: 0 auto;
     padding: 32px 40px 56px;
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.65;
 }
 
 .docs-breadcrumb {
     margin-bottom: 6px;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-secondary);
 }
 
 .docs-title {
-    font-size: 26px;
+    font-size: 1.625rem;
     line-height: 1.25;
     font-weight: 650;
     letter-spacing: -0.01em;
@@ -204,7 +204,7 @@
     margin-top: 10px;
     padding-bottom: 20px;
     border-bottom: 1px solid var(--border-light);
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.55;
     color: var(--text-secondary);
 }
@@ -217,7 +217,7 @@
 
 .docs-h2 {
     margin-top: 14px;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -301,7 +301,7 @@
     border: 1px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 8%, var(--bg-card));
     color: var(--accent);
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -323,7 +323,7 @@
 .docs-callout-note { --callout: var(--text-muted); }
 
 .docs-callout-title {
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -331,7 +331,7 @@
 }
 
 .docs-callout p:not(.docs-callout-title) {
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 /* Term lists render as a definition table on wide screens. */
@@ -358,7 +358,7 @@
 }
 
 .docs-term dd {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--text-primary);
 }
 
@@ -371,7 +371,7 @@
     width: 100%;
     border-collapse: collapse;
     background: var(--bg-card);
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .docs-table th,
@@ -384,7 +384,7 @@
 
 .docs-table thead th {
     background: var(--bg-secondary);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -402,11 +402,11 @@
 }
 
 .docs-embed .help-manual {
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .docs-embed .help-intro-text {
-    font-size: 14px;
+    font-size: 0.875rem;
 }
 
 /* Related topics and pager */
@@ -419,7 +419,7 @@
 
 .docs-related-title {
     margin-bottom: 10px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -454,11 +454,11 @@
 
 .docs-related-name {
     font-weight: 600;
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .docs-related-summary {
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 1.45;
     color: var(--text-secondary);
 }
@@ -472,7 +472,7 @@
 
 .docs-pager-link span:last-child {
     font-weight: 600;
-    font-size: 13px;
+    font-size: 0.8125rem;
 }
 
 .docs-pager-next {
@@ -548,11 +548,11 @@
     }
 
     .docs-title {
-        font-size: 22px;
+        font-size: 1.375rem;
     }
 
     .docs-lead {
-        font-size: 15px;
+        font-size: 0.9375rem;
     }
 
     .docs-term {
