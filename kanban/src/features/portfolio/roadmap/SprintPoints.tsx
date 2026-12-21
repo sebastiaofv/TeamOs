@@ -1,12 +1,13 @@
+import { CircleCheck, Gauge } from 'lucide-react';
 import type { BoardData } from '@/domain/types';
 import { sprintPointSummary } from '@/domain/sprintResults';
 import { useI18n } from '@/shared/i18n';
 
 function GaugeIcon() {
-    return <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0" /><path d="m8 11.5 2.5-3.5" /></svg>;
+    return <Gauge size={14} strokeWidth={1.75} aria-hidden="true" />;
 }
 function CheckIcon() {
-    return <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="m5.5 8 1.8 1.8 3.2-3.6" /></svg>;
+    return <CircleCheck size={14} strokeWidth={1.75} aria-hidden="true" />;
 }
 
 /** SP planned / capacity for every Sprint and, once Done, SP completed / planned (frozen at closure). */

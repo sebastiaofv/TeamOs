@@ -1,5 +1,6 @@
 import { FloatingPanel, Popover } from '@/shared/ui/FloatingPanel';
 import { useRef, useState, type ReactNode } from 'react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { createNewProject } from '@/features/portfolio/projects/projectCommands';
 import { useShallow } from 'zustand/react/shallow';
 import type { BoardRecord, ProjectSaveState } from '@/features/portfolio/types';
@@ -113,14 +114,12 @@ function ChipList({ state, expandedProducts, onProductToggle }: { state: ChipSta
                 <button className="chip-link chip-settings" type="button" data-action="project-settings" data-board-id={board.id}
                     aria-label={t('project.settingsFor', { name: board.title || board.fileName })} title={t('project.settings')}
                     aria-haspopup="dialog" onClick={() => { document.getElementById('projectPickerBtn')?.focus(); openProjectSettings(board.id); }}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h6m0 0h10M4 12h12m0 0h4M4 18h4m0 0h12M10 3v6m6 0v6M8 15v6" />
-                    </svg>
+                    <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
                 </button>
                 {board.handle && saveUi.canRetry && (
                     <button className="chip-link" type="button" title={t('toolbar.retrySave')} data-action="retry-save" data-board-id={board.id} onClick={() => retryPortfolioSave(board.id)}>{t('common.retry')}</button>
                 )}
-                <button className="chip-link chip-link-danger" type="button" aria-label={t('toolbar.removeProject')} title={t('toolbar.removeProject')} data-action="remove-board" data-board-id={board.id} onClick={() => removePortfolioBoard(board.id)}>{grouped ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg> : t('common.remove')}</button>
+                <button className="chip-link chip-link-danger" type="button" aria-label={t('toolbar.removeProject')} title={t('toolbar.removeProject')} data-action="remove-board" data-board-id={board.id} onClick={() => removePortfolioBoard(board.id)}>{grouped ? <X size={14} strokeWidth={1.75} aria-hidden="true" /> : t('common.remove')}</button>
             </span>
         );
     };
