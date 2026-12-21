@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { ChevronDown, Search } from 'lucide-react';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { PaletteHelp } from '@/features/portfolio/palette/PaletteHelp';
 import { ShortcutReference } from '@/app/overlays/ShortcutsDialog';
@@ -187,14 +188,11 @@ function DocsContents({ activeTopicId, onNavigate }: { activeTopicId: string; on
             >
                 <span className="docs-eyebrow">{t('docs.contents')}</span>
                 <span className="docs-contents-current">{active.topic.title}</span>
-                <svg className="docs-contents-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" /></svg>
+                <ChevronDown className="docs-contents-chevron" size={16} strokeWidth={1.8} aria-hidden="true" />
             </button>
             <div className="docs-sidebar-panel" id={listId}>
                 <div className="docs-search">
-                    <svg className="docs-search-icon" viewBox="0 0 16 16" aria-hidden="true">
-                        <circle cx="7" cy="7" r="4.5" />
-                        <path d="M10.5 10.5 14 14" />
-                    </svg>
+                    <Search className="docs-search-icon" size={14} strokeWidth={1.75} aria-hidden="true" />
                     <input
                         type="search"
                         id="docsSearch"
