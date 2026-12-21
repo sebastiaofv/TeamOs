@@ -1,7 +1,7 @@
-import { workitemReviewRow, statusName } from './workitemReview';
+import { workitemReviewRow, statusName } from './changePipeline';
 import { WorkitemError } from '@/domain/workitems';
 import type { WorkflowCategory, WorkflowKind, WorkitemAutomation } from '@/domain/types';
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import { allowedWorkflowDestinations, getWorkflow, statusCategory } from '@/domain/workflow';
 import { appendTimelineEvent } from '@/domain/timeline';
 import { createBoardStateSnapshot } from '@/domain/serialize';

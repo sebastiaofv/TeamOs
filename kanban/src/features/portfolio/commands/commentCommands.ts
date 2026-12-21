@@ -1,7 +1,7 @@
 import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { workitemLabelFor } from '@/domain/taskIdentity';
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import { buildComment, getComments, validateCommentInput, type CommentInput } from '@/domain/comments';
 import { CommentError } from '@/domain/commentImages';
 import { appendTimelineEvent } from '@/domain/timeline';

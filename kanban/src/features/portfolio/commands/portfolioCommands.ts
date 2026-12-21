@@ -1,7 +1,7 @@
 import { createProjectControlActions } from './projectControlCommands';
 import { createProjectTransferActions } from './projectTransferCommands';
 // Assemble the feature actions around one immutable board-write path.
-import { createBoardMutationContext, type BoardMutationOptions } from './mutationContext';
+import { createBoardMutationContext, type BoardMutationOptions } from './changePipeline';
 import { createBoardInteractions } from './boardCommands';
 import { createTaskActions, type TaskActions } from './taskCommands';
 import { createRoadmapActions } from './roadmapCommands';
@@ -13,7 +13,7 @@ import { createProjectSettingsActions } from './projectSettingsCommands';
 import { createWorkflowActions } from './workflowCommands';
 import { createTaskRelationActions } from '@/features/portfolio/commands/taskRelationCommands';
 
-export type { BoardMutationOptions } from './mutationContext';
+export type { BoardMutationOptions } from './changePipeline';
 
 export function createPortfolioMutationActions(options: BoardMutationOptions = {}) {
     const context = createBoardMutationContext({

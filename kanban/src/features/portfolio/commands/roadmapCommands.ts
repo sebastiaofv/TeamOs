@@ -1,5 +1,5 @@
-import { resolveHierarchyAutomations } from './hierarchyAutomationChanges';
-import { workitemReviewRow } from './workitemReview';
+import { resolveHierarchyAutomations } from './changePipeline';
+import { workitemReviewRow } from './changePipeline';
 import { formatDate } from '@/domain/dates';
 import { closeSprint, startSprint } from '@/domain/sprintResults';
 import { addBusinessDays, businessDaysBetween } from '@/domain/businessDays';
@@ -12,7 +12,7 @@ import { eligibleSprint, hasPendingWork, isPlanningUnit, WorkitemError } from '@
 
 import type { RoadmapItem, RoadmapKind, Task } from '@/domain/types';
 import type { RoadmapEntityMode, SelectOption } from '@/features/portfolio/types';
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import type { BoardInteractions } from './boardCommands';
 import { touchTask } from '@/domain/task';
 import {

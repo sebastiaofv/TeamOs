@@ -10,8 +10,8 @@ import { ensureBoardTimelineBaseline, reconstructBoardStateFromTimeline } from '
 import { projectTaskHistory } from '@/domain/taskHistory';
 import { createAppStore } from '@/features/portfolio/state/store';
 import { createPortfolioMutationActions } from '@/features/portfolio/commands/portfolioCommands';
-import { createBoardMutationContext } from '@/features/portfolio/commands/mutationContext';
-import { resolveHierarchyAutomations } from '@/features/portfolio/commands/hierarchyAutomationChanges';
+import { createBoardMutationContext } from '@/features/portfolio/commands/changePipeline';
+import { resolveHierarchyAutomations } from '@/features/portfolio/commands/changePipeline';
 import type { ConfirmOptions } from '@/app/overlays/appMessages';
 import type { BoardData, Task, WorkitemType } from '@/domain/types';
 

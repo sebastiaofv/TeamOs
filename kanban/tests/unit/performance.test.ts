@@ -9,7 +9,7 @@ import { getWorkflow, withWorkflowReadCache } from '@/domain/workflow';
 import { serializeBoardDataFromObject } from '@/domain/serialize';
 import * as taskHistory from '@/domain/taskHistory';
 import { buildTaskDetailViewModel } from '@/features/portfolio/commands/taskViewModels';
-import { createBoardMutationContext } from '@/features/portfolio/commands/mutationContext';
+import { createBoardMutationContext } from '@/features/portfolio/commands/changePipeline';
 import { createAppStore } from '@/features/portfolio/state/store';
 import type { BoardData } from '@/domain/types';
 import type { BoardRecord } from '@/features/portfolio/types';

@@ -3,7 +3,7 @@
 // after, no board snapshot). The task itself is never changed.
 
 import type { DayPlanBlock } from '@/domain/types';
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import type { TaskActions } from './taskCommands';
 import {
     applyPlannerBlockChange,

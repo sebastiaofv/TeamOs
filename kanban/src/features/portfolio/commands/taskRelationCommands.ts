@@ -1,4 +1,4 @@
-import { workitemReviewRow } from './workitemReview';
+import { workitemReviewRow } from './changePipeline';
 import { allPermanentRelations, assertPermanentGraph, referenceFor, relationPairKey } from '@/domain/permanentRelations';
 import { workitemLabelFor } from '@/domain/taskIdentity';
 import type { TaskRelationKind } from '@/domain/types';
@@ -6,7 +6,7 @@ import { cloneSerializable } from '@/domain/serializable';
 import { getRelations, removeTaskRelation, setTaskRelation, TaskRelationError } from '@/domain/taskRelations';
 import { recordTaskRelationsTimelineEvent } from '@/domain/timeline';
 import { translateCurrent } from '@/shared/i18n';
-import type { BoardMutationContext } from '@/features/portfolio/commands/mutationContext';
+import type { BoardMutationContext } from '@/features/portfolio/commands/changePipeline';
 
 export function createTaskRelationActions({ runPortfolioBoardMutation, confirm, getBoardRecord, getState }: BoardMutationContext) {
     const reviewRows = (boardId: string, taskId: number, otherId: number, proposed: string) => {

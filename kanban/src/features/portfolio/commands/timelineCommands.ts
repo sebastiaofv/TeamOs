@@ -1,6 +1,6 @@
 // Historical preview selection and restoration.
 
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import type { TaskActions } from './taskCommands';
 import { TIMELINE_EXTENSION_KEY } from '@/domain/constants';
 

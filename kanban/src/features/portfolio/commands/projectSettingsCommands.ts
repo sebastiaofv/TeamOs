@@ -1,8 +1,8 @@
-import { workitemReviewRow, statusName } from './workitemReview';
+import { workitemReviewRow, statusName } from './changePipeline';
 import { getHierarchyAutomations, parseHierarchyAutomations, type HierarchyAutomations } from '@/domain/hierarchyAutomations';
 import type { Workflow, WorkflowKind, WorkitemType } from '@/domain/types';
 import { applyWorkflow, applyWorkflowTypes, functionalWorkitemTypes, getWorkflow, workflowKind } from '@/domain/workflow';
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
 import { applyProjectSettings, ProjectDataError, type ProjectSettingsDraft } from '@/domain/projectData';
 import { createBoardStateSnapshot } from '@/domain/serialize';

@@ -9,7 +9,7 @@ import { mergeProject } from '@/domain/projectMerge';
 import { assertWorkitemTransition, workitemTransitionViolations } from '@/domain/workitems';
 import { tryWithTransferLock } from '@/infrastructure/persistence/projectLock';
 import { createAppStore } from '@/features/portfolio/state/store';
-import { createBoardMutationContext } from '@/features/portfolio/commands/mutationContext';
+import { createBoardMutationContext } from '@/features/portfolio/commands/changePipeline';
 import { createProjectTransferActions } from '@/features/portfolio/commands/projectTransferCommands';
 import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 const { restoreRecovery: restoreProjectRecovery, syncSaveStates: syncProjectSaveStates } = projectStorage;

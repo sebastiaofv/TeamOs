@@ -1,4 +1,4 @@
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import { parsePullRequestLinks, PullRequestLinkError } from '@/domain/pullRequests';
 import { areSerializableValuesEqual } from '@/domain/serializable';
 import { translateCurrent } from '@/shared/i18n';

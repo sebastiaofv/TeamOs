@@ -1,6 +1,6 @@
 import type { Attachment } from '../../src/domain/types';
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
-import { createBoardMutationContext } from '../../src/features/portfolio/commands/mutationContext';
+import { createBoardMutationContext } from '../../src/features/portfolio/commands/changePipeline';
 import { createAppStore as createStore } from '../../src/features/portfolio/state/store';
 import { describe, expect, it, vi } from 'vitest';
 import { createEmptyProjectData } from '../../src/domain/board';

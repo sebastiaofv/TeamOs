@@ -1,7 +1,7 @@
 // Card selection, bulk selection and card drop outcomes. The board component
 // owns the drag gesture itself (dnd-kit) and the visual classes.
 
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import { getPortfolioBulkTaskIds } from '@/features/portfolio/queries';
 
 type MoveTaskToStatus = (boardId: string, taskId: number, targetStatus: unknown) => Promise<boolean>;
