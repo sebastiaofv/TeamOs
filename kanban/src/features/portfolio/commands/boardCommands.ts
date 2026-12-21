@@ -45,23 +45,6 @@ export function createBoardInteractions(
         return getPortfolioBulkTaskIds(getState(), boardId);
     }
 
-    function setSelectedPortfolioBoardId(boardId: string | null | undefined, options: { resetViewModeWhenEmpty?: boolean } = {}) {
-        const state = getState();
-        const nextBoardId = boardId || '';
-        if (nextBoardId !== state.selectedPortfolioBoardId) {
-            clearPortfolioBulkSelection();
-        }
-        commitState({
-            selectedPortfolioBoardId: nextBoardId,
-            ...(options.resetViewModeWhenEmpty !== false
-                && !nextBoardId
-                && state.selectedPortfolioViewMode !== 'calendar'
-                && state.selectedPortfolioViewMode !== 'planner'
-                ? { selectedPortfolioViewMode: 'board' as const }
-                : {})
-        });
-    }
-
     function setSelectedPortfolioCard(boardId: string | null, taskId: unknown) {
         commitState({
             selectedPortfolioCardRef: boardId && taskId !== null && taskId !== undefined
@@ -91,7 +74,6 @@ export function createBoardInteractions(
     return {
         clearPortfolioBulkSelection,
         getSelectedPortfolioBulkTaskIds,
-        setSelectedPortfolioBoardId,
         setSelectedPortfolioCard,
         setHoveredPortfolioCard,
         togglePortfolioTaskBulkSelection,
