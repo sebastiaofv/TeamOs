@@ -36,6 +36,11 @@ import { getWorkflow } from '@/domain/workflow';
 import { WorkflowStateBadge } from '@/features/portfolio/task/WorkflowStateBadge';
 
 export function PortfolioTable({ hidden }: { hidden: boolean }) {
+    if (hidden) return null;
+    return <ConnectedPortfolioTable />;
+}
+
+function ConnectedPortfolioTable() {
     const state = useAppStore(useShallow((s) => ({
         portfolioBoards: s.portfolioBoards, portfolioTasks: s.portfolioTasks,
         selectedPortfolioBoardId: s.selectedPortfolioBoardId, portfolioTimelineSelection: s.portfolioTimelineSelection
@@ -53,7 +58,7 @@ export function PortfolioTable({ hidden }: { hidden: boolean }) {
         return { data: board?.data || null, historical: false, rows: state.portfolioTasks.filter((row) => row.boardId === board?.id) };
     }, [state, board]);
     if (!board || !projection.data) return null;
-    return <ProjectTable key={board.id} hidden={hidden} boardId={board.id} project={board.title || board.fileName}
+    return <ProjectTable key={board.id} hidden={false} boardId={board.id} project={board.title || board.fileName}
         boardData={projection.data} sourceRows={projection.rows} canCreate={Boolean(board.handle) && !projection.historical} />;
 }
 

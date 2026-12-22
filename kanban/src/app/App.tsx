@@ -1,28 +1,16 @@
+import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { ProjectIdentityDialog } from '@/features/portfolio/projects/ProjectIdentityDialog';
 import { ProjectFileNotices, ProjectReconciliationDialog } from '@/features/portfolio/projects/ProjectReconciliation';
-import { PortfolioControl } from '@/features/portfolio/control/PortfolioControl';
-import { ProjectControlDialog } from '@/features/portfolio/control/ControlRecordDialog';
 import { PendingProjectTransfers } from '@/features/portfolio/projects/PendingProjectTransfers';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { AppHeader } from '@/app/AppHeader';
-import { DocsView } from '@/app/docs/DocsView';
-import { ShortcutsDialog } from '@/app/overlays/ShortcutsDialog';
-import { RoadmapEntityDialog } from '@/features/portfolio/roadmap/RoadmapEntityDialog';
-import { TaskDetailDialog } from '@/features/portfolio/task/dialogs/TaskDetailDialog';
-import { TaskEditorDialog } from '@/features/portfolio/task/dialogs/TaskEditorDialog';
-import { ProjectSettingsDialog } from '@/features/portfolio/projects/ProjectSettingsDialog';
 import { ConversationDraftRecovery } from '@/features/portfolio/task/ConversationDraftRecovery';
 import { AppMessageDialog } from '@/app/overlays/AppMessageDialog';
 import { UndoToast } from '@/features/portfolio/shell/UndoToast';
-import { CommandPalette } from '@/features/portfolio/palette/CommandPalette';
 import { PortfolioBulkActions, PortfolioToolbar } from '@/features/portfolio/shell/PortfolioControls';
 import { PortfolioEmptyState } from '@/features/portfolio/shell/PortfolioEmptyState';
 import { PortfolioBoard } from '@/features/portfolio/board/PortfolioBoard';
 import { PortfolioTimeline } from '@/features/portfolio/timeline/PortfolioTimeline';
-import { PortfolioRoadmap } from '@/features/portfolio/roadmap/PortfolioRoadmap';
-import { PortfolioPlanner } from '@/features/portfolio/planner/PortfolioPlanner';
-import { PortfolioDashboard } from '@/features/portfolio/dashboard/PortfolioDashboard';
-import { PortfolioTable } from '@/features/portfolio/table/PortfolioTable';
 import { usePortfolioRuntime } from '@/features/portfolio/hooks/usePortfolioRuntime';
 import { AppSettingsDialog } from '@/app/overlays/AppSettingsDialog';
 import { useAppSettings } from '@/shared/hooks/useAppSettings';
@@ -33,6 +21,44 @@ import { cancelAppMessages } from '@/app/overlays/appMessages';
 import { portfolioActions as actions, type PortfolioMutationActions } from '@/features/portfolio/commands/portfolioCommands';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { useInitializeLanguage, useI18n } from '@/shared/i18n';
+
+function lazyPreload<M, P extends object>(loader: () => Promise<M>, pick: (mod: M) => ComponentType<P>) {
+    let resolved: ComponentType<P> | null = null;
+    let promise: Promise<{ default: ComponentType<P> }> | null = null;
+    const preload = () => {
+        if (!promise) {
+            promise = loader().then((mod) => {
+                const Comp = pick(mod);
+                resolved = Comp;
+                return { default: Comp };
+            });
+        }
+        return promise;
+    };
+    const Lazy = lazy(preload);
+    function Component(props: P) {
+        if (resolved) {
+            const Resolved = resolved;
+            return <Resolved {...props} />;
+        }
+        return <Lazy {...props} />;
+    }
+    return Object.assign(Component, { preload });
+}
+
+const DocsView = lazyPreload(() => import('@/app/docs/DocsView'), (m) => m.DocsView);
+const ShortcutsDialog = lazyPreload(() => import('@/app/overlays/ShortcutsDialog'), (m) => m.ShortcutsDialog);
+const CommandPalette = lazyPreload(() => import('@/features/portfolio/palette/CommandPalette'), (m) => m.CommandPalette);
+const PortfolioDashboard = lazyPreload(() => import('@/features/portfolio/dashboard/PortfolioDashboard'), (m) => m.PortfolioDashboard);
+const PortfolioControl = lazyPreload(() => import('@/features/portfolio/control/PortfolioControl'), (m) => m.PortfolioControl);
+const PortfolioTable = lazyPreload(() => import('@/features/portfolio/table/PortfolioTable'), (m) => m.PortfolioTable);
+const PortfolioRoadmap = lazyPreload(() => import('@/features/portfolio/roadmap/PortfolioRoadmap'), (m) => m.PortfolioRoadmap);
+const PortfolioPlanner = lazyPreload(() => import('@/features/portfolio/planner/PortfolioPlanner'), (m) => m.PortfolioPlanner);
+const ProjectControlDialog = lazyPreload(() => import('@/features/portfolio/control/ControlRecordDialog'), (m) => m.ProjectControlDialog);
+const RoadmapEntityDialog = lazyPreload(() => import('@/features/portfolio/roadmap/RoadmapEntityDialog'), (m) => m.RoadmapEntityDialog);
+const TaskDetailDialog = lazyPreload(() => import('@/features/portfolio/task/dialogs/TaskDetailDialog'), (m) => m.TaskDetailDialog);
+const TaskEditorDialog = lazyPreload(() => import('@/features/portfolio/task/dialogs/TaskEditorDialog'), (m) => m.TaskEditorDialog);
+const ProjectSettingsDialog = lazyPreload(() => import('@/features/portfolio/projects/ProjectSettingsDialog'), (m) => m.ProjectSettingsDialog);
 
 // A dialog that fails to render is closed so keyboard shortcuts are not left
 // suppressed by a dialog nobody can see.
@@ -73,6 +99,19 @@ export function App() {
     const controlActive = Boolean(selectedBoardId) && viewMode === 'control';
     const tableActive = Boolean(selectedBoardId) && viewMode === 'table';
     const docsOpen = useAppStore((state) => state.appMode === 'docs');
+    const activeDialog = useAppStore((state) => state.activeDialog);
+
+    // Warm code-split views and dialogs after first paint so initial load stays lean
+    // while view switches and modals open without a Suspense flash.
+    useEffect(() => {
+        void Promise.all([
+            DocsView.preload(), ShortcutsDialog.preload(), CommandPalette.preload(),
+            PortfolioDashboard.preload(), PortfolioControl.preload(), PortfolioTable.preload(),
+            PortfolioRoadmap.preload(), PortfolioPlanner.preload(), ProjectControlDialog.preload(),
+            RoadmapEntityDialog.preload(), TaskDetailDialog.preload(), TaskEditorDialog.preload(),
+            ProjectSettingsDialog.preload()
+        ]);
+    }, []);
 
     return (
         <>
@@ -92,29 +131,33 @@ export function App() {
                         {showTimeline && <PortfolioTimeline />}
                         <PortfolioBulkActions />
                         <PortfolioBoard hidden={roadmapActive || plannerActive || tableActive || dashboardActive || controlActive} />
-                        <PortfolioDashboard hidden={!dashboardActive} />
-                        <PortfolioControl hidden={!controlActive} />
-                        <PortfolioTable hidden={!tableActive} />
-                        <PortfolioRoadmap hidden={!roadmapActive} />
-                        <PortfolioPlanner hidden={!plannerActive} />
+                        <MountOnFirstOpen active={dashboardActive}><PortfolioDashboard hidden={!dashboardActive} /></MountOnFirstOpen>
+                        <Suspense fallback={null}>
+                            {controlActive && <PortfolioControl hidden={false} />}
+                            {tableActive && <PortfolioTable hidden={false} />}
+                            {roadmapActive && <PortfolioRoadmap hidden={false} />}
+                            {plannerActive && <PortfolioPlanner hidden={false} />}
+                        </Suspense>
                         </>}
                     </div>
                 </div>
                 <div className="file-drop-overlay" id="portfolioDropOverlay" aria-hidden="true">{t('app.dropProjectFiles')}</div>
             </main>
-            <DocsView />
+            <MountOnFirstOpen active={docsOpen} fallback={<main className="docs-view" id="docsView" hidden={!docsOpen} />}>
+                <DocsView />
+            </MountOnFirstOpen>
             <ErrorBoundary name="Dialogs" onError={() => closeAllDialogs(actions)}>
                 <AppSettingsDialog showTimeline={showTimeline} onShowTimelineChange={(visible) => {
                     if (!visible) actions.clearPortfolioTimelineSelection({ keepModals: true });
                     setShowTimeline(visible);
                 }} />
-                <ShortcutsDialog />
-                <CommandPalette />
-                <ProjectControlDialog />
-                <TaskDetailDialog />
-                <RoadmapEntityDialog />
-                <TaskEditorDialog />
-                <ProjectSettingsDialog />
+                <MountOnFirstOpen active={activeDialog === 'shortcuts'}><ShortcutsDialog /></MountOnFirstOpen>
+                <MountOnFirstOpen active={activeDialog === 'commandPalette'}><CommandPalette /></MountOnFirstOpen>
+                <MountOnFirstOpen active={activeDialog === 'projectControl'}><ProjectControlDialog /></MountOnFirstOpen>
+                <MountOnFirstOpen active={activeDialog === 'taskDetail'}><TaskDetailDialog /></MountOnFirstOpen>
+                <MountOnFirstOpen active={activeDialog === 'roadmapEntity'}><RoadmapEntityDialog /></MountOnFirstOpen>
+                <MountOnFirstOpen active={activeDialog === 'taskEditor'}><TaskEditorDialog /></MountOnFirstOpen>
+                <MountOnFirstOpen active={activeDialog === 'projectSettings'}><ProjectSettingsDialog /></MountOnFirstOpen>
                 <ProjectIdentityDialog />
                 <AppMessageDialog />
                 <ProjectReconciliationDialog />
@@ -122,4 +165,11 @@ export function App() {
             </ErrorBoundary>
         </>
     );
+}
+
+/** Defers loading until first activation, then stays mounted so Radix focus return and docs state survive round trips. */
+function MountOnFirstOpen({ active, fallback = null, children }: { active: boolean; fallback?: ReactNode; children: ReactNode }) {
+    const [mounted, setMounted] = useState(active);
+    if (active && !mounted) setMounted(true);
+    return mounted ? <Suspense fallback={fallback}>{children}</Suspense> : fallback;
 }

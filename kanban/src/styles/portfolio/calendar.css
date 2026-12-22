@@ -49,11 +49,11 @@
 .portfolio-calendar-period {
     min-width: 110px;
     padding: 5px 10px;
-    border: 1px solid #cfc8bb;
-    background: #fbfaf7;
-    font-size: 12px;
+    border: 1px solid var(--panel-warm-border);
+    background: var(--panel-warm-surface);
+    font-size: 0.75rem;
     font-weight: 600;
-    color: #4f4a40;
+    color: var(--panel-warm-text);
     text-align: center;
 }
 
@@ -89,7 +89,7 @@
 .portfolio-calendar-month-card:hover,
 .portfolio-calendar-month-card:focus-visible {
     border-color: var(--accent);
-    box-shadow: 0 0 0 1px rgba(0, 102, 204, 0.16);
+    box-shadow: 0 0 0 1px var(--accent-ring);
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }
@@ -102,13 +102,13 @@
 }
 
 .portfolio-calendar-month-name {
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .portfolio-calendar-month-count {
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-muted);
 }
 
@@ -132,7 +132,7 @@
 }
 
 .portfolio-calendar-mini-weekday {
-    font-size: 9px;
+    font-size: 0.6875rem;
     font-weight: 700;
     color: var(--text-muted);
     text-align: center;
@@ -156,12 +156,12 @@
 }
 
 .portfolio-calendar-mini-day-today {
-    background: #fff9c4;
-    box-shadow: inset 0 0 0 1px rgba(0, 102, 204, 0.2);
+    background: var(--today-bg);
+    box-shadow: inset 0 0 0 1px var(--today-ring);
 }
 
 .portfolio-calendar-mini-day-number {
-    font-size: 9px;
+    font-size: 0.6875rem;
     font-weight: 700;
     line-height: 1;
     color: var(--text-secondary);
@@ -183,7 +183,7 @@
     width: 100%;
     height: 3px;
     border-radius: 999px;
-    background: rgba(0, 102, 204, 0.38);
+    background: var(--accent-marker);
 }
 
 .portfolio-calendar-mini-marker-task {
@@ -202,7 +202,7 @@
     padding: 4px 6px;
     border: 1px solid var(--border);
     background: var(--bg-primary);
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 1.25;
     color: var(--text-primary);
     overflow: hidden;
@@ -239,7 +239,7 @@ button.portfolio-calendar-item:focus-visible {
     border: 0;
     background: transparent;
     padding: 0 2px;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 600;
     color: var(--text-muted);
     text-align: left;
@@ -258,7 +258,7 @@ button.portfolio-calendar-item:focus-visible {
     border: 1px solid var(--border);
     background: var(--bg-secondary);
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: 0.6875rem;
 }
 
 .portfolio-calendar-month-grid {
@@ -286,7 +286,7 @@ button.portfolio-calendar-item:focus-visible {
     padding: 10px 12px;
     border-bottom: 1px solid var(--border);
     background: var(--bg-secondary);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -307,16 +307,16 @@ button.portfolio-calendar-item:focus-visible {
 .portfolio-calendar-roadmap-span {
     display: flex;
     align-items: center;
+    gap: 5px;
     min-width: 0;
     min-height: 26px;
     margin: 0 1px;
-    padding: 4px 6px;
-    border: 1px solid var(--border);
-    border-left-width: 4px;
-    border-radius: 8px;
-    background: #f5efe3;
-    color: #5e4720;
-    font-size: 11px;
+    padding: 4px 7px;
+    border: 1px solid var(--span-default-border);
+    border-radius: 6px;
+    background: var(--span-default-bg);
+    color: var(--span-default-text);
+    font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1.25;
     white-space: nowrap;
@@ -325,22 +325,32 @@ button.portfolio-calendar-item:focus-visible {
     box-sizing: border-box;
 }
 
+.portfolio-calendar-roadmap-span::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: currentColor;
+    opacity: 0.75;
+}
+
 .portfolio-calendar-roadmap-span-milestone {
-    background: #f0e3c5;
-    border-color: #c99b3f;
-    color: #6b4a12;
+    background: var(--span-milestone-bg);
+    border-color: var(--span-milestone-border);
+    color: var(--span-milestone-text);
 }
 
 .portfolio-calendar-roadmap-span-phase {
-    background: #e7eefc;
-    border-color: #6f91d8;
-    color: #24406d;
+    background: var(--span-phase-bg);
+    border-color: var(--span-phase-border);
+    color: var(--span-phase-text);
 }
 
 .portfolio-calendar-roadmap-span-sprint {
-    background: #ece8df;
-    border-color: #8d7c5d;
-    color: #4d4333;
+    background: var(--span-sprint-bg);
+    border-color: var(--span-sprint-border);
+    color: var(--span-sprint-text);
 }
 
 .portfolio-calendar-roadmap-span-continues-before {
@@ -368,8 +378,8 @@ button.portfolio-calendar-item:focus-visible {
 
 .portfolio-calendar-day-cell-actionable:hover,
 .portfolio-calendar-day-cell-actionable:focus-within {
-    background: #fbfaf7;
-    box-shadow: inset 0 0 0 1px rgba(0, 102, 204, 0.12);
+    background: var(--panel-warm-surface);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
 }
 
 .portfolio-calendar-day-cell:nth-child(7n) {
@@ -381,8 +391,8 @@ button.portfolio-calendar-item:focus-visible {
 }
 
 .portfolio-calendar-day-cell-today {
-    background: #fff9c4;
-    box-shadow: inset 0 0 0 2px rgba(0, 102, 204, 0.16);
+    background: var(--today-bg);
+    box-shadow: inset 0 0 0 2px var(--today-ring);
 }
 
 .portfolio-calendar-day-number {
@@ -390,7 +400,7 @@ button.portfolio-calendar-item:focus-visible {
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 700;
     color: var(--text-secondary);
 }
@@ -403,7 +413,7 @@ button.portfolio-calendar-item:focus-visible {
     background: var(--bg-card);
     color: var(--accent);
     cursor: pointer;
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1;
 }
 

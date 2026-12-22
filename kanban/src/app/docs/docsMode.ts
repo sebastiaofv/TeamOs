@@ -5,19 +5,28 @@
 
 import { useAppStore } from '@/features/portfolio/state/store';
 import { closeDialog } from '@/app/overlays/dialogs';
-import { DEFAULT_DOCS_TOPIC, VIEW_DOCS_TOPIC, isDocsTopic } from './docsModel';
+import { DEFAULT_DOCS_TOPIC, VIEW_DOCS_TOPIC, isKnownDocsTopic } from './docsTopics';
 
 export const DOCS_HEADING_ID = 'docsTopicTitle';
 export const DOCS_TOGGLE_ID = 'docsToggleBtn';
+
+let pendingDocsFocus = false;
+
+export function consumePendingDocsFocus(): boolean {
+    if (!pendingDocsFocus) return false;
+    pendingDocsFocus = false;
+    return true;
+}
 
 export function isDocsOpen(): boolean {
     return useAppStore.getState().appMode === 'docs';
 }
 
 // Opens the documentation at `topicId`, or at the last topic read.
+// Unknown ids fall back safely in `locateTopic`.
 export function openDocs(topicId?: string): void {
     const state = useAppStore.getState();
-    const nextTopic = topicId && isDocsTopic(topicId) ? topicId : state.docsTopicId || DEFAULT_DOCS_TOPIC;
+    const nextTopic = topicId && isKnownDocsTopic(topicId) ? topicId : state.docsTopicId || DEFAULT_DOCS_TOPIC;
     if (state.activeDialog) closeDialog();
     useAppStore.setState({ appMode: 'docs', docsTopicId: nextTopic });
 }
@@ -30,11 +39,12 @@ export function openDocsForCurrentView(): void {
 
 export function closeDocs(): void {
     if (!isDocsOpen()) return;
+    pendingDocsFocus = false;
     useAppStore.setState({ appMode: 'workspace' });
 }
 
 export function selectDocsTopic(topicId: string): void {
-    if (!isDocsTopic(topicId)) return;
+    if (!isKnownDocsTopic(topicId)) return;
     useAppStore.setState({ docsTopicId: topicId });
 }
 
@@ -42,10 +52,16 @@ export function selectDocsTopic(topicId: string): void {
 // the newly shown area (the button itself keeps focus when it was clicked).
 export function toggleDocs({ moveFocus = false }: { moveFocus?: boolean } = {}): void {
     if (isDocsOpen()) closeDocs();
-    else openDocs();
+    else {
+        pendingDocsFocus = moveFocus;
+        openDocs();
+    }
     if (!moveFocus) return;
     requestAnimationFrame(() => {
         const target = isDocsOpen() ? document.getElementById(DOCS_HEADING_ID) : document.getElementById('portfolioMain');
-        target?.focus({ preventScroll: true });
+        if (target) {
+            pendingDocsFocus = false;
+            target.focus({ preventScroll: true });
+        }
     });
 }

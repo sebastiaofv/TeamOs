@@ -10,7 +10,7 @@
 
 .app-message-text {
     margin: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
     line-height: 1.5;
     color: var(--text-primary);
     white-space: pre-line;
@@ -38,54 +38,54 @@
 .has-transfer-review .modal-body { padding: 20px 24px; }
 .transfer-route { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px; border: 1px solid var(--border-light); background: var(--bg-secondary); }
 .transfer-route-project { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.transfer-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
-.transfer-route-project strong { font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--text-primary); overflow-wrap: anywhere; }
+.transfer-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.transfer-route-project strong { font-size: 0.875rem; font-weight: 600; line-height: 1.5; color: var(--text-primary); overflow-wrap: anywhere; }
 .transfer-route-arrow { color: var(--text-muted); }
 .transfer-state { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border-light); }
-.transfer-state-value { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; border: 1px solid var(--border-light); font-size: 12px; color: var(--text-primary); }
+.transfer-state-value { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; border: 1px solid var(--border-light); font-size: 0.75rem; color: var(--text-primary); }
 .transfer-state-value > span { width: 6px; height: 6px; border-radius: 50%; }
-.transfer-note { margin: 12px 0 20px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.transfer-note { margin: 12px 0 20px; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.6; }
 .transfer-section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 10px; }
-.transfer-section-heading h3 { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-primary); }
-.transfer-section-heading > span { font-size: 11px; color: var(--text-muted); }
-.transfer-section-heading p { flex-basis: 100%; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.transfer-section-heading h3 { font-size: 0.6875rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-primary); }
+.transfer-section-heading > span { font-size: 0.6875rem; color: var(--text-muted); }
+.transfer-section-heading p { flex-basis: 100%; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.6; }
 .transfer-removals ul { list-style: none; border: 1px solid var(--border-light); }
-.transfer-removals li { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(0, 1fr); gap: 12px; padding: 9px 12px; border-bottom: 1px solid var(--border-light); font-size: 12px; line-height: 1.5; }
+.transfer-removals li { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(0, 1fr); gap: 12px; padding: 9px 12px; border-bottom: 1px solid var(--border-light); font-size: 0.75rem; line-height: 1.5; }
 .transfer-removals li:last-child { border-bottom: 0; }
 .transfer-removal-kind { color: var(--text-secondary); }
 .transfer-removals strong { font-weight: 500; color: var(--text-primary); }
-.transfer-removal-detail { display: block; font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; }
+.transfer-removal-detail { display: block; font-size: 0.6875rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .transfer-mapping-fields { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-light); }
 .transfer-table-scroll { overflow-x: auto; }
-.transfer-mapping-table { width: 100%; min-width: 580px; border-collapse: collapse; font-size: 12px; text-align: left; }
+.transfer-mapping-table { width: 100%; min-width: 580px; border-collapse: collapse; font-size: 0.75rem; text-align: left; }
 .transfer-mapping-table th, .transfer-mapping-table td { padding: 10px 8px; border-bottom: 1px solid var(--border-light); vertical-align: top; overflow-wrap: anywhere; }
 .transfer-mapping-table thead th { color: var(--text-muted); font-weight: 500; }
 .transfer-mapping-table tbody th { width: 24%; font-weight: 500; }
 .transfer-mapping-table td { width: 38%; }
 .transfer-mapping-table select { width: 100%; min-width: 140px; }
-.transfer-mapping-table label { margin: 0; font-size: 12px; overflow-wrap: normal; }
+.transfer-mapping-table label { margin: 0; font-size: 0.75rem; overflow-wrap: normal; }
 .transfer-current-value { color: var(--text-secondary); white-space: pre-line; }
 .transfer-children { margin: 16px 0; }
-.transfer-children h3 { font-size: 12px; }
-.transfer-error { margin: 0 0 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--priority-high) 30%, var(--border-light)); background: color-mix(in srgb, var(--priority-high) 10%, var(--bg-card)); color: var(--text-primary); font-size: 13px; line-height: 1.6; }
+.transfer-children h3 { font-size: 0.75rem; }
+.transfer-error { margin: 0 0 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--priority-high) 30%, var(--border-light)); background: color-mix(in srgb, var(--priority-high) 10%, var(--bg-card)); color: var(--text-primary); font-size: 0.8125rem; line-height: 1.6; }
 .transfer-child-blocked { color: var(--priority-high); background: color-mix(in srgb, var(--priority-high) 10%, var(--bg-card)); }
 .transfer-blocked-icon { display: inline-block; vertical-align: middle; margin-right: 6px; }
 .transfer-workitem + .transfer-workitem { margin-top: 20px; }
-.transfer-workitem h4 { margin: 0; padding: 10px 8px; background: var(--bg-secondary); border-left: 2px solid var(--accent); color: var(--text-primary); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.transfer-workitem h4 { margin: 0; padding: 10px 8px; background: var(--bg-secondary); border-left: 2px solid var(--accent); color: var(--text-primary); font-size: 0.75rem; font-weight: 600; overflow-wrap: anywhere; }
 #appMessageModal .modal-content:has(.app-message-fields) { max-width: 860px; }
 .app-message-fields { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 16px; text-align: left; }
 .app-message-fields th, .app-message-fields td { padding: 12px 0; vertical-align: middle; border-bottom: 1px solid var(--border-light); }
 .app-message-fields th { width: 30%; padding-right: 20px; }
-.app-message-fields label { margin: 0; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: normal; overflow-wrap: anywhere; }
+.app-message-fields label { margin: 0; font-size: 0.8125rem; font-weight: 500; text-transform: none; letter-spacing: normal; overflow-wrap: anywhere; }
 .app-message-fields select { min-width: 0; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
     .app-message-fields, .app-message-fields tbody, .app-message-fields tr, .app-message-fields th, .app-message-fields td { display: block; width: 100%; }
     .app-message-fields th { padding: 12px 0 6px; border-bottom: 0; }
     .app-message-fields td { padding: 0 0 12px; }
-    .app-message-fields select { padding-inline: 6px; font-size: 12px; }
+    .app-message-fields select { padding-inline: 6px; font-size: 0.75rem; }
     .has-transfer-review .modal-body { padding: 16px; }
     .transfer-route { gap: 10px; padding: 12px; }
-    .transfer-route-project strong { font-size: 12px; }
+    .transfer-route-project strong { font-size: 0.75rem; }
     .transfer-mapping-fields { grid-template-columns: 1fr; }
     .transfer-removals li { grid-template-columns: minmax(90px, .7fr) minmax(0, 1fr); gap: 10px; }
 }
@@ -100,23 +100,23 @@
     .transfer-workitem tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 4px 8px; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--border-light); }
     .transfer-workitem .transfer-mapping-table th { grid-column: 1 / -1; width: auto; border: 0; padding: 0 8px 4px; }
     .transfer-workitem .transfer-mapping-table td { width: auto; border: 0; padding: 0 8px; }
-    .transfer-workitem td::before { display: block; content: attr(data-label); margin-bottom: 6px; color: var(--text-muted); font-size: 10px; }
+    .transfer-workitem td::before { display: block; content: attr(data-label); margin-bottom: 6px; color: var(--text-muted); font-size: 0.6875rem; }
     .transfer-workitem .transfer-mapping-table select { min-width: 0; }
 }
 
 #appMessageModal .has-workitem-review { max-width: 860px; }
 .workitem-review { margin-top: 16px; }
-.workitem-review h3 { margin-bottom: 8px; font-size: 13px; }
+.workitem-review h3 { margin-bottom: 8px; font-size: 0.8125rem; }
 .workitem-review ul { list-style: none; padding: 0; margin: 0; }
-.workitem-review-row { display: grid; grid-template-columns: auto auto minmax(100px, 1fr) minmax(65px, .6fr) minmax(130px, 1.2fr); align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border-light); font-size: 12px; }
+.workitem-review-row { display: grid; grid-template-columns: auto auto minmax(100px, 1fr) minmax(65px, .6fr) minmax(130px, 1.2fr); align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border-light); font-size: 0.75rem; }
 .workitem-review-row .workitem-type-icon { display: inline-flex; flex-shrink: 0; padding: 3px; }
 .workitem-review-id { color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .workitem-review-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workitem-review-transition { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; padding-left: 12px; border-left: 1px solid var(--border); color: var(--text-secondary); }
 .workitem-review-transition > span:last-child { color: var(--text-primary); font-weight: 600; }
-.workitem-review-row select { flex-shrink: 0; width: auto; margin-left: 4px; font-size: 12px; padding: 6px 24px 6px 8px; }
+.workitem-review-row select { flex-shrink: 0; width: auto; margin-left: 4px; font-size: 0.75rem; padding: 6px 24px 6px 8px; }
 .workitem-review-group + .workitem-review-group { margin-top: 16px; }
-.workitem-review-empty { color: var(--text-secondary); font-size: 12px; }
+.workitem-review-empty { color: var(--text-secondary); font-size: 0.75rem; }
 @media (max-width: 700px) {
     .workitem-review-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 10px 8px; }
     .workitem-review-title { grid-column: 3 / -1; }
@@ -125,8 +125,8 @@
 }
 
 .workitem-review-rule { margin-bottom: 16px; }
-.workitem-review-rule p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
-.workitem-review-field { color: var(--text-muted); font-size: 11px; }
+.workitem-review-rule p { margin: 4px 0 0; font-size: 0.75rem; line-height: 1.5; color: var(--text-secondary); }
+.workitem-review-field { color: var(--text-muted); font-size: 0.6875rem; }
 .workitem-review-row:has(select) { grid-template-columns: auto auto minmax(100px, 1fr) minmax(65px, .6fr) minmax(130px, 1.2fr) minmax(120px, .9fr); }
 .workitem-review-row select { width: 100%; max-width: 220px; min-width: 0; margin: 0; }
 .workitem-review-row .workitem-type { grid-column: 1; }
@@ -154,10 +154,10 @@
 .phase-date-review-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr); align-items: center; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light); }
 .phase-date-review-summary { min-width: 0; }
 .phase-date-review-summary h3 { margin-bottom: 10px; overflow-wrap: anywhere; line-height: 1.5; }
-.phase-date-review-dates { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.phase-date-review-dates { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 0.75rem; line-height: 1.5; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .phase-date-review-dates > span:first-child, .phase-date-review-dates > strong { white-space: nowrap; }
 .phase-date-review-dates strong { color: var(--text-primary); font-weight: 600; }
-.phase-date-review-heading select { width: 100%; min-width: 0; max-width: none; min-height: 34px; padding: 6px 28px 6px 8px; border: 1px solid var(--border); background-color: var(--bg-card); color: var(--text-primary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.phase-date-review-heading select { width: 100%; min-width: 0; max-width: none; min-height: 34px; padding: 6px 28px 6px 8px; border: 1px solid var(--border); background-color: var(--bg-card); color: var(--text-primary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .phase-date-review .workitem-review-row { grid-template-columns: auto auto minmax(0, 1fr); }
 .phase-date-review .workitem-review-row:last-child { border-bottom: 0; padding-bottom: 0; }
 @media (max-width: 800px) {

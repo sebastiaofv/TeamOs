@@ -3,7 +3,7 @@
 // 'push' and 'setQuery' change the palette itself and are handled in CommandPalette.
 
 import { openDocs, openDocsForCurrentView } from '@/app/docs/docsMode';
-import { PALETTE_DOCS_TOPIC } from '@/app/docs/docsModel';
+import { PALETTE_DOCS_TOPIC } from '@/app/docs/docsTopics';
 import { openDialog } from '@/app/overlays/dialogs';
 import type { TaskStatus } from '@/domain/types';
 import { portfolioActions, type PortfolioMutationActions } from '@/features/portfolio/commands/portfolioCommands';

@@ -28,10 +28,23 @@
 .task-transfer-menu > button[data-state="open"] { background: var(--bg-secondary); color: var(--text-primary); }
 .task-transfer-menu > button { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
 
+/* Disable movement/transform transitions on motion-sensitive surfaces while keeping
+   dedicated reduced-motion state indicators (such as .save-spinner's dotted ring). */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation: none !important;
+    html, .view-main, .table-scroll, .docs-article, .planner-grid-scroll {
+        scroll-behavior: auto;
+    }
+    .btn,
+    .task-card,
+    .portfolio-task-card,
+    .task-actions,
+    .file-drop-overlay,
+    .docs-contents-chevron,
+    .docs-pager-link,
+    .docs-related-link,
+    .product-chevron,
+    [data-column-choice],
+    .checklist-item {
         transition: none !important;
-        scroll-behavior: auto !important;
     }
 }
