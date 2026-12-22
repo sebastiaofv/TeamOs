@@ -5,7 +5,7 @@ import {
     type PlannerBlockTimes,
     type PlannerGestureMode
 } from '@/domain/dayPlanner';
-import type { PlannerBlockView } from '@/features/portfolio/queries';
+import type { PlannerBlockView } from '@/features/portfolio/queries/portfolioPlannerViews';
 import { PLANNER_SLOT_PX } from './plannerGeometry';
 
 export type PlannerGestureDraft = { boardId: string; blockId: string } & PlannerBlockTimes;

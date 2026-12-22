@@ -2,6 +2,7 @@ import teamosLogo from '@/assets/teamos-logo.svg';
 import teamosLogoDark from '@/assets/teamos-logo-dark.svg';
 import type { Theme } from '@/shared/types/ui';
 import { closeDialog, openDialog } from '@/app/overlays/dialogs';
+import { getActivePortfolioSearch } from '@/features/portfolio/commands/portfolioControls';
 import { createNewProject, importPortfolioProjects } from '@/features/portfolio/projects/projectCommands';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { closeDocs, DOCS_TOGGLE_ID, toggleDocs } from '@/app/docs/docsMode';
@@ -39,8 +40,7 @@ function DocsToggleButton() {
 export function AppHeader({ theme }: { theme: Theme }) {
     const { t } = useI18n();
     const settingsOpen = useAppStore((state) => state.activeDialog === 'appSettings');
-    const search = useAppStore((state) => state.selectedPortfolioViewMode === 'table'
-        ? (state.tableFiltersByScope[state.activeTableFilterScope]?.search || '') : state.portfolioFilters.search);
+    const search = useAppStore(getActivePortfolioSearch);
     return (
         <header className="header">
             <div className="header-identity">

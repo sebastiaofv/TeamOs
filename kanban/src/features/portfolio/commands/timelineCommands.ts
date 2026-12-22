@@ -1,6 +1,6 @@
 // Historical preview selection and restoration.
 
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import type { TaskActions } from './taskCommands';
 import { TIMELINE_EXTENSION_KEY } from '@/domain/constants';
 
@@ -10,7 +10,7 @@ import { cloneSerializable } from '@/domain/serializable';
 import { retainControlContext } from '@/domain/controlHistory';
 import { getBoardTimelineData, recordBoardRestoreTimelineEvent } from '@/domain/timeline';
 
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
+import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 
 export function createTimelineActions(
     { getState, commitState, getBoardRecord, notifyPortfolioMutationUnavailable, runPortfolioBoardMutation }: BoardMutationContext,

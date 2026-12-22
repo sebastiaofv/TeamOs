@@ -1,7 +1,7 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { useMemo } from 'react';
 import type { BoardData, Task } from '@/domain/types';
-import { dashboardInProgress, dashboardPeriodWorkitems } from '@/domain/dashboardOverview';
+import { dashboardInProgress, dashboardPeriodWorkitems } from '@/domain/dashboardReport';
 import type { ActivityWidget } from '@/domain/dashboardActivityLayout';
 import { workitemType } from '@/domain/workitems';
 import { workitemLabel } from '@/domain/taskIdentity';

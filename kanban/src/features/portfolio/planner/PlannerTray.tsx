@@ -3,7 +3,7 @@ import { workitemLabel } from '@/domain/taskIdentity';
 import type { CSSProperties } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import type { TaskStatus } from '@/domain/types';
-import type { PlannerTrayGroup, PlannerTrayItem } from '@/features/portfolio/queries';
+import type { PlannerTrayGroup, PlannerTrayItem } from '@/features/portfolio/queries/portfolioPlannerViews';
 import { useI18n } from '@/shared/i18n';
 
 export const PLANNER_TRAY_STATUSES: readonly TaskStatus[] = ['backlog', 'to-do', 'doing', 'testing', 'done'];

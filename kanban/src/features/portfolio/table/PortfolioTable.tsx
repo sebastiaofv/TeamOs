@@ -1,44 +1,46 @@
-import { QueryFilterContext } from '@/features/portfolio/shell/QueryFilterContext';
 import { TableColumnMenu } from './TableColumnMenu';
 import { TablePagination } from './TablePagination';
 import { showChoice } from '@/app/overlays/appMessages';
 import type { AdditionalPortfolioFilter } from '@/features/portfolio/shell/PortfolioFilters';
 import { PortfolioQueryControls } from '@/features/portfolio/shell/PortfolioQueryControls';
-import { formatDate } from '@/domain/dates';
+import { formatDate, formatTimestamp } from '@/domain/dates';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { SprintAction } from '@/features/portfolio/roadmap/SprintAction';
 import { SprintPoints } from '@/features/portfolio/roadmap/SprintPoints';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { WorkitemTypeBadge } from '@/features/portfolio/task/WorkitemTypeBadge';
-import { isPlanningUnit, workitemType, epicOf, storyOf, WORKITEM_TYPES } from '@/domain/workitems';
+import { workitemType, epicOf, storyOf, WORKITEM_TYPES } from '@/domain/workitems';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { BoardData } from '@/domain/types';
 import type { PortfolioRow } from '@/features/portfolio/types';
 import { useAppStore } from '@/features/portfolio/state/store';
-import { buildPortfolioRowsFromBoardData, getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
+import { buildPortfolioRowsFromBoardData } from '@/features/portfolio/queries/portfolioRowViews';
+import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
+import { clearTableFilters, DEFAULT_TABLE_FILTER_STATE, setTableFilter, setTableSort } from '@/features/portfolio/commands/portfolioControls';
 import { useI18n } from '@/shared/i18n';
 import { readTableColumnPreferences, saveTableColumnPreferences } from '@/infrastructure/browser/tablePreferences';
 import { downloadCsv } from '@/infrastructure/browser/downloadCsv';
 import {
-    TABLE_COLUMNS, DEFAULT_TABLE_COLUMNS, DEFAULT_TABLE_SORT,
-    normalizeTableColumns, filterTableRows, sortTableRows, tableCellValue, buildTableCsv,
-    type TableColumnId
-} from './tableModel';
-import { clearTableFilters, clearTablePanelFilters, DEFAULT_TABLE_FILTER_STATE, setTableFilter, setTableSort } from './tableControls';
-import { PRIORITY_LABELS, COLUMN_LABELS } from './tableLabels';
+    TABLE_COLUMNS, DEFAULT_TABLE_COLUMNS, DEFAULT_TABLE_SORT, PRIORITY_LABELS, COLUMN_LABELS,
+    normalizeTableColumns, filterTableRows, filterRowsForTableView, sortTableRows, tableCellValue, buildTableCsv,
+    buildSprintTableGroups, currentSprintRosters, groupTableRows, visibleTableRows,
+    type SprintTableGroup, type TableColumnId, type TableView
+} from './tableQuery';
 import { FloatingPanel, Popover } from '@/shared/ui/FloatingPanel';
-import { formatTableTimestamp } from './tablePresentation';
-import { buildSprintTableGroups, currentSprintRosters, unplannedTableRows, type SprintTableGroup, type TableView } from './tableViews';
 import { useFocusTarget } from '@/shared/hooks/useFocusTarget';
 import { useLocalToday } from '@/shared/hooks/useLocalToday';
 import { buildAssignableSprintOptions } from '@/features/portfolio/queries/sprintPlanning';
 import { getWorkflow } from '@/domain/workflow';
 import { WorkflowStateBadge } from '@/features/portfolio/task/WorkflowStateBadge';
-import { groupTableRows, visibleTableRows } from './tableHierarchy';
 
 export function PortfolioTable({ hidden }: { hidden: boolean }) {
+    if (hidden) return null;
+    return <ConnectedPortfolioTable />;
+}
+
+function ConnectedPortfolioTable() {
     const state = useAppStore(useShallow((s) => ({
         portfolioBoards: s.portfolioBoards, portfolioTasks: s.portfolioTasks,
         selectedPortfolioBoardId: s.selectedPortfolioBoardId, portfolioTimelineSelection: s.portfolioTimelineSelection
@@ -56,7 +58,7 @@ export function PortfolioTable({ hidden }: { hidden: boolean }) {
         return { data: board?.data || null, historical: false, rows: state.portfolioTasks.filter((row) => row.boardId === board?.id) };
     }, [state, board]);
     if (!board || !projection.data) return null;
-    return <ProjectTable key={board.id} hidden={hidden} boardId={board.id} project={board.title || board.fileName}
+    return <ProjectTable key={board.id} hidden={false} boardId={board.id} project={board.title || board.fileName}
         boardData={projection.data} sourceRows={projection.rows} canCreate={Boolean(board.handle) && !projection.historical} />;
 }
 
@@ -86,7 +88,7 @@ function ProjectTable({ hidden, boardId, project, boardData, sourceRows, canCrea
                 data-table-view={key} aria-pressed={view === key} onClick={() => setView(key)}>{t(viewLabels[key])}</button>)}
         </div>
         {view !== 'sprints' ? <WorkitemTable key={view} preferenceContext={view} hidden={hidden} boardId={boardId} project={project} boardData={boardData}
-            sourceRows={view === 'unplanned' ? unplannedTableRows(sourceRows) : sourceRows.filter((row) => view === 'epics' ? workitemType(row.task) === 'epic' : view === 'stories' ? workitemType(row.task) === 'story' : view === 'hierarchy' ? true : view === 'independent' ? isPlanningUnit(boardData, row.task) && workitemType(row.task) !== 'story' : ['task', 'bug'].includes(workitemType(row.task)))} canCreate={canCreate} createType={view === 'epics' ? 'epic' : view === 'stories' ? 'story' : 'task'} planning={view === 'unplanned'} nested={view === 'hierarchy'} />
+            sourceRows={filterRowsForTableView(view, boardData, sourceRows)} canCreate={canCreate} createType={view === 'epics' ? 'epic' : view === 'stories' ? 'story' : 'task'} planning={view === 'unplanned'} nested={view === 'hierarchy'} />
             : <>
                 <p className="table-sprint-note">{t('table.sprintDatesNote')}</p>
                 {groups.length === 0 && <p className="table-empty" role="status">{t('table.noSprints')}</p>}
@@ -200,7 +202,7 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
         if (column === 'priority' && row.task.priority) return t(PRIORITY_LABELS[row.task.priority]);
         if (column === 'blocked' || column === 'dependencyBlocked' || column === 'archived') return t(value === 'true' ? 'common.yes' : 'common.no');
         if (column === 'createdAt' || column === 'updatedAt') {
-            const timestamp = formatTableTimestamp(value);
+            const timestamp = formatTimestamp(value);
             return (bare ? timestamp.split(' ')[0] : timestamp) || t('table.notDefined');
         }
         return value;
@@ -218,7 +220,6 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
     }
 
     return (
-        <QueryFilterContext.Provider value={{ filters, setFilter: (key, value) => setTableFilter(key, value, preferenceScope), clearPanel: () => clearTablePanelFilters(preferenceScope) }}>
         <div className={`table-panel${compact ? ' table-panel-compact' : ''}`} data-table-filter-scope={preferenceScope} onFocusCapture={() => { if (!bare) useAppStore.setState({ activeTableFilterScope: preferenceScope }); }} onPointerDownCapture={() => { if (!bare) useAppStore.setState({ activeTableFilterScope: preferenceScope }); }}>
             {!bare && <details className={compact ? 'table-compact-tools' : 'table-tools-expanded'} open={compact ? undefined : true}>
                 <summary className="btn" hidden={!compact}>{t('roadmap.tableOptions')}</summary>
@@ -229,7 +230,7 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
                         {selectedCount > 0 && <button className="btn-text" onClick={() => setSelected(new Set())}>{t('table.clearSelection')}</button>}
                     </div>
                     <div className="table-tools">
-                        <PortfolioQueryControls active={!hidden} scope={scope} additionalFields={hierarchyFields} iconOnlyFilters />
+                        <PortfolioQueryControls active={!hidden} scope={scope} filterScope={preferenceScope} additionalFields={hierarchyFields} iconOnlyFilters />
                         <TableColumnMenu columns={columns} available={TABLE_COLUMNS.filter(column => column !== 'archived')} defaults={DEFAULT_TABLE_COLUMNS} required={['id', 'title']}
                             label={column => t(COLUMN_LABELS[column])} onChange={changeColumns} scope={scope} hidden={hidden} />
                         <button className="btn icon-btn" id={scopedId('tableExportCsv')} type="button" aria-label={t('table.export')} title={t('table.export')} disabled={rows.length === 0} onClick={() => void exportCsv()}><WorkspaceIcon name="export" /></button>
@@ -302,6 +303,5 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
                     onPage={next => { setPageScope({ filters, sort }); setPage(next); }} onPageSize={size => { setPageSize(size); setPage(0); }} />}
             </>}
         </div>
-        </QueryFilterContext.Provider>
     );
 }

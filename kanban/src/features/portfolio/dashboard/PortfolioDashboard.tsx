@@ -1,6 +1,5 @@
 import type { DashboardInspect, DashboardSelection } from './DashboardActivity';
 import { dashboardActivityLayout, type DashboardActivityLayout } from '@/domain/dashboardActivityLayout';
-import { permanentBlockedIds } from '@/domain/permanentRelations';
 import { formatDate } from '@/domain/dates';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { FloatingPanel, Popover } from '@/shared/ui/FloatingPanel';
@@ -9,39 +8,45 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { RoadmapItem } from '@/domain/types';
 import { SprintAnalyticsLoading } from './SprintAnalyticsLoading';
-import { isProjectHistoryLoaded } from '@/infrastructure/persistence/projectFiles';
+import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { SprintAnalytics } from './SprintAnalytics';
 import { useProjectHistory } from '@/features/portfolio/hooks/useProjectHistory';
 import { getSprintCatalog } from '@/domain/sprintCatalog';
-import { dashboardSnapshot } from '@/domain/dashboardOverview';
 import { DashboardOverview } from './DashboardOverview';
 import { DashboardWidgetMenu } from './DashboardWidgetMenu';
 import { useAppStore } from '@/features/portfolio/state/store';
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
-import { navigateToRoadmapItem } from '@/features/portfolio/commands/roadmapNavigation';
+import { buildPortfolioDashboardContext } from '@/features/portfolio/queries/portfolioDashboardViews';
+import { navigateToRoadmapItem } from '@/features/portfolio/roadmap/roadmapTreeState';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
 import { useI18n } from '@/shared/i18n';
 import { useLocalToday } from '@/shared/hooks/useLocalToday';
 
 function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const state = useAppStore(useShallow((value) => ({ portfolioBoards: value.portfolioBoards, selectedPortfolioBoardId: value.selectedPortfolioBoardId, portfolioTimelineSelection: value.portfolioTimelineSelection, unloadedRelationSources: value.unloadedRelationSources })));
-    const timeline = useMemo(() => hidden ? null : getSelectedPortfolioTimelineView(state), [hidden, state]);
-    const board = timeline?.boardRecord;
-    const historyUnavailable = timeline?.isPreview && !timeline.timeline?.events[0]?.snapshot?.board;
-    const data = useMemo(() => {
-        if (historyUnavailable) return null;
-        if (timeline?.isPreview && timeline.projectedBoard && timeline.timeline) return {
-            ...timeline.projectedBoard,
-            extensions: { ...timeline.projectedBoard.extensions, timeline: { ...timeline.timeline, events: timeline.timeline.events.slice(0, timeline.selectedIndex! + 1) } }
-        };
-        return board?.data;
-    }, [historyUnavailable, timeline, board]);
     const today = useLocalToday();
     const { t } = useI18n();
     const [tab, setTab] = useState<'overview' | 'sprintAnalytics'>('overview');
     const historyLoad = useProjectHistory(boardId, !hidden && tab === 'sprintAnalytics');
     const [datesOpen, setDatesOpen] = useState(false);
     const [selectedSprint, setSelectedSprint] = useState('');
+    const [drill, setDrill] = useState<DashboardSelection>(null);
+    const [from, setFrom] = useState(() => { const date = new Date(`${today}T12:00:00Z`); date.setUTCDate(date.getUTCDate() - 7); return date.toISOString().slice(0, 10); });
+    const [to, setTo] = useState('');
+    const [localActivityLayout, setLocalActivityLayout] = useState<DashboardActivityLayout | null>(null);
+    const context = useMemo(
+        () => hidden ? null : buildPortfolioDashboardContext(state, { boardId, from, to, phaseId: '', today }),
+        [hidden, state, boardId, from, to, today]
+    );
+    const timeline = context?.timeline || null;
+    const board = timeline?.boardRecord;
+    const historyUnavailable = Boolean(context?.historyUnavailable);
+    const data = context?.sourceData || null;
+    const referenceDate = context?.referenceDate || today;
+    const end = context?.end || referenceDate;
+    const invalidPeriod = Boolean(context?.invalidPeriod);
+    const snapshot = context?.snapshot || null;
+    const displayData = context?.displayData;
+    const dependencyBlockedIds = context?.dependencyBlockedIds || new Set<number>();
     const sprintOptions = useMemo(() => {
         if (!data || tab !== 'sprintAnalytics') return [];
         const items = new Map((data.extensions.roadmap?.sprints || []).map(sprint => [sprint.id, sprint]));
@@ -50,10 +55,6 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
         return [...items.values()].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '') || (numbers.get(b.id) || 0) - (numbers.get(a.id) || 0));
     }, [data, tab]);
     const selectedSprintId = sprintOptions.some(sprint => sprint.id === selectedSprint) ? selectedSprint : '';
-    const [drill, setDrill] = useState<DashboardSelection>(null);
-    const [from, setFrom] = useState(() => { const date = new Date(`${today}T12:00:00Z`); date.setUTCDate(date.getUTCDate() - 7); return date.toISOString().slice(0, 10); });
-    const [to, setTo] = useState('');
-    const [localActivityLayout, setLocalActivityLayout] = useState<DashboardActivityLayout | null>(null);
     const activityLayout = localActivityLayout || dashboardActivityLayout(board?.data.extensions.dashboardActivity);
     const shown = activityLayout.order.filter((key) => !activityLayout.hidden.includes(key));
     const canSaveLayout = Boolean(board?.handle && !timeline?.isPreview);
@@ -62,15 +63,6 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
         if (canSaveLayout) { setLocalActivityLayout(null); void actions.saveDashboardActivityLayout(boardId, layout); }
         else setLocalActivityLayout(layout);
     };
-    const referenceDate = timeline?.isPreview ? timeline.selectedEvent!.at.slice(0, 10) : today;
-    const end = to || referenceDate;
-    const invalidPeriod = from > end;
-    const snapshot = useMemo(() => !hidden && data && !invalidPeriod ? dashboardSnapshot(data, end, today) : null, [hidden, data, end, today, invalidPeriod]);
-    const displayData = snapshot?.data;
-    const dependencyBlockedIds = useMemo(() => displayData ? permanentBlockedIds(displayData,
-        timeline?.isPreview || end < today ? [{ id: boardId, data: displayData }] : state.portfolioBoards.map(project => project.id === boardId ? { ...project, data: displayData } : project),
-        timeline?.isPreview || end < today ? [] : state.unloadedRelationSources.flatMap(entry => entry.relations)) : new Set<number>(),
-    [displayData, timeline?.isPreview, end, today, state.portfolioBoards, state.unloadedRelationSources, boardId]);
     // Changing source state invalidates a drilldown so old rows cannot masquerade as current data.
     const source = useRef(displayData);
     useEffect(() => { if (source.current !== displayData) { source.current = displayData; setDrill(current => current && 'kind' in current ? current : null); } }, [displayData]);
@@ -100,7 +92,7 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
                 </Popover.Root>
             </div></> : <label className="dashboard-sprint-picker"><span className="sr-only">{t('roadmap.sprint')}</span><WorkspaceIcon name="runner" /><select aria-label={t('roadmap.sprint')} value={selectedSprintId} onChange={event => setSelectedSprint(event.target.value)}><option value="">{t('dashboard.allSprints')}</option>{sprintOptions.map(sprint => <option key={sprint.id} value={sprint.id}>{sprint.title}</option>)}</select></label>}
         </div></div>
-        {tab === 'sprintAnalytics' ? historyLoad.loading && !isProjectHistoryLoaded(boardId) ? <SprintAnalyticsLoading message={t('dashboard.analytics.loading.project')} /> : historyLoad.error ? <div role="alert"><p>{historyLoad.error}</p><button type="button" className="btn" onClick={historyLoad.retry}>{t('projects.loadHistory')}</button></div> : <SprintAnalytics boardId={boardId} data={data} selected={selectedSprintId} /> : invalidPeriod ? <p role="alert">{t('dashboard.invalidPeriod')}</p> : !displayData ? <p role="status">{t('dashboard.noHistoryBaseline')}</p> : <>
+        {tab === 'sprintAnalytics' ? historyLoad.loading && !projectStorage.isHistoryLoaded(boardId) ? <SprintAnalyticsLoading message={t('dashboard.analytics.loading.project')} /> : historyLoad.error ? <div role="alert"><p>{historyLoad.error}</p><button type="button" className="btn" onClick={historyLoad.retry}>{t('projects.loadHistory')}</button></div> : <SprintAnalytics boardId={boardId} data={data} selected={selectedSprintId} /> : invalidPeriod ? <p role="alert">{t('dashboard.invalidPeriod')}</p> : !displayData ? <p role="status">{t('dashboard.noHistoryBaseline')}</p> : <>
             <details className="dashboard-reporting-info"><summary aria-label={t('dashboard.reportingInfo')} title={t('dashboard.reportingInfo')}><WorkspaceIcon name="info" /></summary><p className="dashboard-note">{t('dashboard.periodNote', { date: end })}</p></details>
             <DashboardOverview historyEventIndex={snapshot?.index ?? undefined} dependencyBlockedIds={dependencyBlockedIds} boardId={boardId} data={displayData} source={data} start={from} end={end} visible={shown} selection={drill} onSelect={setDrill} inspect={inspect} openRoadmap={openRoadmap} />
         </>}

@@ -21,7 +21,7 @@ import type {
 import type { TaskStatus, RoadmapKind, TaskRelationKind } from '@/domain/types';
 import type { AppMessage } from '@/app/types';
 import type { Language, Theme, ThemeStyle } from '@/shared/types/ui';
-import type { TableSort } from '@/features/portfolio/table/tableModel';
+import type { TableSort } from '@/features/portfolio/table/tableQuery';
 import { DEFAULT_PORTFOLIO_FILTERS } from '@/domain/portfolioFilters';
 
 /** What the open task editor is doing. Lives exactly as long as the `taskEditor` dialog. */
@@ -44,7 +44,7 @@ export type PortfolioSlice = {
     productProjectSelectionByKey: Record<string, string>;
     selectedPortfolioViewMode: PortfolioViewMode;
     portfolioFilters: PortfolioFilters;
-    tableFiltersByScope: Record<string, import('@/features/portfolio/table/tableControls').TableFilterState>;
+    tableFiltersByScope: Record<string, import('@/features/portfolio/commands/portfolioControls').TableFilterState>;
     activeTableFilterScope: string;
     portfolioBoardActiveSprintsOnly: boolean;
     portfolioTableSortByBoardId: Record<string, TableSort>;

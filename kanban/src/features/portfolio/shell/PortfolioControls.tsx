@@ -15,7 +15,7 @@ import {
 import { getRoadmapExtension } from '@/domain/roadmap';
 import { projectSaveBadge } from '@/infrastructure/persistence/projectSaveLifecycle';
 import { normalizePortfolioViewMode } from '@/domain/board';
-import { getPortfolioBulkTaskIds, isBoardInHistoricalPreview } from '@/features/portfolio/queries';
+import { getPortfolioBulkTaskIds, isBoardInHistoricalPreview } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { useI18n } from '@/shared/i18n';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { portfolioActions } from '@/features/portfolio/commands/portfolioCommands';

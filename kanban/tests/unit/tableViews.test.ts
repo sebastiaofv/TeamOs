@@ -1,7 +1,7 @@
-import { groupTableRows, visibleTableRows } from '@/features/portfolio/table/tableHierarchy';
+import { groupTableRows, visibleTableRows } from '@/features/portfolio/table/tableQuery';
 import { describe, expect, it } from 'vitest';
-import { formatTableTimestamp } from '../../src/features/portfolio/table/tablePresentation';
-import { buildSprintTableGroups, currentSprintRosters, unplannedTableRows } from '../../src/features/portfolio/table/tableViews';
+import { formatTimestamp as formatTableTimestamp } from '../../src/domain/dates';
+import { buildSprintTableGroups, currentSprintRosters, unplannedTableRows } from '../../src/features/portfolio/table/tableQuery';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { normalizeTask } from '../../src/domain/task';
 import type { PortfolioRow } from '../../src/features/portfolio/types';

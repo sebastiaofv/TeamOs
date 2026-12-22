@@ -7,12 +7,8 @@ import {
     normalizePortfolioViewMode,
     portfolioProjectColorKey
 } from '@/domain/board';
-import {
-    buildPortfolioTasks,
-    buildPortfolioTimelineViewModel,
-    getFilteredSortedPortfolioRows,
-    normalizePortfolioFilters
-} from '@/features/portfolio/queries';
+import { buildPortfolioTasks, getFilteredSortedPortfolioRows, normalizePortfolioFilters } from '@/features/portfolio/queries/portfolioRowViews';
+import { buildPortfolioTimelineViewModel } from '@/features/portfolio/queries/portfolioTimelineViews';
 
 type DerivedState = Pick<AppState, 'portfolioTasks' | 'portfolioFilters' | 'portfolioVisibleRows' | 'portfolioTimelineView'>;
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
 import type { ProjectMerge } from '../../src/domain/projectMerge';
-import { createProjectSaveState as createFromProjectFiles } from '../../src/infrastructure/persistence/projectFiles';
+import { createProjectSaveState as createFromProjectFiles } from '../../src/infrastructure/persistence/projectStorage';
 import {
   blocksProjectTransfers,
   canRetrySave,

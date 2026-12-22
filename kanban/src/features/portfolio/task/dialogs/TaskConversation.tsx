@@ -157,10 +157,22 @@ export function TaskConversation({ context }: { context: ConversationContext }) 
             {comment.images.length > 0 && <div className="comment-images">{comment.images.map(imageCard)}</div>}
         </li>)}</ol>
         {comments.length > visible && <button className="btn comment-load-earlier" type="button" onClick={() => {
-            const body = list.current?.closest('.modal-body');
-            const bounds = body?.getBoundingClientRect();
-            const reading = Array.from(list.current?.children || []).find((item) => bounds && item.getBoundingClientRect().bottom > bounds.top && item.getBoundingClientRect().top < bounds.bottom);
-            if (reading) anchor.current = { id: reading.getAttribute('data-comment-id') || '', top: reading.getBoundingClientRect().top };
+            const body = list.current?.closest<HTMLElement>('.modal-body');
+            const items = list.current ? Array.from(list.current.children) as HTMLElement[] : [];
+            if (body && items.length) {
+                const viewTop = body.scrollTop;
+                const viewBottom = viewTop + body.clientHeight;
+                let low = 0; let high = items.length - 1; let reading: HTMLElement | undefined;
+                while (low <= high) {
+                    const mid = (low + high) >> 1;
+                    const item = items[mid];
+                    if (item.offsetTop + item.offsetHeight <= viewTop) low = mid + 1;
+                    else { reading = item; high = mid - 1; }
+                }
+                if (reading && reading.offsetTop < viewBottom) {
+                    anchor.current = { id: reading.getAttribute('data-comment-id') || '', top: reading.getBoundingClientRect().top };
+                }
+            }
             setVisible((count) => count + 50);
         }}>{t('comments.loadEarlier')}</button>}
         <details className="comment-record-note"><summary>{t('comments.recordInfo')}</summary><p className="comment-note">{t('comments.localNote')}</p></details>

@@ -11,7 +11,8 @@ import { createHistoryWriter, eventFromFile, eventToFile } from '../../src/domai
 import { newControlRecord, saveControlRecord, type ControlRecord } from '../../src/domain/projectControl';
 import { closeSprint } from '../../src/domain/sprintResults';
 import { createProjectDirectory, loadDirectoryHistory, openProjectDirectory } from '../../src/infrastructure/persistence/projectDirectory';
-import { BoardRepository, writeJsonToFileHandle } from '../../src/infrastructure/persistence/boardRepository';
+import { projectStorage as BoardRepository } from '../../src/infrastructure/persistence/projectStorage';
+const writeJsonToFileHandle = BoardRepository.writeHandle;
 import { getWorkflow, functionalWorkitemTypes } from '../../src/domain/workflow';
 import { WORKITEM_FIELDS, effectivePlanning, workitemFieldNames, workitemType } from '../../src/domain/workitems';
 import { MemoryDirectory, MemoryFile } from '../support/projectDirectory';

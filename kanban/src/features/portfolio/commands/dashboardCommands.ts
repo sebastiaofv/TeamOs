@@ -1,6 +1,6 @@
 import { dashboardActivityLayout, type DashboardActivityLayout } from '@/domain/dashboardActivityLayout';
 import { appendTimelineEvent } from '@/domain/timeline';
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 
 export function createDashboardActions({ runPortfolioBoardMutation }: BoardMutationContext) {
     return {

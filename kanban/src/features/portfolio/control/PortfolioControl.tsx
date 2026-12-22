@@ -18,7 +18,7 @@ import { ActiveFilterTags } from '@/features/portfolio/shell/ActiveFilterTags';
 import type { AdditionalPortfolioFilter } from '@/features/portfolio/shell/PortfolioFilters';
 import { TableColumnMenu } from '@/features/portfolio/table/TableColumnMenu';
 import { TablePagination } from '@/features/portfolio/table/TablePagination';
-import { formatTableTimestamp } from '@/features/portfolio/table/tablePresentation';
+import { formatTimestamp } from '@/domain/dates';
 import { projectElementOptions } from './ControlRelated';
 import { ControlBadge } from './ControlBadge';
 import { navigateControlTabs } from './controlTabNavigation';
@@ -104,7 +104,7 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
         if (!value) return t('table.notDefined');
         if (['status', 'probability', 'impact', 'riskLevel'].includes(column)) return label(value);
         if (column.endsWith('Date')) return formatDate(value);
-        if (column === 'createdAt' || column === 'updatedAt') return formatTableTimestamp(value) || t('table.notDefined');
+        if (column === 'createdAt' || column === 'updatedAt') return formatTimestamp(value) || t('table.notDefined');
         return value;
     };
     async function exportCsv() {

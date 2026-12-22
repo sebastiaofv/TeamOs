@@ -1,6 +1,6 @@
 import { defaultHierarchyAutomations } from '../../src/domain/hierarchyAutomations';
 import type { ConfirmOptions } from '../../src/app/overlays/appMessages';
-import { createBoardMutationContext } from '../../src/features/portfolio/commands/mutationContext';
+import { createBoardMutationContext } from '../../src/features/portfolio/commands/changePipeline';
 import { describe, it, expect, vi } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';

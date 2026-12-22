@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { useAppStore } from '../../src/features/portfolio/state/store';
 import { DEFAULT_PORTFOLIO_FILTERS } from '../../src/domain/portfolioFilters';
-import { clearTableFilters, clearTablePanelFilters, getTableFilters, setTableFilter } from '../../src/features/portfolio/table/tableControls';
+import { clearTableFilters, clearTablePanelFilters, getTableFilters, setTableFilter } from '../../src/features/portfolio/commands/portfolioControls';
 
 const initial = useAppStore.getState();
 afterEach(() => useAppStore.setState(initial, true));

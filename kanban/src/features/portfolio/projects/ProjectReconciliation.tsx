@@ -6,9 +6,8 @@ import { closeDialog, openDialog } from '@/app/overlays/dialogs';
 import { useI18n } from '@/shared/i18n';
 import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
 import type { MergeDecisions, ProjectConflict } from '@/domain/projectMerge';
-import { projectHasUnsavedChanges, resolveProjectConflicts, restoreProjectRecovery } from '@/infrastructure/persistence/projectFiles';
+import { projectStorage, type ProjectRecovery } from '@/infrastructure/persistence/projectStorage';
 import { isInConflict, type ProjectSaveState } from '@/infrastructure/persistence/projectSaveLifecycle';
-import { listProjectRecovery, removeProjectRecovery, type ProjectRecovery } from '@/infrastructure/persistence/projectRecovery';
 import { checkPortfolioFiles } from './projectCommands';
 
 export function ProjectFileNotices() {
@@ -21,7 +20,7 @@ export function ProjectFileNotices() {
     const projectIds = JSON.stringify(boards.filter((board) => board.handle).map((board) => board.data.extensions.project!.id));
     useEffect(() => {
         let active = true;
-        void Promise.all((JSON.parse(projectIds) as string[]).map(listProjectRecovery)).then((entries) => {
+        void Promise.all((JSON.parse(projectIds) as string[]).map(projectStorage.listRecovery)).then((entries) => {
             if (active) setRecoveries(entries.flat());
         }).catch((error: unknown) => { if (active) setError(String(error)); });
         return () => { active = false; };
@@ -43,13 +42,13 @@ export function ProjectFileNotices() {
                 {state?.recoveryError && <p role="alert">{t('conflict.recoveryError', { error: state.recoveryError })}</p>}
                 {recoveries.filter((draft) => draft.projectId === board.data.extensions.project?.id).map((draft) => <aside className="project-conflict-notice" key={draft.id}>
                     <span>{t('conflict.recovery', { project: board.title, at: new Date(draft.at).toLocaleString() })}</span>
-                    <button className="btn" disabled={projectHasUnsavedChanges(board.id)} onClick={() => {
-                        if (!restoreProjectRecovery(board.id, draft)) { setRefusedId(draft.id); return; }
+                    <button className="btn" disabled={projectStorage.hasUnsavedChanges(board.id)} onClick={() => {
+                        if (!projectStorage.restoreRecovery(board.id, draft)) { setRefusedId(draft.id); return; }
                         setRecoveries((current) => current.filter((entry) => entry.id !== draft.id));
                         void checkPortfolioFiles();
                     }}>{t('conflict.restore')}</button>
                     {refusedId === draft.id && <p role="alert">{t('conflict.recoveryRefused')}</p>}
-                    <button className="btn" onClick={() => { void removeProjectRecovery(draft.id).then(() => setRecoveries((current) => current.filter((entry) => entry.id !== draft.id))).catch((error: unknown) => setError(String(error))); }}>{t('conflict.discard')}</button>
+                    <button className="btn" onClick={() => { void projectStorage.discardRecovery(draft.id).then(() => setRecoveries((current) => current.filter((entry) => entry.id !== draft.id))).catch((error: unknown) => setError(String(error))); }}>{t('conflict.discard')}</button>
                 </aside>)}
             </div>;
         })}
@@ -108,7 +107,7 @@ function ReconciliationForm({ boardId }: { boardId: string }) {
             <button className="btn btn-primary" disabled={busy || conflicts.some((conflict) => !decisions[conflict.key])} onClick={async () => {
                 setSubmit('submitting');
                 let resolved = false;
-                try { resolved = await resolveProjectConflicts(boardId, decisions); }
+                try { resolved = await projectStorage.resolveConflicts(boardId, decisions); }
                 finally { setSubmit(resolved ? 'idle' : 'stillConflicting'); }
                 if (resolved) closeDialog('projectReconciliation');
             }}>{t('conflict.confirm')}</button>

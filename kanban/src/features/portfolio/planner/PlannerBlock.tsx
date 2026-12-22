@@ -1,7 +1,7 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import { PLANNER_SLOT_MINUTES, formatPlannerDuration, type PlannerGestureMode } from '@/domain/dayPlanner';
-import type { PlannerBlockView } from '@/features/portfolio/queries';
+import type { PlannerBlockView } from '@/features/portfolio/queries/portfolioPlannerViews';
 import { useI18n } from '@/shared/i18n';
 import { plannerMinutesToPx } from './plannerGeometry';
 

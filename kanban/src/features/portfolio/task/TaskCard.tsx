@@ -155,7 +155,7 @@ export const PortfolioTaskCard = memo(function PortfolioTaskCard({ item, state, 
                 </span>
                 <span className="task-card-owner" title={`${t('task.responsible')}: ${task.responsible || t('board.notAssigned')}`}>
                     <WorkspaceIcon name="user" size={14} />
-                    <select onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} className="task-card-owner-name" aria-label={t('task.responsible')} value={task.responsible || ''} disabled={!canMutate || busy} onChange={async (event) => { setBusy(true); try { await actions.setPortfolioTaskResponsible(item.boardId, taskId, event.target.value); } finally { setBusy(false); } }}>
+                    <select onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} className="task-card-owner-name" aria-label={t('task.responsible')} value={task.responsible || ''} disabled={!canMutate || busy} onChange={async (event) => { setBusy(true); try { await actions.setPortfolioTaskResponsible(item.boardId, taskId, event.target.value); } finally { setBusy(false); } }}>
                         <option value="">{t('board.notAssigned')}</option>
                         {task.responsible && !members.some((member) => member.name === task.responsible) && <option value={task.responsible}>{task.responsible}</option>}
                         {members.map((member) => <option key={member.id} value={member.name}>{member.name}</option>)}

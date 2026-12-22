@@ -3,9 +3,9 @@
 // parseInline) so content files stay readable and free of JSX.
 
 import type { Language } from '@/shared/types/ui';
-import type { PortfolioViewMode } from '@/features/portfolio/types';
 import { DOCS_EN } from './content/en';
 import { DOCS_PT } from './content/pt';
+export { DEFAULT_DOCS_TOPIC, PALETTE_DOCS_TOPIC, VIEW_DOCS_TOPIC } from './docsTopics';
 
 // A callout states what kind of guidance it carries, so methodology advice is
 // never confused with a rule the application actually enforces.
@@ -35,20 +35,6 @@ export type DocSection = {
     id: string;
     title: string;
     topics: DocTopic[];
-};
-
-export const DEFAULT_DOCS_TOPIC = 'start-what';
-export const PALETTE_DOCS_TOPIC = 'prod-palette';
-
-// The topic that explains each workspace view, for contextual help.
-export const VIEW_DOCS_TOPIC: Record<PortfolioViewMode, string> = {
-    board: 'wf-board',
-    table: 'views-table',
-    roadmap: 'plan-roadmap',
-    calendar: 'plan-calendar',
-    planner: 'plan-day',
-    dashboard: 'views-dashboard',
-    control: 'views-control'
 };
 
 const DOCS: Record<Language, DocSection[]> = { en: DOCS_EN, pt: DOCS_PT };

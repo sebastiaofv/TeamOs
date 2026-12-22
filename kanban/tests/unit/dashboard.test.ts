@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { validateBoardData } from '../../src/domain/board';
 import { serializeBoardDataFromObject } from '../../src/domain/serialize';
-import { dashboardHistory, dashboardMetrics, dashboardPlanning, dashboardSprintScopeChanges, dashboardSprints, dashboardTasks } from '../../src/domain/dashboard';
+import { dashboardHistorySummary, dashboardMetrics, dashboardPlanning, dashboardSprintScopeChanges, dashboardSprints, dashboardTasks } from '../../src/domain/dashboardReport';
 import type { BoardData } from '../../src/domain/types';
 import { createAppStore } from '../../src/features/portfolio/state/store';
 
@@ -18,7 +18,7 @@ describe('project dashboard', () => {
         validateBoardData(saved);
         expect(ids(saved.board.tasks)).toEqual(ids(data.board.tasks));
         expect(saved.extensions.timeline?.events.map((event) => event.id)).toEqual(data.extensions.timeline?.events.map((event) => event.id));
-        expect(dashboardHistory(saved, '', '', '').map((point) => point.metrics.progress)).toEqual(dashboardHistory(data, '', '', '').map((point) => point.metrics.progress));
+        expect(dashboardHistorySummary(saved, '', '', '')).toEqual(dashboardHistorySummary(data, '', '', ''));
     });
     it('counts eligible leaves using semantic categories, including archived items without double-counting parents', () => {
         const data = fixture();
@@ -54,17 +54,17 @@ describe('project dashboard', () => {
     });
     it('does not manufacture observations between recorded events and replays historical workitems', () => {
         const data = fixture();
-        expect(dashboardHistory(data, '', '2026-10-16', '2026-10-19')).toEqual([]);
-        const points = dashboardHistory(data, 'api', '2026-10-15', '2026-10-20');
+        expect(dashboardHistorySummary(data, '', '2026-10-16', '2026-10-19')).toEqual([]);
+        const points = dashboardHistorySummary(data, 'api', '2026-10-15', '2026-10-20');
         expect(points.map((point) => point.at)).toEqual(['2026-10-15T09:00:00.000Z', '2026-10-20T10:00:00.000Z']);
-        expect(points.map((point) => point.metrics.completed.length)).toEqual([0, 1]);
+        expect(points.map((point) => point.completed)).toEqual([0, 1]);
         data.board.tasks.find((task) => task.id === 903)!.status = 'backlog';
-        expect(dashboardHistory(data, 'api', '', '')[1].metrics.completed.length).toBe(1);
+        expect(dashboardHistorySummary(data, 'api', '', '')[1].completed).toBe(1);
     });
     it('does not substitute current data for a missing historical baseline', () => {
         const data = fixture();
         delete data.extensions.timeline!.events[0].snapshot;
-        expect(dashboardHistory(data, '', '', '')).toEqual([]);
+        expect(dashboardHistorySummary(data, '', '', '')).toEqual([]);
     });
     it('keeps same-ID states in independent workflows separate and uses their own semantic category', () => {
         const data = fixture();

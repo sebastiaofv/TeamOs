@@ -2,7 +2,7 @@ import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import { describe, expect, it } from 'vitest';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { createAppStore } from '../../src/features/portfolio/state/store';
-import { buildPortfolioPlannerViewModel } from '../../src/features/portfolio/queries';
+import { buildPortfolioPlannerViewModel } from '../../src/features/portfolio/queries/portfolioPlannerViews';
 import { DEFAULT_PORTFOLIO_FILTERS } from '../../src/domain/portfolioFilters';
 
 function task(id: number, title: string, status = 'to-do', extra: Record<string, unknown> = {}) {

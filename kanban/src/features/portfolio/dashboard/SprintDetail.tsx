@@ -4,7 +4,7 @@ import type { allSprintAnalytics, sprintStartWorkitems } from '@/domain/sprintAn
 import { sprintTaskKey, type sprintExecution, type SprintCycle } from '@/domain/sprintExecution';
 import { businessDaysBetween } from '@/domain/businessDays';
 import type { SprintBurndown } from '@/domain/sprintBurndown';
-import { dashboardStatistics } from '@/domain/dashboardOverview';
+import { dashboardStatistics } from '@/domain/dashboardReport';
 import { developmentCompleted } from '@/domain/sprintResults';
 import { ActivityWorkitems } from './DashboardActivity';
 import { CycleChart, formatSprintMetric as format, type AnalyticsLabel } from './SprintExecutionCharts';

@@ -7,28 +7,32 @@ import { EFFORT_BUCKETS } from '@/domain/constants';
 import { getRoadmapExtension } from '@/domain/roadmap';
 import { normalizeAssignee, taskAssignees } from '@/domain/task';
 import { useAppStore } from '@/features/portfolio/state/store';
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
+import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { FilterMenu, type FilterMenuField } from '@/features/portfolio/shell/PortfolioFilterMenu';
 import { useI18n } from '@/shared/i18n';
-import { useQueryFilters } from './QueryFilterContext';
+import { clearPortfolioFilters, clearTablePanelFilters, DEFAULT_TABLE_FILTER_STATE, setPortfolioFilter, setTableFilter } from '@/features/portfolio/commands/portfolioControls';
 import { workitemType } from '@/domain/workitems';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { DEFAULT_PORTFOLIO_FILTERS, type PanelPortfolioFilterName } from '@/domain/portfolioFilters';
-import { PRIORITY_LABELS } from '@/features/portfolio/table/tableLabels';
+import { PRIORITY_LABELS } from '@/features/portfolio/table/tableQuery';
 import { allWorkflowStates } from '@/domain/workflow';
 import { NO_PERSON_FILTER, personFilterName, personNameFilter } from '@/domain/peopleFilters';
 
 export type AdditionalPortfolioFilter = FilterMenuField & { key: string; reset: () => void };
 
-function usePortfolioFilterFields() {
+function usePortfolioFilterFields(filterScope = '') {
     const { t } = useI18n();
-    const { filters, setFilter, clearPanel, isBoard } = useQueryFilters();
+    const isBoard = !filterScope;
     const state = useAppStore(useShallow((s) => ({
         portfolioBoards: s.portfolioBoards,
         selectedPortfolioBoardId: s.selectedPortfolioBoardId,
-        portfolioTimelineSelection: s.portfolioTimelineSelection
+        portfolioTimelineSelection: s.portfolioTimelineSelection,
+        filters: filterScope ? (s.tableFiltersByScope[filterScope] || DEFAULT_TABLE_FILTER_STATE) : s.portfolioFilters
     })));
-    const { portfolioBoards, selectedPortfolioBoardId, portfolioTimelineSelection } = state;
+    const { portfolioBoards, selectedPortfolioBoardId, portfolioTimelineSelection, filters } = state;
+    const setFilter = (key: keyof typeof DEFAULT_PORTFOLIO_FILTERS, value: unknown) =>
+        filterScope ? setTableFilter(key, value, filterScope) : setPortfolioFilter(key, value);
+    const clearPanel = () => filterScope ? clearTablePanelFilters(filterScope) : clearPortfolioFilters();
     const sources = useMemo(() => {
         const timeline = getSelectedPortfolioTimelineView({ portfolioBoards, selectedPortfolioBoardId, portfolioTimelineSelection });
         return portfolioBoards.filter((board) => !selectedPortfolioBoardId || board.id === selectedPortfolioBoardId)
@@ -95,8 +99,8 @@ function usePortfolioFilterFields() {
     return { fields, t, clearPanel };
 }
 
-export function PortfolioToolbarFilters({ boardMode, scope = '', additionalFields = [], iconOnly = false }: { boardMode?: WorkflowKind; scope?: string; additionalFields?: AdditionalPortfolioFilter[]; iconOnly?: boolean }) {
-    const { fields, t, clearPanel } = usePortfolioFilterFields();
+export function PortfolioToolbarFilters({ boardMode, scope = '', filterScope = '', additionalFields = [], iconOnly = false }: { boardMode?: WorkflowKind; scope?: string; filterScope?: string; additionalFields?: AdditionalPortfolioFilter[]; iconOnly?: boolean }) {
+    const { fields, t, clearPanel } = usePortfolioFilterFields(filterScope);
     const combined = [...fields.map(field => ({ ...field, id: scope ? `${field.id}-${scope}` : field.id })), ...additionalFields];
     const clear = () => { clearPanel(); additionalFields.forEach(field => field.reset()); };
     return <FilterMenu showClearAll iconOnly={iconOnly} scope={scope} fields={combined} activeCount={combined.filter(field => field.changed).length} onClear={clear} panelClassName="portfolio-filter-options" dismissOnBlur title={boardMode ? t('toolbar.filtersView') : undefined}>

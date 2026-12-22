@@ -8,7 +8,7 @@ import {
     PLANNER_WORK_START,
     formatPlannerTime
 } from '@/domain/dayPlanner';
-import type { PlannerBlockView, PlannerDayView, PlannerViewModel } from '@/features/portfolio/queries';
+import type { PlannerBlockView, PlannerDayView, PlannerViewModel } from '@/features/portfolio/queries/portfolioPlannerViews';
 import { formatPlannerDateLabel, useI18n } from '@/shared/i18n';
 import { PLANNER_GRID_HEIGHT_PX, PLANNER_SLOT_PX, plannerMinutesToPx } from './plannerGeometry';
 

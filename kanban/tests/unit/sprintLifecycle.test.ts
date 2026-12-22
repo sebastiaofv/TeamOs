@@ -14,8 +14,8 @@ import { buildPortfolioRoadmapView } from '@/features/portfolio/queries/portfoli
 import { consultSprintParticipation, eligibleSprint, syncWorkitemPlanning, taskInTechnicalBoard } from '@/domain/workitems';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '@/domain/serialize';
 import { reconstructBoardStateFromTimeline } from '@/domain/timeline';
-import { buildSprintTableGroups, currentSprintRosters, unplannedTableRows } from '@/features/portfolio/table/tableViews';
-import { buildPortfolioRowsFromBoardData } from '@/features/portfolio/queries';
+import { buildSprintTableGroups, currentSprintRosters, unplannedTableRows } from '@/features/portfolio/table/tableQuery';
+import { buildPortfolioRowsFromBoardData } from '@/features/portfolio/queries/portfolioRowViews';
 
 const item = (id: number, type: WorkitemType, changes: Partial<Task> = {}) => normalizeTask({ id, type, title: `${type} ${id}`, status: 'doing', sprintId: 's1', ...changes });
 function setup(choice: string | null = 'keep') {
