@@ -175,7 +175,15 @@ export function createBoardStateSnapshot(boardData: unknown): BoardData {
 }
 
 /** Reused between consecutive `createBoardAnalysisSnapshot` calls over one replay. */
-export type BoardAnalysisCache = { context?: unknown[]; roadmap?: ReturnType<typeof normalizeRoadmapExtension>; refs?: ReturnType<typeof roadmapTaskRefIds>; tasks: WeakMap<object, Task>; extensions?: { context: unknown[]; value: BoardExtensions } };
+export type BoardAnalysisCache = {
+    context?: unknown[];
+    roadmap?: ReturnType<typeof normalizeRoadmapExtension>;
+    refs?: ReturnType<typeof roadmapTaskRefIds>;
+    tasks: WeakMap<object, Task>;
+    extensions?: { context: unknown[]; value: BoardExtensions };
+    controlInput?: unknown;
+    control?: BoardExtensions['projectControl'];
+};
 export const createBoardAnalysisCache = (): BoardAnalysisCache => ({ tasks: new WeakMap() });
 // What workflow resolution, hierarchy and phase scope read. Everything else is left out.
 const ANALYSIS_EXTENSIONS = ['workflow', 'functionalWorkflow', 'workflowTypes', ROADMAP_EXTENSION_KEY] as const;
@@ -186,7 +194,11 @@ const ANALYSIS_EXTENSIONS = ['workflow', 'functionalWorkflow', 'workflowTypes', 
  * (replay shares unchanged objects) are not normalized again and are shared between
  * results. Identity and assignment reconciliation, attachments and the remaining
  * extensions are omitted: present rows and contexts with `createBoardStateSnapshot`. */
-export function createBoardAnalysisSnapshot(boardData: unknown, cache: BoardAnalysisCache): BoardData {
+export function createBoardAnalysisSnapshot(
+    boardData: unknown,
+    cache: BoardAnalysisCache,
+    options: { includeProjectControl?: boolean } = {}
+): BoardData {
     return withWorkflowReadCache(() => {
         const input = migrateWorkflowTypes(migrateProjectData(migrateBoardData((boardData && typeof boardData === 'object' ? boardData : {}) as LooseBoardData)));
         const board = (input.board && typeof input.board === 'object' ? input.board : {}) as LooseBoard;
@@ -205,17 +217,27 @@ export function createBoardAnalysisSnapshot(boardData: unknown, cache: BoardAnal
             if (task && typeof task === 'object') cache.tasks.set(task, normalized);
             return normalized;
         });
-        const taskIds = tasks.map((task) => task.id);
-        const extensionsContext = [...context.slice(2), ...taskIds];
+        const extensionsContext = context.slice(2);
         if (!cache.extensions || extensionsContext.length !== cache.extensions.context.length || extensionsContext.some((value, index) => value !== cache.extensions!.context[index])) {
             const picked = Object.fromEntries(ANALYSIS_EXTENSIONS.filter((key) => key in extensions).map((key) => [key, extensions[key]]));
-            cache.extensions = { context: extensionsContext, value: normalizeBoardExtensionsValue(picked, { includeTimeline: false, taskIds: new Set(taskIds.map(Number)) }) };
+            cache.extensions = { context: extensionsContext, value: normalizeBoardExtensionsValue(picked, { includeTimeline: false }) };
+        }
+        let resolvedExtensions = cache.extensions.value;
+        if (options.includeProjectControl) {
+            const rawControl = extensions.projectControl;
+            if (cache.controlInput !== rawControl) {
+                cache.controlInput = rawControl;
+                cache.control = rawControl !== undefined ? parseProjectControl(rawControl) : undefined;
+            }
+            if (cache.control !== undefined) {
+                resolvedExtensions = { ...resolvedExtensions, projectControl: cache.control };
+            }
         }
         const columns = input.extensions?.workflow ? getWorkflow(input).states.map((s) => ({ status: s.id, title: s.name })) : normalizeColumns(Array.isArray(board.columns) ? board.columns : defaultColumns);
         return {
             meta: { schemaVersion: BOARD_SCHEMA_VERSION, appId: BOARD_APP_ID, createdAt: '', updatedAt: '' },
             board: { columns: columns.map((col) => ({ status: col.status, title: col.title })), tasks, settings: { title: DEFAULT_BOARD_TITLE } },
-            extensions: cache.extensions.value
+            extensions: resolvedExtensions
         };
     });
 }

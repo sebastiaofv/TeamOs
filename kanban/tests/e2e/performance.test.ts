@@ -98,3 +98,31 @@ test('switching views preserves an expanded Sprint and its table state', async (
     await expect(sprint).toHaveAttribute('open', '');
     await expect(sprint.getByRole('button', { name: 'Participating workitem', exact: true })).toBeVisible();
 });
+
+test('alternating between Board, Dashboard Overview and Sprint Analytics reuses hydrated history and caches without re-loading', async ({ page }, testInfo) => {
+    await openLargeProject(page, 40, 600);
+    await page.locator('#taskDetailModalCloseBtn').click();
+    await page.locator('[data-view-mode="dashboard"]').click();
+    await expect(page.locator('#portfolioDashboard [data-dashboard-section="projectProgress"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Sprint Analytics', exact: true }).click();
+    await expect(page.locator('.sprint-analytics')).toBeVisible();
+    expect(await page.evaluate(() => window.__folderDisk.fullReads['perf/history.json'])).toBe(1);
+
+    // Returning to Overview and back to Sprint Analytics must reuse cached results with no reload or spinner.
+    const toOverview = await paintedClick(page, '#portfolioDashboard .dashboard-tabs button:first-child');
+    await expect(page.locator('#portfolioDashboard [data-dashboard-section="projectProgress"]')).toBeVisible();
+    const backToAnalytics = await paintedClick(page, '#portfolioDashboard .dashboard-tabs button:nth-child(2)');
+    await expect(page.locator('.sprint-analytics')).toBeVisible();
+    await expect(page.locator('.sprint-loading-circle')).toHaveCount(0);
+
+    // Leaving Dashboard to Board and returning must stay fast and never re-read history.json.
+    await page.locator('[data-view-mode="board"]').click();
+    const backFromBoard = await paintedClick(page, '[data-view-mode="dashboard"]');
+    await expect(page.locator('.sprint-analytics')).toBeVisible();
+    await expect(page.locator('.sprint-loading-circle')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__folderDisk.fullReads['perf/history.json'])).toBe(1);
+    expect(toOverview).toBeLessThan(1500);
+    expect(backToAnalytics).toBeLessThan(1000);
+    expect(backFromBoard).toBeLessThan(1000);
+    testInfo.annotations.push({ type: 'Dashboard alternation', description: `Overview ${Math.round(toOverview)}ms, Analytics ${Math.round(backToAnalytics)}ms, From Board ${Math.round(backFromBoard)}ms` });
+});

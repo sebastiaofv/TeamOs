@@ -38,12 +38,19 @@ export function ActivityWorkitems({ tasks, data, boardId, details }: {
     </ul>;
 }
 
-export function DashboardActivity({ historyEventIndex, boardId, data, source, start, end, visible, order, selection, onSelect }: {
+import type { DashboardOverviewActivity } from '@/features/portfolio/queries/portfolioDashboardViews';
+
+export function DashboardActivity({ historyEventIndex, boardId, data, source, start, end, visible, order, selection, onSelect, activity }: {
     historyEventIndex?: number; boardId: string; data: BoardData; source: BoardData; start: string; end: string;
     visible: readonly ActivityWidget[]; order: readonly ActivityWidget[]; selection: DashboardSelection; onSelect: (selection: DashboardSelection) => void;
+    activity?: DashboardOverviewActivity;
 }) {
     const { t } = useI18n();
-    const { period, current } = useMemo(() => ({ period: dashboardPeriodWorkitems(source, data, '', start, end), current: dashboardInProgress(data) }), [source, data, start, end]);
+    const computed = useMemo(
+        () => activity ?? { period: dashboardPeriodWorkitems(source, data, '', start, end), current: dashboardInProgress(data) },
+        [activity, source, data, start, end]
+    );
+    const { period, current } = computed;
     const selected = selection && 'kind' in selection ? selection.kind : null;
     const groups = {
         started: { tasks: period.started, dates: period.startedAt },
