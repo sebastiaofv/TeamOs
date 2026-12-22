@@ -1,4 +1,3 @@
-import { BookOpen, LayoutGrid, Settings } from 'lucide-react';
 import teamosLogo from '@/assets/teamos-logo.svg';
 import teamosLogoDark from '@/assets/teamos-logo-dark.svg';
 import type { Theme } from '@/shared/types/ui';
@@ -30,9 +29,9 @@ function DocsToggleButton() {
             onClick={() => toggleDocs()}
         >
             {docsOpen ? (
-                <LayoutGrid className="docs-toggle-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
+                <WorkspaceIcon name="dashboard" className="docs-toggle-icon" />
             ) : (
-                <BookOpen className="docs-toggle-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
+                <WorkspaceIcon name="book" className="docs-toggle-icon" />
             )}
         </button>
     );
@@ -67,7 +66,7 @@ export function AppHeader({ theme }: { theme: Theme }) {
                     aria-controls={settingsOpen ? 'appSettingsModal' : undefined}
                     onClick={() => settingsOpen ? closeDialog('appSettings') : openDialog('appSettings')}
                 >
-                    <Settings className="app-settings-icon" size={18} strokeWidth={2} aria-hidden="true" />
+                    <WorkspaceIcon name="gear" className="app-settings-icon" size={18} />
                 </button>
                 <span className="toolbar-divider" aria-hidden="true" />
                 <button className="btn header-project-action" id="importProjectsBtn" type="button" onClick={() => { closeDocs(); void importPortfolioProjects(); }}><WorkspaceIcon name="folder" />{t('header.importProjects')}</button>

@@ -1,3 +1,4 @@
+import { WorkspaceIcon, type WorkspaceIconName } from '@/shared/ui/WorkspaceIcon';
 import { WORKITEM_TYPES } from '@/domain/workitems';
 // The command palette dialog (⌘K / Ctrl+K, "/", or the toolbar search box).
 // Results come from buildPaletteModel; running an item goes through
@@ -6,24 +7,6 @@ import { WORKITEM_TYPES } from '@/domain/workitems';
 
 import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import {
-    Archive,
-    ArrowRight,
-    ArrowUpRight,
-    AtSign,
-    CalendarClock,
-    Check,
-    ChevronRight,
-    Circle,
-    CircleAlert,
-    Clock,
-    Diamond,
-    Pencil,
-    Plus,
-    Search,
-    Square,
-    type LucideIcon
-} from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import type { CommandPaletteProps } from '@/features/portfolio/types';
 import { todayLocalIsoDate } from '@/domain/util';
@@ -37,12 +20,10 @@ import { keepsDocsOpen, runPaletteAction } from './paletteActions';
 import { closeDocs } from '@/app/docs/docsMode';
 import { loadRecentPaletteItems, rememberPaletteItem } from './recentItems';
 
-const ICONS: Record<PaletteIcon, LucideIcon | null> = {
-    task: Circle, project: Square, roadmap: Diamond, command: ChevronRight, filter: Search, create: Plus,
-    open: ArrowUpRight, move: ArrowRight, assign: AtSign, priority: CircleAlert, plan: CalendarClock,
-    edit: Pencil, archive: Archive, person: null, time: Clock
+const ICONS: Record<PaletteIcon, WorkspaceIconName> = {
+    task: 'task', project: 'folder', roadmap: 'roadmap', command: 'command', filter: 'filters', create: 'plus', open: 'external', move: 'arrowRight',
+    assign: 'assign', priority: 'priority', plan: 'planner', edit: 'edit', archive: 'archive', person: 'user', time: 'clock'
 };
-const FILLED_ICONS = new Set<PaletteIcon>(['task', 'project', 'roadmap']);
 
 function Highlighted({ text, ranges }: { text: string; ranges: [number, number][] }) {
     if (!ranges.length) return <>{text}</>;
@@ -58,14 +39,10 @@ function Highlighted({ text, ranges }: { text: string; ranges: [number, number][
 }
 
 function ItemIcon({ item }: { item: PaletteItem }) {
-    if (item.checked !== undefined) {
-        return <span className="palette-item-icon" aria-hidden="true">{item.checked ? <Check size={14} strokeWidth={2} /> : null}</span>;
-    }
-    const Icon = ICONS[item.icon];
-    const filled = FILLED_ICONS.has(item.icon);
+    if (item.checked !== undefined) return <span className="palette-item-icon" aria-hidden="true">{item.checked && <WorkspaceIcon name="check" />}</span>;
     return (
         <span className="palette-item-icon" aria-hidden="true" style={item.color ? { color: item.color } : undefined}>
-            {Icon && <Icon size={filled ? 10 : 14} strokeWidth={1.75} fill={filled ? 'currentColor' : 'none'} />}
+            <WorkspaceIcon name={ICONS[item.icon]} />
         </span>
     );
 }
@@ -168,7 +145,7 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
                 </div>
             )}
             <div className="palette-input-row">
-                <Search className="palette-input-icon" size={16} strokeWidth={1.75} aria-hidden="true" />
+                <WorkspaceIcon name="search" className="palette-input-icon" />
                 <input
                     ref={inputRef}
                     id="commandPaletteInput"

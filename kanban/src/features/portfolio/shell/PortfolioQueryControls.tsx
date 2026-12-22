@@ -31,7 +31,7 @@ function QueryControlsContent({ boardMode, scope = '', filterScope = '', additio
                 {search && <button className="section-search-clear" id={scopedId('portfolioSearchClearBtn')} type="button"
                     aria-label={table ? t('palette.cmdClearTableSearch', { query: search }) : t('palette.clearSearch')}
                     title={table ? t('palette.cmdClearTableSearch', { query: search }) : t('palette.clearSearch')}
-                    onClick={() => setSearch('')}>×</button>}
+                    onClick={() => setSearch('')}><WorkspaceIcon name="close" /></button>}
             </div>
             <PortfolioToolbarFilters boardMode={boardMode} scope={scope} filterScope={filterScope} additionalFields={additionalFields} iconOnly={iconOnlyFilters} />
         </div>

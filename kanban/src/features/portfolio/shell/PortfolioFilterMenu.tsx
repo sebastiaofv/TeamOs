@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { FloatingPanel, Popover } from '@/shared/ui/FloatingPanel';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { DateInput } from '@/shared/ui/DateInput';
@@ -6,7 +7,6 @@ import { DateInput } from '@/shared/ui/DateInput';
 // outside click, Escape, or Done, returning focus to the button.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Funnel } from 'lucide-react';
 import { useI18n } from '@/shared/i18n';
 import { OPEN_FILTERS_EVENT } from '@/features/portfolio/palette/openCommandPalette';
 
@@ -24,7 +24,9 @@ export type FilterMenuField = {
 };
 
 function FilterIcon() {
-    return <Funnel className="portfolio-filters-icon" size={14} strokeWidth={1.75} aria-hidden="true" />;
+    return (
+        <WorkspaceIcon name="filters" className="portfolio-filters-icon" />
+    );
 }
 
 // Board and Table use the same toolbar button, dropdown, field layout and focus behavior.

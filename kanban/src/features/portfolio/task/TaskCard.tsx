@@ -1,4 +1,3 @@
-import { User } from 'lucide-react';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { nextWorkflowState } from '@/domain/workflow';
 import { workitemLabel } from '@/domain/taskIdentity';
@@ -155,7 +154,7 @@ export const PortfolioTaskCard = memo(function PortfolioTaskCard({ item, state, 
                     <span className="task-card-type">{t(`workitems.type.${type}`)}</span>
                 </span>
                 <span className="task-card-owner" title={`${t('task.responsible')}: ${task.responsible || t('board.notAssigned')}`}>
-                    <User size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <WorkspaceIcon name="user" size={14} />
                     <select onPointerDown={(event) => event.stopPropagation()} onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} className="task-card-owner-name" aria-label={t('task.responsible')} value={task.responsible || ''} disabled={!canMutate || busy} onChange={async (event) => { setBusy(true); try { await actions.setPortfolioTaskResponsible(item.boardId, taskId, event.target.value); } finally { setBusy(false); } }}>
                         <option value="">{t('board.notAssigned')}</option>
                         {task.responsible && !members.some((member) => member.name === task.responsible) && <option value={task.responsible}>{task.responsible}</option>}

@@ -1,3 +1,4 @@
+import { setDashboardDate } from '../support/dashboard';
 import { test, expect, type Page } from '@playwright/test';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { normalizeTask } from '../../src/domain/task';
@@ -48,16 +49,16 @@ async function paintedClick(page: Page, selector: string) {
     }, selector);
 }
 
-test('a hydrated 1000-event Dashboard stays within its interaction budget and retains every observation', async ({ page }, testInfo) => {
+test('a hydrated 1000-event Dashboard stays within its interaction budget and retains historical consultation through dates', async ({ page }, testInfo) => {
     await openLargeProject(page, 20, 1000);
     await page.locator('#taskDetailModalCloseBtn').click();
     const elapsed = await paintedClick(page, '[data-view-mode="dashboard"]');
-    await expect(page.locator('#portfolioDashboard .dashboard-history tbody tr')).toHaveCount(1001);
+    await expect(page.locator('#portfolioDashboard .dashboard-history')).toHaveCount(0);
     expect(elapsed).toBeLessThan(2000);
     testInfo.annotations.push({ type: 'Dashboard interaction', description: `${Math.round(elapsed)} ms; 20 workitems, 1000 events` });
     expect(await page.evaluate(() => window.__folderDisk.fullReads['perf/history.json'])).toBe(1);
-    // Every original observation still opens its exact historical position.
-    await page.locator('#portfolioDashboard .dashboard-history tbody tr').first().getByRole('button').click();
+    await setDashboardDate(page, 'Start date', '03/11/2026');
+    await setDashboardDate(page, 'End date', '03/11/2026');
     await expect(page.locator('#portfolioDashboard [role="status"]').first()).toContainText('2026-11-03');
 });
 
@@ -96,4 +97,32 @@ test('switching views preserves an expanded Sprint and its table state', async (
     await page.locator('[data-view-mode="table"]').click();
     await expect(sprint).toHaveAttribute('open', '');
     await expect(sprint.getByRole('button', { name: 'Participating workitem', exact: true })).toBeVisible();
+});
+
+test('alternating between Board, Dashboard Overview and Sprint Analytics reuses hydrated history and caches without re-loading', async ({ page }, testInfo) => {
+    await openLargeProject(page, 40, 600);
+    await page.locator('#taskDetailModalCloseBtn').click();
+    await page.locator('[data-view-mode="dashboard"]').click();
+    await expect(page.locator('#portfolioDashboard [data-dashboard-section="projectProgress"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Sprint Analytics', exact: true }).click();
+    await expect(page.locator('.sprint-analytics')).toBeVisible();
+    expect(await page.evaluate(() => window.__folderDisk.fullReads['perf/history.json'])).toBe(1);
+
+    // Returning to Overview and back to Sprint Analytics must reuse cached results with no reload or spinner.
+    const toOverview = await paintedClick(page, '#portfolioDashboard .dashboard-tabs button:first-child');
+    await expect(page.locator('#portfolioDashboard [data-dashboard-section="projectProgress"]')).toBeVisible();
+    const backToAnalytics = await paintedClick(page, '#portfolioDashboard .dashboard-tabs button:nth-child(2)');
+    await expect(page.locator('.sprint-analytics')).toBeVisible();
+    await expect(page.locator('.sprint-loading-circle')).toHaveCount(0);
+
+    // Leaving Dashboard to Board and returning must stay fast and never re-read history.json.
+    await page.locator('[data-view-mode="board"]').click();
+    const backFromBoard = await paintedClick(page, '[data-view-mode="dashboard"]');
+    await expect(page.locator('.sprint-analytics')).toBeVisible();
+    await expect(page.locator('.sprint-loading-circle')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__folderDisk.fullReads['perf/history.json'])).toBe(1);
+    expect(toOverview).toBeLessThan(1500);
+    expect(backToAnalytics).toBeLessThan(1000);
+    expect(backFromBoard).toBeLessThan(1000);
+    testInfo.annotations.push({ type: 'Dashboard alternation', description: `Overview ${Math.round(toOverview)}ms, Analytics ${Math.round(backToAnalytics)}ms, From Board ${Math.round(backFromBoard)}ms` });
 });

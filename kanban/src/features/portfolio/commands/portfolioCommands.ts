@@ -1,6 +1,7 @@
 // Assemble the feature actions around one immutable board-write path.
 import { createBoardMutationContext, type BoardMutationOptions } from './changePipeline';
 import { createBoardInteractions } from './boardCommands';
+import { createDashboardActions } from './dashboardCommands';
 import { createTaskActions, type TaskActions } from './taskCommands';
 import { createRoadmapActions } from './roadmapCommands';
 import { createTimelineActions } from './timelineCommands';
@@ -25,10 +26,11 @@ export function createPortfolioMutationActions(options: BoardMutationOptions = {
     const roadmap = createRoadmapActions(context, interactions);
     const timeline = createTimelineActions(context, tasks);
     const planner = createPlannerActions(context, tasks);
+    const dashboard = createDashboardActions(context);
     const extensions = createWorkitemExtensionActions(context, tasks.movePortfolioTaskToStatus);
     const transfers = createProjectTransferActions(context);
     const settings = createProjectSettingsActions(context);
-    return { ...tasks, ...roadmap, ...timeline, ...planner, ...interactions, ...extensions, ...transfers, ...settings };
+    return { ...dashboard, ...tasks, ...roadmap, ...timeline, ...planner, ...interactions, ...extensions, ...transfers, ...settings };
 }
 
 export type PortfolioMutationActions = ReturnType<typeof createPortfolioMutationActions>;

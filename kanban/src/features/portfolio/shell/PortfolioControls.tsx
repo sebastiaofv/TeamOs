@@ -1,6 +1,5 @@
 import { FloatingPanel, Popover } from '@/shared/ui/FloatingPanel';
 import { useRef, useState, type ReactNode } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
 import { createNewProject } from '@/features/portfolio/projects/projectCommands';
 import { useShallow } from 'zustand/react/shallow';
 import type { BoardRecord, ProjectSaveState } from '@/features/portfolio/types';
@@ -77,11 +76,11 @@ function ToolbarContent({ state }: { state: ToolbarState }) {
     const viewMode = normalizePortfolioViewMode(state.selectedPortfolioViewMode);
     const views = [
         { mode: 'board', label: t('toolbar.board') },
-        { mode: 'dashboard', label: t('dashboard.title') },
         { mode: 'table', label: t('table.view') },
         { mode: 'roadmap', label: t('toolbar.roadmap') },
         { mode: 'control', label: t('control.view') },
-        { mode: 'planner', label: t('toolbar.planner') }
+        { mode: 'planner', label: t('toolbar.planner') },
+        { mode: 'dashboard', label: t('dashboard.title') }
     ] as const;
     return <nav className={`portfolio-view-toggle${state.portfolioBoards.length ? '' : ' hidden'}`} id="portfolioViewModeToggle" aria-label={t('toolbar.selectedProjectViewMode')}>
         {views.filter(({ mode }) => state.selectedPortfolioBoardId || mode === 'board' || mode === 'planner' || mode === 'roadmap').map(({ mode, label }) => {
@@ -114,12 +113,12 @@ function ChipList({ state, expandedProducts, onProductToggle }: { state: ChipSta
                 <button className="chip-link chip-settings" type="button" data-action="project-settings" data-board-id={board.id}
                     aria-label={t('project.settingsFor', { name: board.title || board.fileName })} title={t('project.settings')}
                     aria-haspopup="dialog" onClick={() => { document.getElementById('projectPickerBtn')?.focus(); openProjectSettings(board.id); }}>
-                    <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+                    <WorkspaceIcon name="settings" />
                 </button>
                 {board.handle && saveUi.canRetry && (
                     <button className="chip-link" type="button" title={t('toolbar.retrySave')} data-action="retry-save" data-board-id={board.id} onClick={() => retryPortfolioSave(board.id)}>{t('common.retry')}</button>
                 )}
-                <button className="chip-link chip-link-danger" type="button" aria-label={t('toolbar.removeProject')} title={t('toolbar.removeProject')} data-action="remove-board" data-board-id={board.id} onClick={() => removePortfolioBoard(board.id)}>{grouped ? <X size={14} strokeWidth={1.75} aria-hidden="true" /> : t('common.remove')}</button>
+                <button className="chip-link chip-link-danger" type="button" aria-label={t('toolbar.removeProject')} title={t('toolbar.removeProject')} data-action="remove-board" data-board-id={board.id} onClick={() => removePortfolioBoard(board.id)}>{grouped ? <WorkspaceIcon name="close" size={14} /> : t('common.remove')}</button>
             </span>
         );
     };
@@ -147,7 +146,7 @@ function ChipList({ state, expandedProducts, onProductToggle }: { state: ChipSta
 
 function ProductProjectMenu({ product, active, children, open, onOpenChange }: { product: string; active: boolean; children: ReactNode; open: boolean; onOpenChange: (open: boolean) => void }) {
     return <details className={`product-project-menu${active ? ' active' : ''}`} open={open} onToggle={event => onOpenChange(event.currentTarget.open)}>
-        <summary><span>{product}</span><span aria-hidden="true">›</span></summary>
+        <summary><span>{product}</span><span aria-hidden="true"><WorkspaceIcon name="chevronRight" /></span></summary>
         <div className="product-projects">{children}</div>
     </details>;
 }

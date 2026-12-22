@@ -4,7 +4,13 @@ import { fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { normalizeTask } from '@/domain/task';
 import { ensureBoardTimelineBaseline, getBoardTimelineData, reconstructBoardStateFromTimeline } from '@/domain/timeline';
-import { dashboardHistorySummary, dashboardMetrics, dashboardTasks } from '@/domain/dashboardReport';
+import { dashboardHistorySummary, dashboardMetrics, dashboardMilestones, dashboardPeriodWorkitems, dashboardTasks } from '@/domain/dashboardReport';
+import {
+    getCachedDashboardOverviewActivity,
+    getCachedDashboardOverviewMilestones,
+    getCachedDashboardOverviewPlanning,
+    getCachedDashboardOverviewSprints
+} from '@/features/portfolio/queries/portfolioDashboardViews';
 import { iterateBoardTimeline } from '@/domain/timeline';
 
 function fullReplayHistory(data: BoardData, phaseId: string, from: string, to: string) {
@@ -139,5 +145,30 @@ describe('performance regressions', () => {
         expect(() => withWorkflowReadCache(() => { getWorkflow(data); throw new Error('Cancelled report'); })).toThrow('Cancelled report');
         data.extensions.workflow!.states[0].color = 'invalid';
         expect(() => getWorkflow(data)).toThrow();
+    });
+
+    it('reuses cached dashboard overview projections for an unchanged BoardData and refreshes on new snapshots', () => {
+        const data: BoardData = serializeBoardDataFromObject(JSON.parse(readFileSync('tests/fixtures/manual/us-9-sections.board.json', 'utf8')));
+        const planning1 = getCachedDashboardOverviewPlanning(data, '2026-11-04');
+        const planning2 = getCachedDashboardOverviewPlanning(data, '2026-11-04');
+        expect(planning2).toBe(planning1);
+
+        const milestones1 = getCachedDashboardOverviewMilestones(data, '2026-11-04', planning1.milestones);
+        const milestones2 = getCachedDashboardOverviewMilestones(data, '2026-11-04', planning1.milestones);
+        expect(milestones2).toBe(milestones1);
+        expect(milestones1).toEqual(dashboardMilestones(data, '2026-11-04', planning1.milestones));
+
+        const sprints1 = getCachedDashboardOverviewSprints(data, '2026-11-04', '2026-10-28');
+        const sprints2 = getCachedDashboardOverviewSprints(data, '2026-11-04', '2026-10-28');
+        expect(sprints2).toBe(sprints1);
+
+        const activity1 = getCachedDashboardOverviewActivity(data, data, '2026-10-24', '2026-10-30');
+        const activity2 = getCachedDashboardOverviewActivity(data, data, '2026-10-24', '2026-10-30');
+        expect(activity2).toBe(activity1);
+        expect(activity1.period).toEqual(dashboardPeriodWorkitems(data, data, '', '2026-10-24', '2026-10-30'));
+
+        const next = structuredClone(data);
+        expect(getCachedDashboardOverviewPlanning(next, '2026-11-04')).not.toBe(planning1);
+        expect(getCachedDashboardOverviewActivity(next, next, '2026-10-24', '2026-10-30')).not.toBe(activity1);
     });
 });

@@ -607,6 +607,11 @@ export function createProjectStorage({
         return Boolean(getDirectoryProject(handle) && !isDirectoryHistoryLoaded(handle));
     }
 
+    /** Cached history requires no pending I/O stage in report loading indicators. */
+    function isHistoryLoaded(boardId: string): boolean {
+        return !hasDeferredHistory(getBoardRecord(boardId)?.handle);
+    }
+
     async function ensureHistoryLoaded(boardId: string): Promise<void> {
         const board = getBoardRecord(boardId);
         if (!board?.handle || !getDirectoryProject(board.handle) || isDirectoryHistoryLoaded(board.handle)) return;
@@ -662,6 +667,7 @@ export function createProjectStorage({
         retrySave,
         hasUnsavedChanges: projectHasUnsavedChanges,
         hasDeferredHistory,
+        isHistoryLoaded,
         ensureHistoryLoaded,
         listRecovery: (projectId: string) => recovery.list(projectId),
         restoreRecovery,
