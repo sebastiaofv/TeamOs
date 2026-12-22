@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createEmptyProjectData } from '@/domain/board';
 import { normalizeTask } from '@/domain/task';
 import { consultSprintParticipation } from '@/domain/workitems';
-import { currentSprintRosters } from '@/features/portfolio/table/tableViews';
+import { currentSprintRosters } from '@/features/portfolio/table/tableQuery';
 import { buildPortfolioRoadmapView } from '@/features/portfolio/queries/portfolioRoadmapViews';
 import { buildPortfolioTasks } from '@/features/portfolio/queries/portfolioRowViews';
 import { createAppStore } from '@/features/portfolio/state/store';

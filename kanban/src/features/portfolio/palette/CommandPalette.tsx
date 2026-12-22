@@ -4,7 +4,7 @@ import { WORKITEM_TYPES } from '@/domain/workitems';
 // runPaletteAction with the app's own commands, so undo, saving and
 // read-only projects behave as everywhere else.
 
-import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
     Archive,
@@ -28,25 +28,14 @@ import { useShallow } from 'zustand/react/shallow';
 import type { CommandPaletteProps } from '@/features/portfolio/types';
 import { todayLocalIsoDate } from '@/domain/util';
 import { useAppStore } from '@/features/portfolio/state/store';
-import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
-import { closeDialog, openDialog } from '@/app/overlays/dialogs';
-import {
-    resetPortfolioFilters,
-    selectPortfolioBoard,
-    setPortfolioFilter,
-    setPortfolioViewMode
-} from '@/features/portfolio/commands/portfolioControls';
-import { createNewProject, importPortfolioProjects } from '@/features/portfolio/projects/projectCommands';
-import { toggleThemePreference } from '@/shared/hooks/useTheme';
+import { closeDialog } from '@/app/overlays/dialogs';
+import { getActivePortfolioSearch } from '@/features/portfolio/commands/portfolioControls';
 import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
 import { formatPlannerDateLabel, useI18n } from '@/shared/i18n';
 import { buildPaletteModel, type PaletteFrame, type PaletteIcon, type PaletteItem } from './paletteModel';
-import { keepsDocsOpen, runPaletteAction, type PaletteDeps } from './paletteActions';
-import { closeDocs, openDocs, openDocsForCurrentView } from '@/app/docs/docsMode';
-import { PALETTE_DOCS_TOPIC } from '@/app/docs/docsTopics';
+import { keepsDocsOpen, runPaletteAction } from './paletteActions';
+import { closeDocs } from '@/app/docs/docsMode';
 import { loadRecentPaletteItems, rememberPaletteItem } from './recentItems';
-import { requestOpenFilters } from './openCommandPalette';
-import { clearTableFilters, setTableFilter } from '@/features/portfolio/table/tableControls';
 
 const ICONS: Record<PaletteIcon, LucideIcon | null> = {
     task: Circle, project: Square, roadmap: Diamond, command: ChevronRight, filter: Search, create: Plus,
@@ -92,7 +81,7 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
         rows: s.portfolioTasks,
         selectedBoardId: s.selectedPortfolioBoardId,
         tableView: s.selectedPortfolioViewMode === 'table',
-        boardSearch: s.selectedPortfolioViewMode === 'table' ? (s.tableFiltersByScope[s.activeTableFilterScope]?.search || '') : s.portfolioFilters.search
+        boardSearch: getActivePortfolioSearch(s)
     })));
     const [query, setQuery] = useState(initialQuery);
     const [stack, setStack] = useState<PaletteFrame[]>([]);
@@ -114,45 +103,6 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
     });
     const items = model.sections.flatMap((section) => section.items);
     const activeIndex = Math.min(active, Math.max(0, items.length - 1));
-
-    const deps: PaletteDeps = useMemo(() => ({
-        openTask: (boardId, taskId) => actions.openPortfolioTaskDetailsForCalendar(boardId, taskId),
-        editTask: (boardId, taskId) => actions.editPortfolioTask(boardId, taskId),
-        selectCard: (boardId, taskId) => actions.setSelectedPortfolioCard(boardId, taskId),
-        moveTask: (boardId, taskId, status) => actions.movePortfolioTaskToStatus(boardId, taskId, status),
-        toggleAssignee: (boardId, taskId, name) => actions.togglePortfolioTaskAssignee(boardId, taskId, name),
-        setResponsible: (boardId, taskId, name) => actions.setPortfolioTaskResponsible(boardId, taskId, name),
-        setPriority: (boardId, taskId, priority) => actions.setPortfolioTaskPriority(boardId, taskId, priority),
-        planTask: (boardId, taskId, date, startMinutes) => actions.addPlannerBlock(boardId, taskId, date, startMinutes),
-        createTask: (boardId, fields) => actions.createPortfolioTaskFromFields(boardId, fields),
-        setBoardSearch: (text) => {
-            if (useAppStore.getState().selectedPortfolioViewMode === 'table') setTableFilter('search', text);
-            else setPortfolioFilter('search', text);
-        },
-        setViewMode: (mode) => setPortfolioViewMode(mode),
-        selectBoard: (boardId) => selectPortfolioBoard(boardId),
-        resetFilters: () => {
-            if (useAppStore.getState().selectedPortfolioViewMode === 'table') clearTableFilters();
-            else resetPortfolioFilters();
-        },
-        openFilters: () => {
-            requestOpenFilters();
-        },
-        toggleTheme: () => toggleThemePreference(),
-        toggleLanguage,
-        openShortcuts: () => openDialog('shortcuts'),
-        openHelp: () => openDocs(),
-        openViewHelp: () => openDocsForCurrentView(),
-        openPaletteHelp: () => openDocs(PALETTE_DOCS_TOPIC),
-        newProject: () => createNewProject(),
-        importProjects: () => importPortfolioProjects(),
-        taskInfo: (boardId, taskId) => {
-            const row = useAppStore.getState().portfolioTasks.find((entry) => entry.boardId === boardId && Number(entry.taskId) === taskId);
-            return row ? { title: row.task.title, status: row.task.status } : null;
-        },
-        showUndo: (message, undo) => actions.showUndo(message, undo),
-        t
-    }), [t, toggleLanguage]);
 
     const changeQuery = (value: string) => {
         setQuery(value);
@@ -186,7 +136,7 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
         if (item.recentKey) rememberPaletteItem(item.recentKey);
         closeDialog('commandPalette');
         if (!keepsDocsOpen(action)) closeDocs();
-        void runPaletteAction(action, deps);
+        void runPaletteAction(action, { toggleLanguage });
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

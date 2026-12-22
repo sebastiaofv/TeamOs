@@ -1,38 +1,24 @@
-import { workitemReviewRow, statusName } from './workitemReview';
-import { resolveHierarchyAutomations } from './hierarchyAutomationChanges';
-import { ensureProjectHistoryLoaded } from '@/infrastructure/persistence/projectFiles';
+import { requestWorkitemAcceptance, resolveHierarchyAutomations, statusName, workitemReviewRow, type BoardMutationContext } from './changePipeline';
+import { projectStorage, tryWithTransferLock } from '@/infrastructure/persistence/projectStorage';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { childTransferReview, projectTransferFields } from './projectTransferReview';
-import { requestWorkitemAcceptance } from './workitemAcceptance';
 import { assertWorkitemTransfer, transferDescendants, workitemType, WorkitemError } from '@/domain/workitems';
 import { nextTaskIdForBoard } from '@/domain/task';
 import { checkPortfolioFiles } from '@/features/portfolio/projects/projectCommands';
-import type { BoardMutationContext } from './mutationContext';
-import type { BoardData } from '@/domain/types';
 import { nextTransferStep, sameProduct, prepareProjectTransfer, removeTransferredSource, transferBatch, TransferError, type TransferMode, type TransferOperation } from '@/domain/projectTransfers';
 import { cloneSerializable } from '@/domain/serializable';
 import { statusCategory } from '@/domain/workflow';
 import { validateBoardData } from '@/domain/board';
 import { canTransferProjectFile, projectAccessBlockers } from '@/features/portfolio/queries/projectAccess';
 import { translateCurrent as t } from '@/shared/i18n';
-import { lockProjectTransfers, isProjectTransferLocked } from './projectTransferLocks';
-import { tryWithTransferLock } from '@/infrastructure/persistence/projectLock';
 
 export function createProjectTransferActions(context: BoardMutationContext, checkFiles = () => checkPortfolioFiles(), lock?: typeof tryWithTransferLock) {
-    const { getState, getBoardRecord, commitState, enqueueSave, markDirty, alert, choose, confirm, prompt, onBoardChanged } = context;
+    const { getState, getBoardRecord, enqueueSave, alert, choose, confirm, prompt, onBoardChanged, isTransferLocked, lockTransfers, publishPreparedBoard } = context;
     // One transfer is prepared at a time; its progress afterwards lives only in
     // the persisted operation (see nextTransferStep), so retries need no session state.
     let preparing = false;
     const writable = (id: string) => canTransferProjectFile(projectAccessBlockers(getState(), id));
-    function publish(boardId: string, data: BoardData) {
-        const firstEvent = getBoardRecord(boardId)?.data.extensions.timeline?.events.length || 0;
-        const actor = projectActor(boardId);
-        if (actor) for (const event of data.extensions.timeline?.events.slice(firstEvent) || []) event.meta = { ...event.meta, author: event.meta?.author || actor.name, memberId: actor.id };
-        validateBoardData(data);
-        commitState((state) => ({ portfolioBoards: state.portfolioBoards.map((board) => board.id === boardId ? { ...board, data } : board),
-            ...(state.portfolioTimelineSelection.boardId === boardId ? { portfolioTimelineSelection: { boardId, eventIndex: (data.extensions.timeline?.events.length || 1) - 1 } } : {}) }));
-        markDirty(boardId); onBoardChanged(boardId);
-    }
+    const publish = (boardId: string, data: import('@/domain/types').BoardData) => publishPreparedBoard(boardId, data);
     async function saveCompletedReceipt(destinationId: string, operation: TransferOperation): Promise<boolean> {
         const next = cloneSerializable(getBoardRecord(destinationId)!.data);
         for (const entry of transferBatch(next, operation)) entry.status = 'complete';
@@ -49,7 +35,7 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
         if (!destination || !writable(destinationId)) throw new TransferError('unavailable');
         const source = getState().portfolioBoards.find((board) => board.data.extensions.project?.id === operation.from.projectId);
         if (operation.mode === 'move' && (!source || !writable(source.id))) throw new TransferError('unavailable');
-        const unlock = lockProjectTransfers([destinationId, ...(source ? [source.id] : [])]);
+        const unlock = lockTransfers([destinationId, ...(source ? [source.id] : [])]);
         try {
             // Retry the same persisted operation. Never allocate another destination identity.
             if (!await enqueueSave(getBoardRecord(destinationId))) return false;
@@ -86,27 +72,27 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
     async function resumeUnlocked(destinationId: string, operationId: string): Promise<boolean> {
         try {
             await checkFiles();
-            await ensureProjectHistoryLoaded(destinationId);
+            await projectStorage.ensureHistoryLoaded(destinationId);
             const operation = getBoardRecord(destinationId)?.data.extensions.projectTransfers?.operations.find((entry) => entry.id === operationId);
             if (!operation) throw new TransferError('stale');
             const source = getState().portfolioBoards.find((board) => board.data.extensions.project?.id === operation.from.projectId);
-            if (source) await ensureProjectHistoryLoaded(source.id);
+            if (source) await projectStorage.ensureHistoryLoaded(source.id);
             const complete = await finish(destinationId, operation);
             await alert(t(complete ? 'transfer.complete' : 'transfer.pending'));
             return complete;
         } catch (error) { await alert(t(error instanceof WorkitemError ? `workitems.error.${error.code}` : error instanceof TransferError ? `transfer.error.${error.code}` : 'transfer.pending')); return false; }
     }
     function transferPortfolioTask(boardId: string, taskId: number, mode: TransferMode): Promise<boolean> {
-        if (preparing || isProjectTransferLocked(boardId)) return Promise.resolve(false);
+        if (preparing || isTransferLocked(boardId)) return Promise.resolve(false);
         const permanentId = getBoardRecord(boardId)?.data.board.tasks.find((item) => item.id === taskId)?.permanentId;
         return exclusive(permanentId, () => transferUnlocked(boardId, taskId, mode));
     }
     async function transferUnlocked(boardId: string, taskId: number, mode: TransferMode): Promise<boolean> {
-        if (preparing || isProjectTransferLocked(boardId)) return false;
+        if (preparing || isTransferLocked(boardId)) return false;
         preparing = true;
         try {
             await checkFiles();
-            await ensureProjectHistoryLoaded(boardId);
+            await projectStorage.ensureHistoryLoaded(boardId);
             const source = getBoardRecord(boardId);
             const task = source?.data.board.tasks.find((item) => item.id === taskId);
             // A copy may come from a read-only file, but never from a stale or historical view of it.
@@ -127,11 +113,11 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
             assertWorkitemTransfer(source.data, taskId, mode);
             const destinations = getState().portfolioBoards.filter((board) => board.id !== boardId && sameProduct(source.data, board.data));
             if (!destinations.length) { await alert(t('transfer.noDestination')); return false; }
-            const eligible = destinations.filter((board) => writable(board.id) && !isProjectTransferLocked(board.id));
+            const eligible = destinations.filter((board) => writable(board.id) && !isTransferLocked(board.id));
             if (!eligible.length) throw new TransferError('unavailable');
             const destinationId = await choose(t('transfer.destinationHelp', { source: source.title }), eligible.map((board) => ({ value: board.id, label: board.title })), { title: t(`transfer.${mode}`), selectionLabel: t('transfer.destination'), requiredSelection: true });
             if (!destinationId) return false;
-            await ensureProjectHistoryLoaded(destinationId);
+            await projectStorage.ensureHistoryLoaded(destinationId);
             const destination = getBoardRecord(destinationId)!;
             const hierarchy = children.length ? [task, ...children] : [];
             const rootFields = projectTransferFields(source.data, destination.data, task, '', hierarchy);

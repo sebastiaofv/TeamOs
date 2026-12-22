@@ -1,33 +1,34 @@
-import { createProjectControlActions } from './projectControlCommands';
-import { createProjectTransferActions } from './projectTransferCommands';
 // Assemble the feature actions around one immutable board-write path.
-import { createBoardMutationContext, type BoardMutationOptions } from './mutationContext';
+import { createBoardMutationContext, type BoardMutationOptions } from './changePipeline';
 import { createBoardInteractions } from './boardCommands';
 import { createTaskActions, type TaskActions } from './taskCommands';
 import { createRoadmapActions } from './roadmapCommands';
 import { createTimelineActions } from './timelineCommands';
 import { createPlannerActions } from './plannerCommands';
-import { createCommentActions } from './commentCommands';
-import { createPullRequestActions } from './pullRequestCommands';
 import { createProjectSettingsActions } from './projectSettingsCommands';
-import { createWorkflowActions } from './workflowCommands';
-import { createTaskRelationActions } from '@/features/portfolio/commands/taskRelationCommands';
+import { createProjectTransferActions } from './projectTransferCommands';
+import { createWorkitemExtensionActions } from './workitemExtensionsCommands';
 
-export type { BoardMutationOptions } from './mutationContext';
+export type { BoardMutationOptions } from './changePipeline';
 
 export function createPortfolioMutationActions(options: BoardMutationOptions = {}) {
     const context = createBoardMutationContext({
         ...options,
         onBoardChanged: (boardId) => tasks.refreshTaskDetail(boardId)
     });
-    const interactions = createBoardInteractions(context, (boardId, taskId, targetStatus) => tasks.movePortfolioTaskToStatus(boardId, taskId, targetStatus));
+    const interactions = createBoardInteractions(
+        context,
+        (boardId, taskId, targetStatus) => tasks.movePortfolioTaskToStatus(boardId, taskId, targetStatus)
+    );
     // Annotated: the callbacks above refer to `tasks` before it is created.
     const tasks: TaskActions = createTaskActions(context, interactions);
     const roadmap = createRoadmapActions(context, interactions);
     const timeline = createTimelineActions(context, tasks);
     const planner = createPlannerActions(context, tasks);
-    const relations = createTaskRelationActions(context);
-    return { ...createProjectControlActions(context), ...createProjectTransferActions(context), ...tasks, ...roadmap, ...timeline, ...planner, ...relations, ...interactions, ...createCommentActions(context), ...createPullRequestActions(context), ...createProjectSettingsActions(context), ...createWorkflowActions(context, tasks.movePortfolioTaskToStatus) };
+    const extensions = createWorkitemExtensionActions(context, tasks.movePortfolioTaskToStatus);
+    const transfers = createProjectTransferActions(context);
+    const settings = createProjectSettingsActions(context);
+    return { ...tasks, ...roadmap, ...timeline, ...planner, ...interactions, ...extensions, ...transfers, ...settings };
 }
 
 export type PortfolioMutationActions = ReturnType<typeof createPortfolioMutationActions>;

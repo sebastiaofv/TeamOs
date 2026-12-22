@@ -10,7 +10,7 @@ import { serializeBoardDataFromObject } from '@/domain/serialize';
 import { reconstructBoardStateFromTimeline } from '@/domain/timeline';
 import { createAppStore } from '@/features/portfolio/state/store';
 import { createPortfolioMutationActions } from '@/features/portfolio/commands/portfolioCommands';
-import { tableCellValue } from '@/features/portfolio/table/tableModel';
+import { tableCellValue } from '@/features/portfolio/table/tableQuery';
 import { taskMatchesPortfolioFilters, DEFAULT_PORTFOLIO_FILTERS } from '@/domain/portfolioFilters';
 import type { WorkitemType } from '@/domain/types';
 

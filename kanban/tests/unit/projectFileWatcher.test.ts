@@ -3,8 +3,8 @@ import { createEmptyProjectData } from '../../src/domain/board';
 import type { BoardData } from '../../src/domain/types';
 import type { BoardRecord } from '../../src/features/portfolio/types';
 import { cloneSerializable } from '../../src/domain/serializable';
-import { checkProjectFilesNow, primeProjectFileBaselines } from '../../src/infrastructure/persistence/projectFileWatcher';
-import { createProjectSaveState, enqueueProjectSave, forgetProjectFileState, getProjectFileState, getProjectSaveState, markProjectDirty, resolveProjectConflicts } from '../../src/infrastructure/persistence/projectFiles';
+import { createProjectSaveState, projectStorage } from '../../src/infrastructure/persistence/projectStorage';
+const { checkAllNow: checkProjectFilesNow, primeBaselines: primeProjectFileBaselines, enqueueSave: enqueueProjectSave, forgetFileState: forgetProjectFileState, getFileState: getProjectFileState, getSaveState: getProjectSaveState, markDirty: markProjectDirty, resolveConflicts: resolveProjectConflicts } = projectStorage;
 import { useAppStore } from '../../src/features/portfolio/state/store';
 import { currentProjectMerge } from '../../src/infrastructure/persistence/projectSaveLifecycle';
 

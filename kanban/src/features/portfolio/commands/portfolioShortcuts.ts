@@ -10,17 +10,17 @@ import { closeDialog, openDialog } from '@/app/overlays/dialogs';
 import { closeDocs, toggleDocs } from '@/app/docs/docsMode';
 import { portfolioActions } from './portfolioCommands';
 import {
-    resetPortfolioFilters,
+    resetActivePortfolioFilters,
     selectPortfolioBoard,
     setPortfolioPlannerMode,
     setPortfolioViewMode,
+    setTableSort,
     shiftPortfolioPlannerDate,
     showPortfolioPlannerToday
 } from './portfolioControls';
 import { focusTarget } from '@/shared/ui/focusTargets';
 import { OPEN_FILTERS_EVENT, openCommandPalette } from '@/features/portfolio/palette/openCommandPalette';
 import { useAppStore, type AppState } from '@/features/portfolio/state/store';
-import { clearTableFilters, setTableSort } from '@/features/portfolio/table/tableControls';
 
 // 'docs' is the documentation page with no dialog open: only shortcuts that
 // make sense away from the workspace apply there.
@@ -181,10 +181,8 @@ function createPortfolioShortcuts(actions = portfolioActions): Shortcut[] {
         id: 'reset-filters', section: 'Global', keys: ['R'], description: 'Reset filters and sort', contexts: ['global'],
         match: (event) => noModifiers(event) && isKey(event, 'r'),
         handler: () => {
-            if (getState().selectedPortfolioViewMode === 'table') {
-                clearTableFilters();
-                setTableSort('id');
-            } else resetPortfolioFilters();
+            resetActivePortfolioFilters();
+            if (getState().selectedPortfolioViewMode === 'table') setTableSort('id');
         }
     },
     {

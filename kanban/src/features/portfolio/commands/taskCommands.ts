@@ -1,4 +1,4 @@
-import { workitemReviewRow, statusName } from './workitemReview';
+import { workitemReviewRow, statusName } from './changePipeline';
 import type { DetailContext } from '@/features/portfolio/state/slices';
 import { workitemLabel, workitemLabelFor } from '@/domain/taskIdentity';
 import { childrenOf, eligibleSprint, isPlanningUnit, WorkitemError } from '@/domain/workitems';
@@ -7,7 +7,7 @@ import type { Attachment, Task, WorkitemType } from '@/domain/types';
 
 import type { Effort, Priority, TaskRelationKind } from '@/domain/types';
 import type { TaskDraft } from '@/features/portfolio/types';
-import type { BoardMutationContext } from './mutationContext';
+import type { BoardMutationContext } from './changePipeline';
 import type { BoardInteractions } from './boardCommands';
 import {
     buildTaskFieldsFromDraft,
@@ -32,7 +32,7 @@ import { getRoadmapExtension, isValidRoadmapAssignment } from '@/domain/roadmap'
 import { canTransition, getWorkflow } from '@/domain/workflow';
 import { removeTaskParticipant, setTaskResponsible } from '@/domain/taskAssignments';
 
-import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries';
+import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 import {
     buildTaskEditorViewModel,
     buildTaskDetailViewModel,

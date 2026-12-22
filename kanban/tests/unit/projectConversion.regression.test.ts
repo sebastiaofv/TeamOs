@@ -4,7 +4,8 @@ import { createEmptyProjectData } from '../../src/domain/board';
 import { serializeBoardDataFromObject } from '../../src/domain/serialize';
 import { ensureBoardTimelineBaseline } from '../../src/domain/timeline';
 import { createProjectDirectory, openProjectDirectory } from '../../src/infrastructure/persistence/projectDirectory';
-import { BoardRepository, writeJsonToFileHandle } from '../../src/infrastructure/persistence/boardRepository';
+import { projectStorage as BoardRepository } from '../../src/infrastructure/persistence/projectStorage';
+const writeJsonToFileHandle = BoardRepository.writeHandle;
 import { MemoryDirectory, MemoryFile } from '../support/projectDirectory';
 
 function legacyFolder() {

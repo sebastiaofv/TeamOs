@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ensureProjectHistoryLoaded } from '@/infrastructure/persistence/projectFiles';
+import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { formatErrorMessage } from '@/domain/util';
 
 export type ProjectHistoryView = { status: 'idle' } | { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
@@ -21,7 +21,7 @@ export function useProjectHistory(boardId: string, enabled: boolean) {
     useEffect(() => {
         if (!request) return;
         let active = true;
-        ensureProjectHistoryLoaded(boardId).then(
+        projectStorage.ensureHistoryLoaded(boardId).then(
             () => { if (active) setLoad({ request, view: { status: 'ready' } }); },
             (reason: unknown) => { if (active) setLoad({ request, view: { status: 'error', message: formatErrorMessage(reason) } }); }
         );

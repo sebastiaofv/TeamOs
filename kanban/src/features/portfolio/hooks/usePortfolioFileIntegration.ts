@@ -1,4 +1,4 @@
-import { subscribeProjectFileUpdates } from '@/infrastructure/persistence/projectFiles';
+import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { needsCloseWarning } from '@/infrastructure/persistence/projectSaveLifecycle';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { useEffect, useState } from 'react';
@@ -43,7 +43,7 @@ export function usePortfolioFileIntegration(): boolean {
             if (!document.hidden) void checkPortfolioFiles();
         };
 
-        const unsubscribe = subscribeProjectFileUpdates(handleFocus);
+        const unsubscribe = projectStorage.subscribeUpdates(handleFocus);
         const beforeUnload = (event: BeforeUnloadEvent) => {
             const saveStates = useAppStore.getState().projectSaveStateById;
             if (useAppStore.getState().portfolioBoards.some((board) => needsCloseWarning(saveStates.get(board.id)))) {

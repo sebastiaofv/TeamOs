@@ -131,8 +131,8 @@ export function App() {
                         {showTimeline && <PortfolioTimeline />}
                         <PortfolioBulkActions />
                         <PortfolioBoard hidden={roadmapActive || plannerActive || tableActive || dashboardActive || controlActive} />
+                        <MountOnFirstOpen active={dashboardActive}><PortfolioDashboard hidden={!dashboardActive} /></MountOnFirstOpen>
                         <Suspense fallback={null}>
-                            {dashboardActive && <PortfolioDashboard hidden={false} />}
                             {controlActive && <PortfolioControl hidden={false} />}
                             {tableActive && <PortfolioTable hidden={false} />}
                             {roadmapActive && <PortfolioRoadmap hidden={false} />}

@@ -1,12 +1,10 @@
 import { formatDate } from '@/domain/dates';
 import { useMemo, useState, type CSSProperties } from 'react';
 import type { BoardData, RoadmapItem, Task } from '@/domain/types';
-import { dashboardMetrics, dashboardSprints, dashboardTasks } from '@/domain/dashboard';
-import { dashboardControl, dashboardOverviewPlanning, dashboardPeriodWorkitems, dashboardReportable, dashboardStatistics, type DashboardSection } from '@/domain/dashboardOverview';
+import { buildDashboardOverviewReport, dashboardPeriodWorkitems, type DashboardSection } from '@/domain/dashboardReport';
 import { riskLevel, type ControlRecord } from '@/domain/projectControl';
-import { getWorkflow, statusCategory } from '@/domain/workflow';
+import { getWorkflow } from '@/domain/workflow';
 import { workitemLabel } from '@/domain/taskIdentity';
-import { isPlanningUnit } from '@/domain/workitems';
 import { ControlBadge } from '@/features/portfolio/control/ControlBadge';
 import { ControlRecordDialog } from '@/features/portfolio/control/ControlRecordDialog';
 import { WorkflowStateBadge } from '@/features/portfolio/task/WorkflowStateBadge';
@@ -37,16 +35,10 @@ export function DashboardOverview({ dependencyBlockedIds, boardId, data, source,
     // The period replays the project history: keep it apart so unrelated inputs, such as
     // dependency blocks recomputed on every portfolio change, never trigger a replay.
     const period = useMemo(() => dashboardPeriodWorkitems(source, data, phaseId, start, end), [source, data, phaseId, start, end]);
-    const { metrics, planning, statistics, current, controls, sprints } = useMemo(() => {
-        const tasks = dashboardTasks(data, phaseId);
-        const metrics = dashboardMetrics(data, tasks, end, dependencyBlockedIds);
-        const planning = dashboardOverviewPlanning(data, phaseId, end);
-        const statistics = dashboardStatistics(data, phaseId);
-        const current = tasks.filter((task) => dashboardReportable(data, task) && statusCategory(task.status, data, task) === 'in-progress');
-        const controls = dashboardControl(data, phaseId, start, end);
-        const sprints = dashboardSprints(data, phaseId, end).filter((sprint) => sprint.status === 'active' && (!phaseId || sprint.tasks.length || sprint.item.parentId === phaseId));
-        return { metrics, planning, statistics, current, controls, sprints };
-    }, [data, phaseId, start, end, dependencyBlockedIds]);
+    const { metrics, planning, statistics, current, controls, sprints } = useMemo(
+        () => buildDashboardOverviewReport({ data, phaseId, start, end, dependencyBlockedIds }),
+        [data, phaseId, start, end, dependencyBlockedIds]
+    );
     const percent = (value: number | null) => value === null ? t('dashboard.na') : `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value)}%`;
     const warning = <span className="dashboard-warning">⚠ {t('dashboard.overdue')}</span>;
     const categoryLabel = (category: string) => t(category === 'in-progress' ? 'dashboard.inProgress' : category === 'pending' ? 'dashboard.pending' : category === 'cancelled' ? 'dashboard.cancelled' : 'dashboard.completed');
@@ -64,13 +56,10 @@ export function DashboardOverview({ dependencyBlockedIds, boardId, data, source,
             </div>)}</div></div>
         </section>}
         {visible.includes('activeSprint') && <section className="dashboard-panel dashboard-active-sprint" data-dashboard-section="activeSprint"><h3>{t('dashboard.section.activeSprint')}</h3>
-            {!sprints.length ? <p>{t('dashboard.noActiveSprint')}</p> : sprints.map((sprint) => {
-                const units = sprint.tasks.filter((task) => isPlanningUnit(sprint.data, task) && statusCategory(task.status, sprint.data, task) !== 'cancelled');
-                const complete = units.filter((task) => statusCategory(task.status, sprint.data, task) === 'completed').length;
-                const progress = units.length ? complete / units.length * 100 : null;
-                return <div className="dashboard-sprint-summary" key={sprint.item.id} data-dashboard-active-sprint={sprint.item.id}><div><button type="button" className="dashboard-link" onClick={() => openRoadmap('sprints', sprint.item)}>{t('table.sprintIdentity', { number: sprint.number || t('dashboard.na'), name: sprint.item.title })}</button><p>{formatDate(sprint.item.startDate || '') || t('dashboard.na')} → {formatDate(sprint.item.endDate || '') || t('dashboard.na')}</p></div>
-                    <button type="button" className="dashboard-progress-button" onClick={() => inspect(sprint.item.title, units, sprint.data)}><strong>{percent(progress)}</strong><small>{t('dashboard.percentComplete')}</small><progress max={100} value={progress || 0} aria-label={t('dashboard.percentComplete')} /></button></div>;
-            })}
+            {!sprints.length ? <p>{t('dashboard.noActiveSprint')}</p> : sprints.map((sprint) => (
+                <div className="dashboard-sprint-summary" key={sprint.item.id} data-dashboard-active-sprint={sprint.item.id}><div><button type="button" className="dashboard-link" onClick={() => openRoadmap('sprints', sprint.item)}>{t('table.sprintIdentity', { number: sprint.number || t('dashboard.na'), name: sprint.item.title })}</button><p>{formatDate(sprint.item.startDate || '') || t('dashboard.na')} → {formatDate(sprint.item.endDate || '') || t('dashboard.na')}</p></div>
+                    <button type="button" className="dashboard-progress-button" onClick={() => inspect(sprint.item.title, sprint.units, sprint.data)}><strong>{percent(sprint.unitProgress)}</strong><small>{t('dashboard.percentComplete')}</small><progress max={100} value={sprint.unitProgress || 0} aria-label={t('dashboard.percentComplete')} /></button></div>
+            ))}
         </section>}
         {visible.includes('projectStatistics') && <section className="dashboard-panel dashboard-statistics" data-dashboard-section="projectStatistics"><h3>{t('dashboard.section.projectStatistics')}</h3><div className="dashboard-statistics-grid">{statistics.map((group) => {
             let offset = 0;

@@ -7,7 +7,7 @@ import type { BoardRecord } from '@/features/portfolio/types';
 import { createAppStore, useAppStore } from '@/features/portfolio/state/store';
 import { buildPortfolioRoadmapView } from '@/features/portfolio/queries/portfolioRoadmapViews';
 import { createPortfolioControlActions } from '@/features/portfolio/commands/portfolioControls';
-import { setAllRoadmapProjectsExpanded, navigateToRoadmapItem } from '@/features/portfolio/commands/roadmapNavigation';
+import { setAllRoadmapProjectsExpanded, navigateToRoadmapItem } from '@/features/portfolio/roadmap/roadmapTreeState';
 import { updatePortfolioUrlState } from '@/features/portfolio/commands/portfolioNavigation';
 
 function project(id: string, status: ProjectStatus | null = 'active', start = '2026-02-01') {

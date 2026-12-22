@@ -1,8 +1,8 @@
 // Card selection, bulk selection and card drop outcomes. The board component
 // owns the drag gesture itself (dnd-kit) and the visual classes.
 
-import type { BoardMutationContext } from './mutationContext';
-import { getPortfolioBulkTaskIds } from '@/features/portfolio/queries';
+import type { BoardMutationContext } from './changePipeline';
+import { getPortfolioBulkTaskIds } from '@/features/portfolio/queries/portfolioTimelineViews';
 
 type MoveTaskToStatus = (boardId: string, taskId: number, targetStatus: unknown) => Promise<boolean>;
 
@@ -45,23 +45,6 @@ export function createBoardInteractions(
         return getPortfolioBulkTaskIds(getState(), boardId);
     }
 
-    function setSelectedPortfolioBoardId(boardId: string | null | undefined, options: { resetViewModeWhenEmpty?: boolean } = {}) {
-        const state = getState();
-        const nextBoardId = boardId || '';
-        if (nextBoardId !== state.selectedPortfolioBoardId) {
-            clearPortfolioBulkSelection();
-        }
-        commitState({
-            selectedPortfolioBoardId: nextBoardId,
-            ...(options.resetViewModeWhenEmpty !== false
-                && !nextBoardId
-                && state.selectedPortfolioViewMode !== 'calendar'
-                && state.selectedPortfolioViewMode !== 'planner'
-                ? { selectedPortfolioViewMode: 'board' as const }
-                : {})
-        });
-    }
-
     function setSelectedPortfolioCard(boardId: string | null, taskId: unknown) {
         commitState({
             selectedPortfolioCardRef: boardId && taskId !== null && taskId !== undefined
@@ -91,7 +74,6 @@ export function createBoardInteractions(
     return {
         clearPortfolioBulkSelection,
         getSelectedPortfolioBulkTaskIds,
-        setSelectedPortfolioBoardId,
         setSelectedPortfolioCard,
         setHoveredPortfolioCard,
         togglePortfolioTaskBulkSelection,

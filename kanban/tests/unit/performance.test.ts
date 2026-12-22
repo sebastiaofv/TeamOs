@@ -4,12 +4,25 @@ import { fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { normalizeTask } from '@/domain/task';
 import { ensureBoardTimelineBaseline, getBoardTimelineData, reconstructBoardStateFromTimeline } from '@/domain/timeline';
-import { dashboardHistory, dashboardHistorySummary, dashboardMetrics, dashboardTasks } from '@/domain/dashboard';
+import { dashboardHistorySummary, dashboardMetrics, dashboardTasks } from '@/domain/dashboardReport';
+import { iterateBoardTimeline } from '@/domain/timeline';
+
+function fullReplayHistory(data: BoardData, phaseId: string, from: string, to: string) {
+    const include = (event: { at: string }) => {
+        const date = event.at.slice(0, 10);
+        return (!from || date >= from) && (!to || date <= to);
+    };
+    return Array.from(iterateBoardTimeline(data, include), ({ event, index, snapshot }) => ({
+        index, at: event.at,
+        get data() { return reconstructBoardStateFromTimeline(data, index); },
+        metrics: dashboardMetrics(snapshot, dashboardTasks(snapshot, phaseId), event.at.slice(0, 10))
+    }));
+}
 import { getWorkflow, withWorkflowReadCache } from '@/domain/workflow';
 import { serializeBoardDataFromObject } from '@/domain/serialize';
 import * as taskHistory from '@/domain/taskHistory';
 import { buildTaskDetailViewModel } from '@/features/portfolio/commands/taskViewModels';
-import { createBoardMutationContext } from '@/features/portfolio/commands/mutationContext';
+import { createBoardMutationContext } from '@/features/portfolio/commands/changePipeline';
 import { createAppStore } from '@/features/portfolio/state/store';
 import type { BoardData } from '@/domain/types';
 import type { BoardRecord } from '@/features/portfolio/types';
@@ -31,7 +44,7 @@ describe('performance regressions', () => {
     it('builds dashboard observations without copying a whole board for every historical prefix', () => {
         const data = historyFixture();
         const stringify = vi.spyOn(JSON, 'stringify');
-        const points = dashboardHistory(data, '', '', '');
+        const points = fullReplayHistory(data, '', '', '');
         const wholeBoardCopies = stringify.mock.calls.filter(([value]) => value?.board?.tasks).length;
         expect(points).toHaveLength(81);
         expect(wholeBoardCopies).toBeLessThan(81 * 3);
@@ -42,7 +55,7 @@ describe('performance regressions', () => {
         const data: BoardData = JSON.parse(readFileSync('tests/fixtures/manual/us-9.board.json', 'utf8'));
         data.extensions.conversations = { version: 1, entries: [] };
         const original = structuredClone(data);
-        const points = dashboardHistory(data, 'api', '', '');
+        const points = fullReplayHistory(data, 'api', '', '');
         for (const point of points) {
             const expected = reconstructBoardStateFromTimeline(data, point.index);
             expect(point.metrics).toEqual(dashboardMetrics(expected, dashboardTasks(expected, 'api'), point.at.slice(0, 10)));
@@ -54,7 +67,7 @@ describe('performance regressions', () => {
     it('keeps compact history counts equivalent across scopes, filters, restores and workflow changes', () => {
         const data: BoardData = JSON.parse(readFileSync('tests/fixtures/manual/us-9.board.json', 'utf8'));
         for (const phase of ['', 'api', 'delivery', 'empty']) for (const [from, to] of [['', ''], ['2026-10-16', '2026-10-25']]) {
-            expect(dashboardHistorySummary(data, phase, from, to)).toEqual(dashboardHistory(data, phase, from, to).map((point) => ({
+            expect(dashboardHistorySummary(data, phase, from, to)).toEqual(fullReplayHistory(data, phase, from, to).map((point) => ({
                 index: point.index, at: point.at, completed: point.metrics.completed.length, open: point.metrics.open.length, percent: point.metrics.progress.percent
             })));
         }

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { appendTimelineEvent, ensureBoardTimelineBaseline } from '../../src/domain/timeline';
-import { BoardRepository, writeJsonToFileHandle } from '../../src/infrastructure/persistence/boardRepository';
+import { projectStorage as BoardRepository } from '../../src/infrastructure/persistence/projectStorage';
+const writeJsonToFileHandle = BoardRepository.writeHandle;
 import { createProjectDirectory, loadDirectoryHistory, openProjectDirectory } from '../../src/infrastructure/persistence/projectDirectory';
 import { withProjectIdentityLock } from '../../src/infrastructure/persistence/projectLock';
 import { MemoryDirectory } from '../support/projectDirectory';

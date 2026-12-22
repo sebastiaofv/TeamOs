@@ -1,6 +1,6 @@
 import { useEffect, useState, type ImgHTMLAttributes, type AnchorHTMLAttributes } from 'react';
 import { parseAttachmentReference } from '@/domain/attachmentReferences';
-import { resolveAttachmentBlob } from '@/infrastructure/persistence/projectDirectory';
+import { resolveAttachmentBlob } from '@/infrastructure/persistence/projectStorage';
 import { formatErrorMessage } from '@/domain/util';
 import { imageMimeFromBytes } from '@/domain/commentImages';
 

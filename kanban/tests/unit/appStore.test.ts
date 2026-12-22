@@ -3,7 +3,7 @@ import { ensureBoardTimelineBaseline } from '../../src/domain/timeline';
 import { describe, it, expect, vi } from 'vitest';
 import { createAppStore } from '../../src/features/portfolio/state/store';
 import { createEmptyProjectData } from '../../src/domain/board';
-import { createPortfolioRecord } from '../../src/infrastructure/persistence/portfolioRecord';
+import { createPortfolioRecord } from '../../src/infrastructure/persistence/projectStorage';
 
 function board(id: string, title: string) {
   const data = createEmptyProjectData(title);

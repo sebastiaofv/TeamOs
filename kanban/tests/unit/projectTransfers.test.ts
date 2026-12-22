@@ -12,7 +12,7 @@ import { projectTaskHistory } from '@/domain/taskHistory';
 import { prepareProjectTransfer, removeTransferredSource, sameProduct, type TransferMapping } from '@/domain/projectTransfers';
 import { permanentTaskRelations, permanentBlockedIds, referenceFor, assertPermanentGraph } from '@/domain/permanentRelations';
 import { createAppStore } from '@/features/portfolio/state/store';
-import { createBoardMutationContext } from '@/features/portfolio/commands/mutationContext';
+import { createBoardMutationContext } from '@/features/portfolio/commands/changePipeline';
 import { createProjectTransferActions } from '@/features/portfolio/commands/projectTransferCommands';
 import type { BoardRecord } from '@/features/portfolio/types';
 

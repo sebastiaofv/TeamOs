@@ -1,12 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BoardRepository } from '../../src/infrastructure/persistence/boardRepository';
+import { projectStorage as BoardRepository } from '../../src/infrastructure/persistence/projectStorage';
 import { loadDirectoryHistory, openProjectDirectory } from '../../src/infrastructure/persistence/projectDirectory';
 import { MemoryDirectory, MemoryFile } from '../support/projectDirectory';
 import { reconstructBoardStateFromTimeline } from '../../src/domain/timeline';
-import { dashboardPeriodWorkitems, dashboardSnapshot } from '../../src/domain/dashboardOverview';
-import { dashboardHistorySummary, dashboardSprintScopeChanges } from '../../src/domain/dashboard';
+import { dashboardPeriodWorkitems, dashboardSnapshot } from '../../src/domain/dashboardReport';
+import { dashboardHistorySummary, dashboardSprintScopeChanges } from '../../src/domain/dashboardReport';
 import { validateBoardData } from '../../src/domain/board';
 import { visibleComments } from '../../src/domain/comments';
 import { planningProgress } from '../../src/domain/phaseTree';
