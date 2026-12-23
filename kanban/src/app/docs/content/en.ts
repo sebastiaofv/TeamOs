@@ -383,7 +383,7 @@ export const DOCS_EN: DocSection[] = [
                     ] },
                     { kind: 'terms', items: [
                         ['Title', 'Required, up to 80 characters.'],
-                        ['Description', 'Free text for context.'],
+                        ['Description', 'Formatted text for context. Multiline fields (Description, Acceptance Criteria, Epic and Bug fields) include a toolbar for bold, italic, underline, strikethrough, bullet lists, text color and inline preview.'],
                         ['Participants / Responsible', 'Project members; see [People](projects-people).'],
                         ['Tags', 'From the project catalogue.'],
                         ['Priority / Effort', 'High–Low and XS–XL; together they give the score.'],

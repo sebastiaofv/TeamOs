@@ -5,6 +5,7 @@ import { portfolioActions as actions } from '@/features/portfolio/commands/portf
 import { childrenOf, epicOf, parentOf, workitemProgress, workitemType, WORKITEM_FIELDS, isTerminal } from '@/domain/workitems';
 import { getWorkflow } from '@/domain/workflow';
 import { WorkflowStateBadge } from '@/features/portfolio/task/WorkflowStateBadge';
+import { FormattedText } from '@/shared/ui/FormattedText';
 import { useI18n } from '@/shared/i18n';
 
 export function WorkitemLineage({ vm }: { vm: TaskDetailViewModel }) {
@@ -32,7 +33,7 @@ export function WorkitemHierarchy({ vm }: { vm: TaskDetailViewModel }) {
     const open = (id: number) => actions.openPortfolioTaskDetails(vm.boardId, id, vm.readOnly ? { boardData: data, readOnly: true, historyEventIndex: vm.conversationContext?.eventIndex } : {});
     return <div className="workitem-hierarchy">
         {WORKITEM_FIELDS.filter((field) => task[field]).map((field) => <section className={`workitem-section workitem-field-block workitem-field-${field}`} key={field}>
-            <h3>{t(`workitems.${field}`)}</h3><p className="workitem-field">{task[field]}</p>
+            <h3>{t(`workitems.${field}`)}</h3><FormattedText className="workitem-field" text={task[field] || ''} />
         </section>)}
         {['epic', 'story', 'bug'].includes(type) && <section className="workitem-progress" aria-label={t('workitems.executionProgress')}>
             <div className="workitem-progress-heading"><span>{t('workitems.executionProgress')}</span><strong>{progress.percent === null ? '—' : `${Math.round(progress.percent)}%`}</strong></div>

@@ -118,6 +118,27 @@
 :root[data-theme-style="modern"] .modal-footer { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
 :root[data-theme-style="modern"] .modal-title { text-transform: none; letter-spacing: 0; }
 :root[data-theme-style="modern"] .palette { overflow: hidden; }
+:root[data-theme-style="modern"] .rt-editor {
+    border-radius: var(--radius-control);
+    border-color: var(--control-border);
+    overflow: hidden;
+}
+:root[data-theme-style="modern"] .rt-editor:focus-within {
+    border-color: var(--accent);
+}
+:root[data-theme-style="modern"] .rt-editor textarea {
+    border-radius: 0;
+    border: 0;
+}
+:root[data-theme-style="modern"] .rt-toolbar-btn,
+:root[data-theme-style="modern"] .rt-color-swatch,
+:root[data-theme-style="modern"] .rt-color-reset {
+    border-radius: var(--radius-control);
+}
+:root[data-theme-style="modern"] .rt-color-popover {
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+}
 
 /* Custom workflow and semantic colors keep their existing meaning. */
 :root[data-theme-style="modern"] .portfolio-column-body.drag-over,

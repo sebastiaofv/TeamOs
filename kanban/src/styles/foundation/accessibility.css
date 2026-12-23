@@ -5,7 +5,7 @@
 }
 
 /* Keep the ring inside controls whose scroll container could clip it. */
-:root :is(.portfolio-calendar-item, .palette-input, .table-item-link, .planner-block-remove):focus-visible {
+:root :is(.portfolio-calendar-item, .palette-input, .table-item-link, .planner-block-remove, .rt-editor textarea):focus-visible {
     outline-offset: -2px;
 }
 

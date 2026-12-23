@@ -383,7 +383,7 @@ export const DOCS_PT: DocSection[] = [
                     ] },
                     { kind: 'terms', items: [
                         ['Título', 'Obrigatório, até 80 caracteres.'],
-                        ['Descrição', 'Texto livre para contexto.'],
+                        ['Descrição', 'Texto formatado para contexto. Os campos de texto longo (Descrição, Critérios de aceitação, campos de Epic e Bug) incluem uma barra de ferramentas para negrito, itálico, sublinhado, rasurado, listas com marcadores, cor do texto e pré-visualização.'],
                         ['Participantes / Responsável', 'Membros do projeto; consulte [Pessoas](projects-people).'],
                         ['Etiquetas', 'Do catálogo do projeto.'],
                         ['Prioridade / Esforço', 'Alta–Baixa e XS–XL; juntos dão a pontuação.'],
