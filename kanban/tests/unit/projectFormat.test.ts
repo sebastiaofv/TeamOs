@@ -237,4 +237,52 @@ describe('project folder conversion', () => {
         restored.extensions.projectStorage = reopened.data.extensions.projectStorage;
         expect(saveControlRecord(restored, { ...newControlRecord('risks'), title: 'Second' }, 'Ana').id).toBe('NUM-RK-2');
     });
+
+    it('externalizes Project Control attachments to attachments/<sha256>, hydrates on reopen, replays history, and reads older records without attachments', async () => {
+        const parent = new MemoryDirectory('projects');
+        const data = createEmptyProjectData('Control Files', 'CTL');
+        ensureBoardTimelineBaseline(data);
+        const handle = await createProjectDirectory(parent, 'control-files', data);
+        const board = await BoardRepository.createRecordFromHandle(handle);
+        const created = saveControlRecord(board.data, { ...newControlRecord('deliverables'), title: 'Release evidence' }, 'Ana');
+        appendTimelineEvent(board.data, { id: 'ev-1', at: new Date(Date.now() + 1000).toISOString(), kind: 'board.control.updated', entityType: 'board', entityId: created.id, summary: 'Created', snapshot: createBoardStateSnapshot(board.data) });
+        await writeJsonToFileHandle(handle, board.data);
+
+        const att = {
+            id: 'att_deliv_1', name: 'evidence.txt', mime: 'text/plain', sizeBytes: 12,
+            kind: 'file' as const, dataUrl: 'data:text/plain;base64,VGVhbU9TIGN0bA==',
+            createdAt: new Date(Date.now() + 2000).toISOString(), uploadedBy: 'Ana'
+        };
+        saveControlRecord(board.data, { ...board.data.extensions.projectControl!.records[0], attachments: [att] }, 'Ana');
+        appendTimelineEvent(board.data, { id: 'ev-2', at: new Date(Date.now() + 3000).toISOString(), kind: 'board.control.updated', entityType: 'board', entityId: created.id, summary: 'Attached', snapshot: createBoardStateSnapshot(board.data) });
+        await writeJsonToFileHandle(handle, board.data);
+
+        const directory = await parent.getDirectoryHandle('control-files');
+        const projectJsonText = (await directory.getFileHandle('project.json')).text();
+        expect(projectJsonText).not.toContain('data:text/plain');
+        const projectJson = JSON.parse(projectJsonText) as ProjectFileV1;
+        const storedAtt = projectJson.projectControl.records[0].attachments![0] as unknown as { sha256: string };
+        expect(storedAtt.sha256).toMatch(/^[a-f0-9]{64}$/);
+        const attachmentsDir = await directory.getDirectoryHandle('attachments');
+        const binary = await (await attachmentsDir.getFileHandle(storedAtt.sha256)).getFile();
+        expect(await binary.text()).toBe('TeamOS ctl');
+
+        // Reopen and verify hydration and timeline replay
+        const reopenedHandle = await openProjectDirectory(directory);
+        const reopened = await BoardRepository.createRecordFromHandle(reopenedHandle);
+        const current = reopened.data.extensions.projectControl!.records[0];
+        expect(current.attachments).toHaveLength(1);
+        expect(current.attachments[0].dataUrl).toBe(`teamos-attachment:${encodeURIComponent(reopened.data.extensions.project!.id)}/${storedAtt.sha256}`);
+
+        reopened.data.extensions.timeline = await loadDirectoryHistory(reopenedHandle);
+        expect(reconstructBoardStateFromTimeline(reopened.data, 1).extensions.projectControl!.records[0].attachments).toEqual([]);
+        expect(reconstructBoardStateFromTimeline(reopened.data, 2).extensions.projectControl!.records[0].attachments).toHaveLength(1);
+        expect(reconstructBoardStateFromTimeline(reopened.data, 2).extensions.projectControl!.records[0].attachments[0].dataUrl).toBe(current.attachments[0].dataUrl);
+
+        // Older v1 project.json without `attachments` on control records still opens cleanly and defaults to []
+        const olderFile = structuredClone(projectJson);
+        delete (olderFile.projectControl.records[0] as Record<string, unknown>).attachments;
+        const fromOlder = fromProjectFile(olderFile);
+        expect(fromOlder.extensions.projectControl!.records[0].attachments).toEqual([]);
+    });
 });

@@ -145,6 +145,21 @@ describe('three-way project merge', () => {
         expect(resolved.merged.extensions.project!.description).toBe('Independent local setting');
         expect(resolved.merged.board.tasks[0].title).toBe('Independent external title');
     });
+
+    it('merges distinct Project Control attachments added concurrently on the same record', async () => {
+        const { newControlRecord, saveControlRecord } = await import('../../src/domain/projectControl');
+        const { base } = versions();
+        saveControlRecord(base, { ...newControlRecord('risks'), title: 'Shared risk' }, 'Ana');
+        const local = cloneSerializable(base);
+        const external = cloneSerializable(base);
+        const attA = { id: 'att_local', name: 'local.txt', mime: 'text/plain', sizeBytes: 5, kind: 'file' as const, dataUrl: 'data:text/plain;base64,SGVsbG8=', createdAt: '2026-10-31T10:00:00.000Z', uploadedBy: 'Ana' };
+        const attB = { id: 'att_ext', name: 'ext.txt', mime: 'text/plain', sizeBytes: 5, kind: 'file' as const, dataUrl: 'data:text/plain;base64,V29ybGQ=', createdAt: '2026-10-31T10:01:00.000Z', uploadedBy: 'Rui' };
+        saveControlRecord(local, { ...local.extensions.projectControl!.records[0], attachments: [attA] }, 'Ana');
+        saveControlRecord(external, { ...external.extensions.projectControl!.records[0], attachments: [attB] }, 'Rui');
+        const { merged, conflicts } = mergeProject(base, local, external);
+        expect(conflicts).toEqual([]);
+        expect(merged.extensions.projectControl!.records[0].attachments.map((item) => item.id).sort()).toEqual(['att_ext', 'att_local']);
+    });
 });
 
 

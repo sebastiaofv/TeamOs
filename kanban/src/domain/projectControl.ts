@@ -5,6 +5,8 @@ import { cloneSerializable } from './serializable';
 import { parseRoadmapIsoDate } from './roadmap';
 import { validateCommentInput } from './comments';
 import { ProjectDataError, getProjectData } from './projectData';
+import { ATTACHMENT_HARD_MAX_BYTES, ATTACHMENT_MAX_COUNT } from './constants';
+import { normalizeAttachmentList, validateAttachmentRecord } from './attachments';
 
 export type ControlErrorCode = 'invalid' | 'references' | 'authorRequired' | 'stale' | 'dates' | 'materializedDateRequired';
 export class ControlError extends Error {
@@ -31,7 +33,7 @@ export type ControlRecord = {
     validator: string; dueDate: string; deliveredDate: string; acceptedDate: string;
     materializedDate: string; actualImpact: string;
     related: ControlRelated; createdAt: string; updatedAt: string;
-    comments: ControlComment[]; history: ControlHistory[];
+    attachments: Attachment[]; comments: ControlComment[]; history: ControlHistory[];
     /** Archived v1 associations, retained for file compatibility, never used as active links. */
     legacyWorkitemIds?: number[];
 };
@@ -49,7 +51,7 @@ export function controlPending(record: ControlRecord): boolean {
 }
 export function newControlRecord(kind: ControlKind, related?: Partial<ControlRelated>): ControlRecord {
     const at = nowIso();
-    return { id: '', kind, title: '', description: '', status: CONTROL_STATUSES[kind][0], owner: '', assignees: [], tags: [], probability: 'medium', impact: 'medium', mitigationPlan: '', contingencyPlan: '', decisionMaker: '', decisionDate: '', rationale: '', validator: '', dueDate: '', deliveredDate: '', acceptedDate: '', materializedDate: '', actualImpact: '', related: { phaseIds: [], milestoneIds: [], ...related }, createdAt: at, updatedAt: at, comments: [], history: [] };
+    return { id: '', kind, title: '', description: '', status: CONTROL_STATUSES[kind][0], owner: '', assignees: [], tags: [], probability: 'medium', impact: 'medium', mitigationPlan: '', contingencyPlan: '', decisionMaker: '', decisionDate: '', rationale: '', validator: '', dueDate: '', deliveredDate: '', acceptedDate: '', materializedDate: '', actualImpact: '', related: { phaseIds: [], milestoneIds: [], ...related }, createdAt: at, updatedAt: at, attachments: [], comments: [], history: [] };
 }
 const textFields = ['title', 'description', 'owner', 'mitigationPlan', 'contingencyPlan', 'decisionMaker', 'rationale', 'validator', 'actualImpact'] as const;
 const dateFields = ['decisionDate', 'dueDate', 'deliveredDate', 'acceptedDate', 'materializedDate'] as const;
@@ -82,6 +84,16 @@ export function parseProjectControl(value: unknown): ProjectControl | undefined 
             if (!Array.isArray(entries) || entries.some((entry) => typeof entry !== 'string' || !entry.trim() || (entry !== entry.trim() && (key === 'tags' || entry !== item.owner)) || (key === 'tags' && entry.length > 30)) || new Set(entries.map((entry) => entry.trim().toLowerCase())).size !== entries.length) fail();
         }
         if (value.version === 3 && String(item.owner).trim() && !(item.assignees as string[]).includes(String(item.owner))) fail();
+        if (Object.prototype.hasOwnProperty.call(item, 'attachments')) {
+            if (!Array.isArray(item.attachments)) fail();
+            const attachmentIds = new Set<string>();
+            for (const attachment of item.attachments) {
+                try { validateAttachmentRecord(attachment); } catch { fail(); }
+                const id = (attachment as Attachment).id;
+                if (attachmentIds.has(id)) fail();
+                attachmentIds.add(id);
+            }
+        }
         if (!Array.isArray(item.comments) || !Array.isArray(item.history)) fail();
         const commentIds = new Set<string>();
         for (const comment of item.comments) {
@@ -112,12 +124,25 @@ export function parseProjectControl(value: unknown): ProjectControl | undefined 
             item.tags ??= [];
         }
     }
+    for (const item of migrated.records) {
+        item.attachments ??= [];
+    }
     return migrated;
 }
 export function assertControlReferences(data: BoardData, record: ControlRecord): void {
     const roadmap = data.extensions.roadmap;
     if (record.related.phaseIds.some((id) => !roadmap?.phases.some((item) => item.id === id)) || record.related.milestoneIds.some((id) => !roadmap?.milestones.some((item) => item.id === id))) throw new ControlError('references', 'A related project element no longer exists.');
 }
+function safeControlChangeValue(key: keyof ControlRecord, value: unknown): unknown {
+    if (key === 'attachments') {
+        if (!Array.isArray(value)) return value ?? null;
+        return value.map((item) => (isRecord(item)
+            ? { id: item.id, name: item.name, mime: item.mime, sizeBytes: item.sizeBytes, kind: item.kind }
+            : { unavailable: true }));
+    }
+    return value === undefined ? null : cloneSerializable(value);
+}
+
 export function saveControlRecord(data: BoardData, input: ControlRecord, author: string): ControlRecord {
     if (!author.trim()) throw new ControlError('authorRequired', 'An author is required.');
     const extension = data.extensions.projectControl || emptyProjectControl();
@@ -130,6 +155,10 @@ export function saveControlRecord(data: BoardData, input: ControlRecord, author:
     record.id = before?.id || `${data.extensions.project!.acronym}-${CONTROL_TYPE_CODES[record.kind]}-${lastNumber + 1}`;
     if (before && before.kind !== record.kind) fail();
     record.title = record.title.trim();
+    const rawAttachments = Array.isArray(record.attachments) ? record.attachments : [];
+    const attachments = normalizeAttachmentList(rawAttachments);
+    if (attachments.length !== rawAttachments.length || attachments.length > ATTACHMENT_MAX_COUNT || attachments.some((item) => item.sizeBytes > ATTACHMENT_HARD_MAX_BYTES) || new Set(attachments.map((item) => item.id)).size !== attachments.length) fail();
+    record.attachments = attachments;
     const project = getProjectData(data);
     if (record.assignees.some((name) => !before?.assignees.includes(name) && !project.members.some((member) => member.name === name))) throw new ProjectDataError('unknownMember');
     if (record.tags.some((tag) => !before?.tags.includes(tag) && !project.tags.includes(tag))) throw new ProjectDataError('unknownTag');
@@ -141,7 +170,13 @@ export function saveControlRecord(data: BoardData, input: ControlRecord, author:
     const changes: TimelineChanges = {};
     for (const key of Object.keys(record) as (keyof ControlRecord)[]) {
         if (['comments', 'history', 'updatedAt'].includes(key)) continue;
-        if (JSON.stringify(before?.[key]) !== JSON.stringify(record[key])) changes[key] = { before: before?.[key] ?? null, after: cloneSerializable(record[key]) };
+        const previousValue = key === 'attachments' ? (before?.attachments || []) : before?.[key];
+        if (JSON.stringify(previousValue) !== JSON.stringify(record[key])) {
+            changes[key] = {
+                before: before ? safeControlChangeValue(key, previousValue) : null,
+                after: safeControlChangeValue(key, record[key])
+            };
+        }
     }
     if (!Object.keys(changes).length) return before!;
     record.history = [...record.history, { id: crypto.randomUUID(), at: record.updatedAt, author: author.trim(), changes }];
