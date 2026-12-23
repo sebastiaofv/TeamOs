@@ -547,3 +547,159 @@ for (const width of [1280, 390]) for (const dark of [false, true]) {
         await expect(page.getByRole('button', { name: 'Release package', exact: true })).toBeFocused();
     });
 }
+
+for (const [tab, title, id] of [
+    ['Risks', 'Supplier availability', 'ATL-RK-1'],
+    ['Decisions', 'Choose supported runtime', 'ATL-DC-4'],
+    ['Deliverables', 'Release package', 'ATL-DL-6']
+] as const) test(`${tab}: add, preview, download, record history and remove attachments`, async ({ page }) => {
+    await seed(page);
+    await page.getByRole('tab', { name: tab, exact: true }).click();
+    await page.getByRole('button', { name: title, exact: true }).click();
+    const attTab = dialog(page).getByRole('tab', { name: /^Attachments/ });
+    await attTab.click();
+    const panel = dialog(page).locator('#control-panel-attachments');
+    await expect(panel).toContainText('No attachments yet.');
+
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64');
+    const txt = Buffer.from('TeamOS control attachment', 'utf8');
+    await panel.locator('#taskAttachmentsInput').setInputFiles([
+        { name: 'evidence.png', mimeType: 'image/png', buffer: png },
+        { name: 'notes.txt', mimeType: 'text/plain', buffer: txt }
+    ]);
+    await expect(panel.locator('.detail-attachment-item')).toHaveCount(2);
+    await expect(attTab.locator('.detail-tab-count')).toHaveText('2');
+    await waitForBoardWrites(page);
+
+    let saved = await readSavedBoard(page, 'control');
+    let record = saved.extensions.projectControl.records.find((item: any) => item.id === id);
+    expect(record.attachments.map((item: any) => item.name)).toEqual(['evidence.png', 'notes.txt']);
+    expect(record.attachments[0].uploadedBy).toBe('Ana Silva');
+
+    // Preview inline in a new tab (blob URL) and download the original bytes.
+    const txtRow = panel.locator('.detail-attachment-item').filter({ hasText: 'notes.txt' });
+    const [popup] = await Promise.all([page.waitForEvent('popup'), txtRow.getByRole('link', { name: 'Open', exact: true }).click()]);
+    await popup.waitForLoadState();
+    await expect(popup).toHaveURL(/^blob:/);
+    await expect(popup.locator('body')).toContainText('TeamOS control attachment');
+    await popup.close();
+
+    const [download] = await Promise.all([page.waitForEvent('download'), txtRow.getByRole('link', { name: /^Download/ }).click()]);
+    expect(download.suggestedFilename()).toBe('notes.txt');
+    expect(readFileSync((await download.path())!)).toEqual(txt);
+
+    // History records the attachment change without exposing data URLs.
+    await dialog(page).getByRole('tab', { name: 'History', exact: true }).click();
+    const historyPanel = dialog(page).locator('#control-panel-history');
+    await historyPanel.locator('.history-entry summary').first().click();
+    await expect(historyPanel.locator('.history-change dt').first()).toHaveText('Attachments');
+    await expect(historyPanel.locator('.history-change').first()).toContainText('evidence.png');
+    await expect(historyPanel.locator('.history-change').first()).toContainText('notes.txt');
+    await expect(historyPanel.locator('.history-change').first()).not.toContainText('data:');
+
+    // Remove one attachment with confirmation and verify persistence.
+    await attTab.click();
+    await txtRow.locator('.attachment-remove-btn').click();
+    const confirmation = page.getByRole('alertdialog');
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(panel.locator('.detail-attachment-item')).toHaveCount(1);
+    await expect(attTab.locator('.detail-tab-count')).toHaveText('1');
+    await waitForBoardWrites(page);
+
+    saved = await readSavedBoard(page, 'control');
+    record = saved.extensions.projectControl.records.find((item: any) => item.id === id);
+    expect(record.attachments.map((item: any) => item.name)).toEqual(['evidence.png']);
+});
+
+test('new control record attaches files in draft and keeps them across type change until Save', async ({ page }) => {
+    await seed(page);
+    await page.getByRole('button', { name: 'New record', exact: true }).click();
+    await dialog(page).getByLabel('Title', { exact: true }).fill('Decision with evidence');
+    await dialog(page).getByRole('tab', { name: /^Attachments/ }).click();
+    await dialog(page).locator('#taskAttachmentsInput').setInputFiles({
+        name: 'rationale.txt', mimeType: 'text/plain', buffer: Buffer.from('Draft attachment', 'utf8')
+    });
+    await expect(dialog(page).locator('#controlAttachments .detail-attachment-item')).toHaveCount(1);
+    await dialog(page).getByRole('tab', { name: 'Details', exact: true }).click();
+    await dialog(page).getByLabel('Type', { exact: true }).selectOption('decisions');
+    await expect(dialog(page).getByRole('tab', { name: /^Attachments/ }).locator('.detail-tab-count')).toHaveText('1');
+    await dialog(page).getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await waitForBoardWrites(page);
+    const saved = await readSavedBoard(page, 'control');
+    const created = saved.extensions.projectControl.records.find((item: any) => item.title === 'Decision with evidence');
+    expect(created.kind).toBe('decisions');
+    expect(created.attachments.map((item: any) => item.name)).toEqual(['rationale.txt']);
+});
+
+test('read-only and historical preview modes allow viewing/downloading control attachments without add/remove controls', async ({ page }) => {
+    const withAttachment = structuredClone(fixture);
+    withAttachment.extensions.projectControl.records[0].attachments = [{
+        id: 'att_ro_1', name: 'audit.txt', mime: 'text/plain', sizeBytes: 9, kind: 'file',
+        dataUrl: 'data:text/plain;base64,YXVkaXQgb2s=', createdAt: '2026-10-31T10:00:00.000Z', uploadedBy: 'Ana Silva'
+    }];
+
+    // Read-only board
+    await page.clock.setFixedTime(new Date('2026-10-31T12:00:00Z'));
+    await gotoApp(page);
+    await seedPortfolioBoards(page, [{ id: 'control-ro', title: 'Atlas RO', hasHandle: false, tasks: withAttachment.board.tasks, extensions: withAttachment.extensions }], { selectedBoardId: 'control-ro' });
+    await page.getByRole('button', { name: 'Project Control', exact: true }).click();
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    await dialog(page).getByRole('tab', { name: /^Attachments/ }).click();
+    const roPanel = dialog(page).locator('#control-panel-attachments');
+    await expect(roPanel.locator('#taskAttachmentsAddBtn')).toHaveCount(0);
+    await expect(roPanel.locator('.attachment-remove-btn')).toHaveCount(0);
+    await expect(roPanel.locator('.detail-attachment-item')).toHaveCount(1);
+    const [roDownload] = await Promise.all([page.waitForEvent('download'), roPanel.getByRole('link', { name: /^Download/ }).click()]);
+    expect(roDownload.suggestedFilename()).toBe('audit.txt');
+    await dialog(page).getByRole('button', { name: 'Close', exact: true }).last().click();
+
+    // Writable board with historical preview (add two events so event 1 is strictly historical)
+    await seed(page, true);
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    await dialog(page).getByRole('tab', { name: /^Attachments/ }).click();
+    await dialog(page).locator('#taskAttachmentsInput').setInputFiles({
+        name: 'later.txt', mimeType: 'text/plain', buffer: Buffer.from('Later file', 'utf8')
+    });
+    await expect(dialog(page).locator('#controlAttachments .detail-attachment-item')).toHaveCount(1);
+    await dialog(page).getByRole('tab', { name: 'Details', exact: true }).click();
+    await dialog(page).getByLabel('Status', { exact: true }).selectOption('in-mitigation');
+    await dialog(page).getByRole('button', { name: 'Close', exact: true }).last().click();
+    await waitForBoardWrites(page);
+
+    await showTimeline(page);
+    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
+    // Event 0: before attachment existed
+    await page.locator('.timeline-event-item[data-event-index="0"]').click();
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    await dialog(page).getByRole('tab', { name: /^Attachments/ }).click();
+    await expect(dialog(page).locator('#controlAttachments .detail-attachment-item')).toHaveCount(0);
+    await expect(dialog(page).locator('#taskAttachmentsAddBtn')).toHaveCount(0);
+    await dialog(page).getByRole('button', { name: 'Close', exact: true }).last().click();
+
+    // Event 1: attachment exists in historical preview (before the status change event 2), still read-only
+    await page.locator('.timeline-event-item[data-event-index="1"]').click();
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    await dialog(page).getByRole('tab', { name: /^Attachments/ }).click();
+    await expect(dialog(page).locator('#controlAttachments .detail-attachment-item')).toHaveCount(1);
+    await expect(dialog(page).locator('#taskAttachmentsAddBtn')).toHaveCount(0);
+    await expect(dialog(page).locator('.attachment-remove-btn')).toHaveCount(0);
+    const [histDownload] = await Promise.all([page.waitForEvent('download'), dialog(page).locator('#controlAttachments').getByRole('link', { name: /^Download/ }).click()]);
+    expect(histDownload.suggestedFilename()).toBe('later.txt');
+});
+
+for (const language of ['en', 'pt']) for (const width of [1280, 390]) test(`control attachments tab renders cleanly in ${language} at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await seed(page);
+    if (language === 'pt') await toggleLanguage(page);
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    await dialog(page).getByRole('tab', { name: language === 'pt' ? /^Anexos/ : /^Attachments/ }).click();
+    await dialog(page).locator('#taskAttachmentsInput').setInputFiles({
+        name: 'spec.txt', mimeType: 'text/plain', buffer: Buffer.from('Spec content', 'utf8')
+    });
+    await expect(dialog(page).locator('#controlAttachments .detail-attachment-item')).toHaveCount(1);
+    await expect(dialog(page).locator('#controlAttachments')).toContainText(language === 'pt' ? 'Abrir' : 'Open');
+    await expect(dialog(page).locator('#controlAttachments')).toContainText(language === 'pt' ? 'Transferir' : 'Download');
+    expect(await dialog(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+});

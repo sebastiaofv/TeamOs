@@ -15,7 +15,10 @@ import { workitemLabelFor } from '@/domain/taskIdentity';
 import { getRelations, removeTaskRelation, setTaskRelation, TaskRelationError } from '@/domain/taskRelations';
 import { appendTimelineEvent, recordTaskRelationsTimelineEvent } from '@/domain/timeline';
 import type { TaskRelationKind, WorkflowCategory, WorkflowKind, WorkitemAutomation } from '@/domain/types';
-import { nowIso } from '@/domain/util';
+import { formatFileSize, nowIso } from '@/domain/util';
+import { ATTACHMENT_HARD_MAX_BYTES, ATTACHMENT_MAX_COUNT } from '@/domain/constants';
+import { normalizeAttachmentList } from '@/domain/attachments';
+import type { Attachment } from '@/domain/types';
 import { allowedWorkflowDestinations, getWorkflow, statusCategory } from '@/domain/workflow';
 import { WorkitemError } from '@/domain/workitems';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
@@ -222,6 +225,54 @@ export function createWorkitemExtensionActions(
         return applied || unchanged;
     }
 
+    async function prepareControlAttachmentWrite(boardId: string, recordId?: string): Promise<boolean> {
+        const board = getBoardRecord(boardId);
+        if (!board?.handle || isBoardInHistoricalPreview(getState(), boardId) || (recordId && !controlRecords(board.data).some((item) => item.id === recordId))) {
+            notifyPortfolioMutationUnavailable(boardId);
+            return false;
+        }
+        try {
+            const permission = await board.handle.requestPermission?.({ mode: 'readwrite' });
+            if (permission !== undefined && permission !== 'granted') {
+                await alert(translateCurrent('attachments.writePermissionDenied'));
+                return false;
+            }
+            return true;
+        } catch (error) {
+            await alert(translateCurrent('messages.portfolioUpdateFailed', { error: (error as Error).message }));
+            return false;
+        }
+    }
+
+    async function setControlAttachments(boardId: string, recordId: string, value: Attachment[], expected: Attachment[], author: string, onApplied?: (record: ControlRecord) => void): Promise<boolean> {
+        author = projectActor(boardId)?.name || author;
+        const board = getBoardRecord(boardId);
+        if (!board?.handle || isBoardInHistoricalPreview(getState(), boardId)) {
+            notifyPortfolioMutationUnavailable(boardId);
+            return false;
+        }
+        const attachments = normalizeAttachmentList(value);
+        if (attachments.length > ATTACHMENT_MAX_COUNT || attachments.some((item) => item.sizeBytes > ATTACHMENT_HARD_MAX_BYTES)) {
+            await alert(translateCurrent(attachments.length > ATTACHMENT_MAX_COUNT ? 'validation.attachmentCount' : 'validation.attachmentSize', { count: ATTACHMENT_MAX_COUNT, size: formatFileSize(ATTACHMENT_HARD_MAX_BYTES) }));
+            return false;
+        }
+        let savedRecord: ControlRecord | undefined;
+        return Boolean(await runPortfolioBoardMutation(boardId, (data) => {
+            const before = controlRecords(data).find((record) => record.id === recordId);
+            if (!before) throw new Error(translateCurrent('control.stale'));
+            if (!areSerializableValuesEqual(before.attachments || [], expected)) throw new Error(translateCurrent('control.stale'));
+            if (areSerializableValuesEqual(before.attachments || [], attachments)) return false;
+            const saved = saveControlRecord(data, { ...before, attachments }, author);
+            savedRecord = saved;
+            appendTimelineEvent(data, {
+                kind: 'board.control.updated', entityType: 'board', entityId: saved.id,
+                summary: `Project Control: ${saved.id} · ${saved.title}`,
+                snapshot: createBoardStateSnapshot(data), meta: { author, controlId: saved.id }
+            });
+            return true;
+        }, { onMutated: () => { if (savedRecord) onApplied?.(savedRecord); } }));
+    }
+
     async function publishControlComment(boardId: string, recordId: string, input: CommentInput, onApplied: () => void) {
         try {
             input = { ...input, author: projectActor(boardId)?.name || input.author };
@@ -257,6 +308,8 @@ export function createWorkitemExtensionActions(
         setPortfolioBoardColumnVisibility,
         saveWorkitemAutomation,
         saveProjectControl,
+        prepareControlAttachmentWrite,
+        setControlAttachments,
         publishControlComment
     };
 }

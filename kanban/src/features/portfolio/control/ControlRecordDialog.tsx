@@ -26,6 +26,7 @@ import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/p
 import { closeDialog } from '@/app/overlays/dialogs';
 import { ControlRelated } from './ControlRelated';
 import { ControlBadge, ControlTypeBadge } from './ControlBadge';
+import { ControlAttachments } from './ControlAttachments';
 import { ControlRecordHistory } from './ControlRecordHistory';
 
 export function ProjectControlDialog() {
@@ -50,11 +51,14 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     const editing = mode !== 'viewing';
     const busy = mode === 'savingToClose';
     const [author, setAuthor] = useState(() => lastCommentAuthor(boardId));
-    const [tab, setTab] = useState<'details' | 'response' | 'comments' | 'history'>('details');
+    const effectiveAuthor = projectActor(boardId)?.name || author;
+    const [tab, setTab] = useState<'details' | 'response' | 'attachments' | 'comments' | 'history'>('details');
     const historyLoad = useProjectHistory(boardId, tab === 'history');
     const [acronym, setAcronym] = useState('');
     const activeKind = draft.kind;
-    const tabs = activeKind === 'risks' ? ['details', 'response', 'comments', 'history'] as const : ['details', 'comments', 'history'] as const;
+    const tabs = activeKind === 'risks' ? ['details', 'response', 'attachments', 'comments', 'history'] as const : ['details', 'attachments', 'comments', 'history'] as const;
+    const attachmentItems = editing ? (draft.attachments || []) : (record?.attachments || draft.attachments || []);
+    const attachmentCount = attachmentItems.length;
     const [error, setError] = useState('');
     // The parent Radix layer may still own Escape briefly after a nested dialog opens.
     // Handle it before document listeners so closing the child preserves the parent draft.
@@ -74,12 +78,13 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     const focus = useReturnFocus({ initialFocus: editing && !readonly ? titleRef : undefined });
     async function save(next: ControlRecord, closeAfterSave: boolean) {
         if (busy || readonly) return;
-        if (!next.title.trim() || !author.trim()) { setTab('details'); setError(t('control.invalid')); return; }
+        const saveAuthor = projectActor(boardId)?.name || author;
+        if (!next.title.trim() || !saveAuthor.trim()) { setTab('details'); setError(t('control.invalid')); return; }
         if (closeAfterSave) setMode('savingToClose');
         setError('');
-        rememberCommentAuthor(boardId, author);
+        rememberCommentAuthor(boardId, saveAuthor);
         try {
-            await saveProjectControl(boardId, next, author, (saved) => {
+            await saveProjectControl(boardId, next, saveAuthor, (saved) => {
                 setDraft(structuredClone(saved));
                 onSaved?.(saved);
                 if (closeAfterSave) onClose();
@@ -123,12 +128,12 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                 </div>
                 <div className="workitem-header-actions"><SaveIndicator boardId={boardId} />{readonly && <span className="workitem-readonly">{t('toolbar.readOnly')}</span>}<Dialog.Close className="modal-close" aria-label={t('common.close')} disabled={busy}><WorkspaceIcon name="close" /></Dialog.Close></div>
             </div>
-            <div className="detail-tabs" role="tablist" aria-label={t('control.view')}>{tabs.map((value) => <button key={value} type="button" role="tab" id={`control-tab-${value}`} aria-controls={`control-panel-${value}`} aria-selected={tab === value} tabIndex={tab === value ? 0 : -1} onKeyDown={(event) => navigateControlTabs(event, tabs.filter((entry) => record || entry === 'details' || entry === 'response'), value, setTab)} disabled={(value === 'comments' || value === 'history') && !record} onClick={() => setTab(value)}>{t(`control.${value}`)}</button>)}</div>
+            <div className="detail-tabs" role="tablist" aria-label={t('control.view')}>{tabs.map((value) => <button key={value} type="button" role="tab" id={`control-tab-${value}`} aria-controls={`control-panel-${value}`} aria-selected={tab === value} tabIndex={tab === value ? 0 : -1} onKeyDown={(event) => navigateControlTabs(event, tabs.filter((entry) => record || entry === 'details' || entry === 'response' || entry === 'attachments'), value, setTab)} disabled={(value === 'comments' || value === 'history') && !record} onClick={() => setTab(value)}>{t(`control.${value}`)}{value === 'attachments' && attachmentCount > 0 && <span className="detail-tab-count" aria-hidden="true">{attachmentCount}</span>}</button>)}</div>
             <div className="modal-body">{historyLoad.error && <p role="alert">{historyLoad.error} <button type="button" className="btn" onClick={historyLoad.retry}>{t('common.retry')}</button></p>}
                 {recordId && !record ? <p role="alert">{t('control.stale')}</p> : <>
                 <form onSubmit={(event) => {
                     event.preventDefault(); if (editing) void save(draft, true);
-                }} id="control-record-form" hidden={tab === 'comments' || tab === 'history'}>
+                }} id="control-record-form" hidden={tab === 'attachments' || tab === 'comments' || tab === 'history'}>
                     <div role="tabpanel" id="control-panel-details" aria-labelledby="control-tab-details" hidden={tab !== 'details'}>
                         <div className="workitem-overview">
                             <div className="workitem-main">
@@ -141,7 +146,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                                 {editing && <section className="workitem-property-group">
                                     <div className="form-group"><label htmlFor="control-kind">{t('control.kind')}</label><select id="control-kind" disabled={Boolean(recordId) || readonly || busy} value={activeKind} onChange={(event) => {
                                         const next = event.target.value as ControlKind;
-                                        setDraft({ ...newControlRecord(next), title: draft.title, description: draft.description, owner: draft.owner, assignees: draft.assignees, tags: draft.tags, dueDate: draft.dueDate, related: draft.related });
+                                        setDraft({ ...newControlRecord(next), title: draft.title, description: draft.description, owner: draft.owner, assignees: draft.assignees, tags: draft.tags, attachments: draft.attachments, dueDate: draft.dueDate, related: draft.related });
                                     }}>{CONTROL_KINDS.map((value) => <option key={value} value={value}>{t(`control.type.${value}`)}</option>)}</select></div>
                                 </section>}
                                 <section className="workitem-property-group"><h3>{t('workitems.properties')}</h3>
@@ -174,6 +179,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                     {activeKind === 'risks' && <div role="tabpanel" id="control-panel-response" aria-labelledby="control-tab-response" hidden={tab !== 'response'} className="control-response">{field('mitigationPlan', 'textarea')}{field('contingencyPlan', 'textarea')}{field('actualImpact', 'textarea')}</div>}
                     {error && <p role="alert">{error}</p>}
                 </form>
+                {tab === 'attachments' && <div role="tabpanel" id="control-panel-attachments" aria-labelledby="control-tab-attachments" tabIndex={0} className="control-tab-panel"><ControlAttachments boardId={boardId} data={data} recordId={record?.id} attachments={attachmentItems} readOnly={readonly} editing={editing} author={effectiveAuthor} onAuthorChange={setAuthor} onDraftChange={(attachments) => setDraft((current) => ({ ...current, attachments }))} onSaved={(saved) => { setDraft(structuredClone(saved)); onSaved?.(saved); }} /></div>}
                 {tab === 'comments' && record && <div role="tabpanel" id="control-panel-comments" aria-labelledby="control-tab-comments" className="control-tab-panel"><TaskConversation context={{ boardId, controlId: record.id, controlRecord: record, readOnly: readonly }} /></div>}
                 {tab === 'history' && record && <div role="tabpanel" id="control-panel-history" aria-labelledby="control-tab-history" tabIndex={0} className="control-tab-panel"><ControlRecordHistory record={record} /></div>}
                 </>}
