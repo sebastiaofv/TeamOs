@@ -376,15 +376,23 @@ test('creating within a product opens settings with required name and acronym an
     const saved = JSON.parse((await page.evaluate(() => window.__newProjectWrites || []))[0]);
     expect(saved.board.settings.title).toBe('Renovation');
     expect(saved.extensions.project).toMatchObject({ productName: 'House', acronym: 'REN', description: '', members: [] });
-    await expect(page.locator('#projectPickerBtn')).toContainText('Renovation');
+    await expect(page.locator('#projectPickerBtn')).toHaveText('Renovation - House');
 });
 
 
 test('the header shows the selected project after changing between products', async ({ page }) => {
     await seed(page);
-    for (const name of ['Maintenance', 'Other product', 'Construction']) {
+    const expected: [string, string][] = [
+        ['Maintenance', 'Maintenance - house'],
+        ['Other product', 'Other product - Garden'],
+        ['Construction', 'Construction - House'],
+        ['Independent', 'Independent']
+    ];
+    for (const [name, label] of expected) {
         await selectPortfolioBoard(page, name);
-        await expect(page.locator('#projectPickerBtn')).toHaveText(new RegExp(name));
+        await expect(page.locator('#projectPickerBtn')).toHaveText(label);
+        await expect(page.locator('#projectPickerBtn')).toHaveAttribute('title', label);
+        await expect(page.locator('#projectPickerBtn')).toHaveAttribute('aria-label', `Project selection: ${label}`);
         await expect(page.locator('#portfolioBoardsChips')).toBeHidden();
     }
 });
@@ -406,7 +414,7 @@ test('one import loads multiple board files and defaults a new product to the la
     await house.locator('summary').click();
     await house.getByRole('button', { name: 'US-13 · Construção', exact: true }).click();
     await expect(portfolioCard(page, 'Reparar portão')).toBeVisible();
-    await expect(page.locator('#projectPickerBtn')).toHaveText('US-13 · Construção');
+    await expect(page.locator('#projectPickerBtn')).toHaveText('US-13 · Construção - House');
 });
 
 
