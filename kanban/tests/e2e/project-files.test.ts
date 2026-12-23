@@ -12,7 +12,7 @@ test.describe('project files', () => {
 
     await page.locator('#newProjectBtn').click();
     await page.getByLabel('Project name', { exact: true }).fill('Project Alpha');
-    await page.locator('#projectAcronym').fill('ALP');
+    await page.locator('#projectAcronym').fill('ALPH');
     await page.locator('#projectSettingsModal').getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(page.locator('.header-project-picker')).toContainText('Project Alpha');

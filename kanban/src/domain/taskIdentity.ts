@@ -1,4 +1,5 @@
 import { unconvertedTimeline } from './legacySequences';
+import { isValidLegacyProjectAcronym } from './projectData';
 import type { LooseBoardData } from './types';
 
 export type TaskIdentityReservation = { version: 1; highWaterMark: number };
@@ -36,7 +37,7 @@ const TYPE_CODES = { epic: 'EP', story: 'US', task: 'TK', bug: 'BG' } as const;
 
 /** Persisted at creation; never recompute from mutable project settings. */
 export function createWorkitemDisplayId(acronym: string, task: Pick<import('./types').Task, 'id' | 'type'>): string {
-    if (!/^[A-Z]{1,4}$/.test(acronym)) throw new Error('Project Acronym must contain one to four letters.');
+    if (!isValidLegacyProjectAcronym(acronym)) throw new Error('Project Acronym must contain one to four letters.');
     return `${acronym}-${TYPE_CODES[task.type || 'task']}-${task.id}`;
 }
 
