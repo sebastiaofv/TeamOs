@@ -9,6 +9,7 @@ import type { BoardRecord, PortfolioRow } from '@/features/portfolio/types';
 import type { Language } from '@/shared/types/ui';
 import type { TranslationKey } from '@/shared/i18n';
 import { getWorkflow } from '@/domain/workflow';
+import { stripTextFormatting } from '@/domain/formattedText';
 import { createPortfolioProjectColor } from '@/domain/board';
 import {
     PLANNER_DAY_END,
@@ -353,7 +354,7 @@ function taskScore(row: PortfolioRow, query: string, boardName: string): number 
         ...row.task.tags.map((tag) => scoreText(tag, q) >= WORD_MATCH ? scoreText(tag, q) * 0.9 : 0),
         ...row.task.assignees.map((name) => scoreText(name, q) >= WORD_MATCH ? scoreText(name, q) * 0.9 : 0),
         scoreText(boardName, q) >= WORD_MATCH ? scoreText(boardName, q) * 0.6 : 0,
-        row.task.description && row.task.description.toLowerCase().includes(q.toLowerCase()) ? 40 : 0
+        row.task.description && (row.task.description.toLowerCase().includes(q.toLowerCase()) || stripTextFormatting(row.task.description).toLowerCase().includes(q.toLowerCase())) ? 40 : 0
     );
 }
 

@@ -777,3 +777,57 @@
 
 .comment-posting-as select { max-width: 180px; min-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .comment-posting-as > span { min-width: 0; max-width: 100%; }
+
+/* Formatted workitem text output (description, acceptance criteria, epic & bug fields). */
+.formatted-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.formatted-text p {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.formatted-text p + p,
+.formatted-text p + ul,
+.formatted-text ul + p,
+.formatted-text ul + ul {
+    margin-top: 0.65em;
+}
+
+.formatted-text ul {
+    margin: 0;
+    padding-left: 1.35em;
+    list-style: disc;
+}
+
+.formatted-text li {
+    margin: 0.2em 0;
+    white-space: pre-wrap;
+}
+
+.formatted-text strong {
+    font-weight: 600;
+}
+
+.formatted-text em {
+    font-style: italic;
+}
+
+.formatted-text u {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.formatted-text s {
+    text-decoration: line-through;
+}
+
+.rt-color-red { color: var(--rt-color-red); }
+.rt-color-orange { color: var(--rt-color-orange); }
+.rt-color-green { color: var(--rt-color-green); }
+.rt-color-blue { color: var(--rt-color-blue); }
+.rt-color-purple { color: var(--rt-color-purple); }
+.rt-color-muted { color: var(--rt-color-muted); }

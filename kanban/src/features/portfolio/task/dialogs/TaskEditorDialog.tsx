@@ -20,6 +20,7 @@ import { AssigneeEditor } from './editor/AssigneeEditor';
 import { TagEditor } from './editor/TagEditor';
 import { EditorSelect } from './editor/EditorSelect';
 import { ChecklistEditor } from './editor/ChecklistEditor';
+import { FormattedTextField } from '@/shared/ui/FormattedTextField';
 import { useI18n } from '@/shared/i18n';
 
 type SubmitRef = RefObject<(() => Promise<void>) | null>;
@@ -135,9 +136,9 @@ function TaskEditorForm({ vm, nameRef, submitRef }: {
                     </div>
                     <div className="form-group">
                         <label htmlFor="taskDescription">{t('task.description')}</label>
-                        <textarea id="taskDescription" {...bind('description')} />
+                        <FormattedTextField id="taskDescription" label={t('task.description')} value={form.description} onChange={(next) => update('description', next)} large />
                     </div>
-                    {(form.type === 'epic' ? ['objective', 'scope', 'businessValue'] as const : form.type === 'story' ? ['acceptanceCriteria'] as const : form.type === 'bug' ? ['stepsToReproduce', 'expectedResult', 'actualResult', 'environment'] as const : []).map((field) => <div className="form-group" key={field}><label htmlFor={`workitem-${field}`}>{t(`workitems.${field}`)}</label><textarea id={`workitem-${field}`} value={form[field] || ''} onChange={(event) => update(field, event.target.value)} /></div>)}
+                    {(form.type === 'epic' ? ['objective', 'scope', 'businessValue'] as const : form.type === 'story' ? ['acceptanceCriteria'] as const : form.type === 'bug' ? ['stepsToReproduce', 'expectedResult', 'actualResult', 'environment'] as const : []).map((field) => <div className="form-group" key={field}><label htmlFor={`workitem-${field}`}>{t(`workitems.${field}`)}</label><FormattedTextField id={`workitem-${field}`} label={t(`workitems.${field}`)} value={form[field] || ''} onChange={(next) => update(field, next)} /></div>)}
                     {(form.type || 'task') === 'task' && <div className="form-group">
                         <label id="taskTodoListLabel">{t('task.todoList')}</label>
                         <ChecklistEditor value={form.checklist} onChange={(next) => update('checklist', next)} />
