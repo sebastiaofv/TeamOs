@@ -9,7 +9,7 @@ import { validateBoardData } from '@/domain/board';
 import { cloneBoardCurrentState } from '@/domain/boardMutation';
 import { applyHierarchyAutomations, automationEffectKey, type AutomationEffect } from '@/domain/hierarchyAutomations';
 import { ControlError } from '@/domain/projectControl';
-import { assertUniqueProjectAcronym, ProjectDataError } from '@/domain/projectData';
+import { assertUniqueProjectAcronym, isValidProjectAcronym, ProjectDataError } from '@/domain/projectData';
 import { serializeBoardDataFromObject } from '@/domain/serialize';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { appendTimelineEvent, captureTaskTimelineSnapshot, getBoardTimelineData, recordTaskTimelineEvent } from '@/domain/timeline';
@@ -192,6 +192,10 @@ export function assertPublishable(next: BoardData, previous: BoardData): void {
     const firstEvent = previous.extensions.timeline?.events.length || 0;
     if (!next.extensions.timeline?.events.slice(firstEvent).some((event) => event.kind === 'board.restored')) {
         assertWorkitemTransition(next, previous);
+        const nextAcronym = next.extensions.project?.acronym;
+        if (nextAcronym !== undefined && nextAcronym !== previous.extensions.project?.acronym && !isValidProjectAcronym(nextAcronym)) {
+            throw new ProjectDataError('acronym');
+        }
     }
 }
 

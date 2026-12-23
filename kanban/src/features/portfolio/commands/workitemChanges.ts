@@ -20,7 +20,7 @@ import { assertWorkitems, childrenOf, effectivePlanning, syncWorkitemPlanning, w
 import { appendTimelineEvent, captureTaskTimelineSnapshot, ensureBoardTimelineBaseline, recordTaskTimelineEvent, createTimelineEventId } from '@/domain/timeline';
 import { annotateTimelineOperation } from '@/domain/taskHistory';
 import { createWorkitemDisplayId, ensurePermanentTaskIdentities, reserveTaskIdentities } from '@/domain/taskIdentity';
-import { syncProjectAssignments, ProjectDataError } from '@/domain/projectData';
+import { isValidProjectAcronym, syncProjectAssignments, ProjectDataError } from '@/domain/projectData';
 import { nextTaskIdForBoard, normalizeTask, touchTask } from '@/domain/task';
 import { canTransition, statusCategory, getWorkflow } from '@/domain/workflow';
 import { translateCurrent } from '@/shared/i18n';
@@ -60,7 +60,7 @@ export async function applyWorkitemChange(current: BoardRecord, mutator: BoardMu
             const acronym = await prompt(translateCurrent('project.acronymHelp'), '', { title: translateCurrent('project.acronym'), required: true });
             if (acronym === null) return false;
             project.acronym = acronym.trim().toUpperCase();
-            if (!/^[A-Z]{1,4}$/.test(project.acronym)) throw new ProjectDataError('acronym');
+            if (!isValidProjectAcronym(project.acronym)) throw new ProjectDataError('acronym');
         }
         for (const task of createdTasks) task.displayId = createWorkitemDisplayId(project.acronym, task);
         // Persist first-use legacy configuration before the creation events.

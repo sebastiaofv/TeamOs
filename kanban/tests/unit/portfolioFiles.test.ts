@@ -37,7 +37,7 @@ describe('portfolio file actions', () => {
         await actions.createNewProject('House');
         expect(write).not.toHaveBeenCalled();
         expect(settings?.data.extensions.project?.productName).toBe('House');
-        const draft = createEmptyProjectData('Planning', 'PLN');
+        const draft = createEmptyProjectData('Planning', 'PLAN');
         draft.extensions.project!.productName = 'House';
         expect(await settings!.onCreate!(draft)).toBe(true);
 
@@ -46,6 +46,30 @@ describe('portfolio file actions', () => {
         expect(appendPortfolioRecords).toHaveBeenCalledTimes(1);
         expect(appendPortfolioRecords.mock.calls[0][0][0].title).toBe('Planning');
         expect(appendPortfolioRecords.mock.calls[0][1]).toMatchObject({ selectBoardId: expect.any(String) });
+    });
+
+    it('rejects creating a project when the acronym is not exactly 4 uppercase letters', async () => {
+        const alert = vi.fn();
+        const appendPortfolioRecords = vi.fn();
+        const showSaveFilePicker = vi.fn();
+        let settings: DialogPropsByName['projectSettings'] | undefined;
+        const actions = createPortfolioFileActions({
+            alert,
+            openDialogFn: (_name, props) => { settings = fromAny(props); },
+            windowRef: { showSaveFilePicker: fromAny(showSaveFilePicker) },
+            appendPortfolioRecords
+        });
+
+        await actions.createNewProject();
+        for (const acronym of [undefined, '', 'A', 'AB', 'ABC', 'ABCDE', 'ab12']) {
+            const draft = createEmptyProjectData('Planning', 'PLAN');
+            if (acronym === undefined) delete draft.extensions.project!.acronym;
+            else draft.extensions.project!.acronym = acronym;
+            expect(await settings!.onCreate!(draft)).toBe(false);
+        }
+        expect(showSaveFilePicker).not.toHaveBeenCalled();
+        expect(appendPortfolioRecords).not.toHaveBeenCalled();
+        expect(alert).toHaveBeenCalledTimes(7);
     });
 
     it('allows multiple project files in one picker operation and imports valid files despite an invalid one', async () => {

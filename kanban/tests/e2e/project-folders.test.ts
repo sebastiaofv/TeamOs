@@ -66,7 +66,7 @@ test('creates the destination structure and asks for another name on collision',
     await mockFolderPicker(page);
     await page.locator('#newProjectBtn').click();
     await page.getByLabel('Project name', { exact: true }).fill('Folder Alpha');
-    await page.locator('#projectAcronym').fill('FAL');
+    await page.locator('#projectAcronym').fill('FALP');
     await page.locator('#projectSettingsModal').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('.header-project-picker')).toContainText('Folder Alpha');
     await identifyOpenProjects(page);
@@ -75,14 +75,14 @@ test('creates the destination structure and asks for another name on collision',
     expect((await readFolderJson(page, 'folder-alpha/history.json')).schemaVersion).toBe(1);
     await page.locator('#newProjectBtn').click();
     await page.getByLabel('Project name', { exact: true }).fill('Folder Alpha');
-    await page.locator('#projectAcronym').fill('FBL');
+    await page.locator('#projectAcronym').fill('FBLP');
     await page.locator('#projectSettingsModal').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('#appMessageModal')).toContainText('already exists');
     await page.locator('#appMessageModal input').fill('folder-beta');
     await page.locator('#appMessageModal').getByRole('button', { name: 'OK', exact: true }).click();
     await expectProjectCount(page, 2);
-    expect((await readFolderJson(page, 'folder-alpha/project.json')).project.acronym).toBe('FAL');
-    expect((await readFolderJson(page, 'folder-beta/project.json')).project.acronym).toBe('FBL');
+    expect((await readFolderJson(page, 'folder-alpha/project.json')).project.acronym).toBe('FALP');
+    expect((await readFolderJson(page, 'folder-beta/project.json')).project.acronym).toBe('FBLP');
 });
 
 test('reports incomplete projects, keeps valid siblings, and defers corrupt history and missing binary errors', async ({ page }) => {
@@ -145,7 +145,7 @@ test('writes valid append-only history using real browser file streams with Unic
     await page.evaluate(() => { window.showDirectoryPicker = async () => navigator.storage.getDirectory(); });
     await page.locator('#newProjectBtn').click();
     await page.getByLabel('Project name', { exact: true }).fill('Native folder');
-    await page.locator('#projectAcronym').fill('NAT');
+    await page.locator('#projectAcronym').fill('NATV');
     await page.locator('#projectSettingsModal').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('.header-project-picker')).toContainText('Native folder');
     await identifyOpenProjects(page);
@@ -181,7 +181,7 @@ test('standalone: creates a project subfolder and closes the creation dialog', a
     await mockFolderPicker(page);
     await page.locator('#newProjectBtn').click();
     await page.getByLabel('Project name', { exact: true }).fill('Standalone project');
-    await page.locator('#projectAcronym').fill('STN');
+    await page.locator('#projectAcronym').fill('STND');
     await page.locator('#projectSettingsModal').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('#projectSettingsModal')).toHaveCount(0);
     expect(await page.evaluate(() => window.__folderDisk.directories)).toContain('standalone-project/attachments');

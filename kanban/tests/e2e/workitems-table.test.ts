@@ -788,7 +788,7 @@ test.describe('workitems table', () => {
     await mockNewProjectFlow(page, { fileName: 'empty-table.json' });
     await page.locator('#newProjectBtn').click();
     await page.locator('#projectName').fill('New table project');
-    await page.locator('#projectAcronym').fill('NTP');
+    await page.locator('#projectAcronym').fill('NTPR');
     await page.locator('#projectSettingsModal').getByRole('button', { name: 'Save', exact: true }).click();
     await openTable(page);
     await expect(tableRows(page)).toHaveCount(0);

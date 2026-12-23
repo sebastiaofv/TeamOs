@@ -370,12 +370,18 @@ test('creating within a product opens settings with required name and acronym an
     // Wait for the deferred native validation before editing the draft.
     await expect(page.locator('#projectAcronym')).toBeFocused();
     await page.getByLabel('Project name', { exact: true }).fill('Renovation');
-    await page.locator('#projectAcronym').fill('REN');
+    for (const short of ['R', 'RE', 'REN']) {
+        await page.locator('#projectAcronym').fill(short);
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(dialog).toBeVisible();
+        expect(await page.evaluate(() => window.__newProjectWrites || [])).toEqual([]);
+    }
+    await page.locator('#projectAcronym').fill('RENO');
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog).toBeHidden();
     const saved = JSON.parse((await page.evaluate(() => window.__newProjectWrites || []))[0]);
     expect(saved.board.settings.title).toBe('Renovation');
-    expect(saved.extensions.project).toMatchObject({ productName: 'House', acronym: 'REN', description: '', members: [] });
+    expect(saved.extensions.project).toMatchObject({ productName: 'House', acronym: 'RENO', description: '', members: [] });
     await expect(page.locator('#projectPickerBtn')).toContainText('Renovation');
 });
 

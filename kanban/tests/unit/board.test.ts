@@ -307,6 +307,25 @@ describe('createEmptyProjectData', () => {
     expect(data.board.columns).toEqual(expected);
     expect(data.board.columns.every((col) => Object.keys(col).sort().join(',') === 'status,title')).toBe(true);
   });
+
+  it('always generates a valid 4-letter uppercase default acronym regardless of title length', () => {
+    expect(createEmptyProjectData('Checkout').extensions.project?.acronym).toBe('CHEC');
+    expect(createEmptyProjectData('My Project').extensions.project?.acronym).toBe('MYPR');
+    expect(createEmptyProjectData('App').extensions.project?.acronym).toBe('APPX');
+    expect(createEmptyProjectData('AI').extensions.project?.acronym).toBe('AIXX');
+    expect(createEmptyProjectData('A').extensions.project?.acronym).toBe('AXXX');
+    expect(createEmptyProjectData('A1').extensions.project?.acronym).toBe('AXXX');
+    expect(createEmptyProjectData('').extensions.project?.acronym).toBe('PROJ');
+    expect(createEmptyProjectData('   ').extensions.project?.acronym).toBe('PROJ');
+    expect(createEmptyProjectData('1234!@#').extensions.project?.acronym).toBe('PROJ');
+    expect(createEmptyProjectData(null).extensions.project?.acronym).toBe('PROJ');
+    expect(createEmptyProjectData(undefined).extensions.project?.acronym).toBe('PROJ');
+    for (const title of ['Checkout', 'App', 'AI', 'A', '', '123', 'Áb', null, undefined]) {
+      const data = createEmptyProjectData(title);
+      expect(data.extensions.project?.acronym).toMatch(/^[A-Z]{4}$/);
+      expect(() => validateBoardData(data)).not.toThrow();
+    }
+  });
 });
 
 describe('isAcceptedBoardSettingsShape', () => {
