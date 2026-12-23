@@ -146,6 +146,8 @@ test('curated choices are local to the project and neither the task editor nor p
     await expect(page.locator('#taskAssigneeItems')).toContainText('Rui');
     await page.locator('#taskTagNewItem').selectOption('bug'); await page.locator('#taskTagAddBtn').click();
     await page.locator('#taskModalSaveBtn').click(); await expect(page.locator('#taskModal')).toBeHidden();
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await page.locator('#taskDetailModalCloseBtn').click();
     await waitForBoardWrites(page);
     expect((await readSavedBoard(page, 'p')).board.tasks[0]).toMatchObject({ assignees: ['Ana', 'Rui'], responsible: 'Rui', tags: ['bug'] });
     await page.locator('#portfolioSearchBtn').click();

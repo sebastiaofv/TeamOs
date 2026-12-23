@@ -130,7 +130,8 @@ for (const entryPoint of ['details', 'card']) {
     const saved = (await readSavedBoard(page, 'p1')).board.tasks[0];
     expect(saved.title).toBe('Edited workitem');
     expect(saved.attachments).toEqual(originalAttachments);
-    await portfolioCard(page, 'Edited workitem').click();
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await expect(page.locator('#detailTitle')).toHaveText('Edited workitem');
     await page.getByRole('tab', { name: 'Attachments', exact: true }).click();
     await expect(page.locator('#detailAttachments .detail-attachment-name')).toHaveText(['new.txt', 'middle.txt', 'old.txt']);
     await page.setInputFiles('#taskAttachmentsInput', { name: 'after-edit.txt', mimeType: 'text/plain', buffer: Buffer.from('after edit') });

@@ -303,14 +303,20 @@ export function createTaskActions({ getState, commitState, getBoardRecord, findP
         }
 
         if (editor?.mode === 'edit') {
-            const { boardId, taskId } = editor;
+            const { boardId, taskId, returnToDetail } = editor;
             await runPortfolioTaskMutation(boardId, taskId, (task, boardRecord) => {
                 Object.assign(task, commonFields);
                 if (boardRecord?.data) {
                     setTaskAttachments(boardRecord.data, taskId, draft.attachments);
                 }
                 return true;
-            }, { onMutated: closeTaskEditor });
+            }, { onMutated: () => {
+                dismissTaskEditor();
+                const parentReturnToDetail = returnToDetail?.boardId === boardId && returnToDetail.taskId === taskId
+                    ? returnToDetail.returnToDetail
+                    : returnToDetail;
+                openPortfolioTaskDetails(boardId, taskId, { returnToDetail: parentReturnToDetail });
+            } });
             return;
         }
 
