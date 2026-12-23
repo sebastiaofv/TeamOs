@@ -540,6 +540,8 @@ test.describe('roadmap', () => {
     await page.locator('#taskDescription').fill('Latest description');
     await page.locator('#taskModal .btn-primary').click();
     await expect(page.locator('#taskModal')).toBeHidden();
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await page.locator('#taskDetailModalCloseBtn').click();
 
     await showTimeline(page);
     await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();

@@ -10,7 +10,8 @@ test('multi-field saves form one read-only history operation; filters and tabs p
     await page.locator('#taskName').fill('Edited');
     await page.locator('#taskDescription').fill('Clarified\nSecond line');
     await page.locator('#taskModal .btn-primary').click();
-    await portfolioCard(page, 'Edited').click();
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await expect(page.locator('#detailTitle')).toHaveText('Edited');
     await expect(page.getByRole('tab', { name: 'Details', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: 'History', exact: true }).click();
     await expect(page.locator('.history-entry')).toHaveCount(1);

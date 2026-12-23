@@ -5,7 +5,7 @@ import { normalizeTask } from '@/domain/task';
 import { buildTaskDraft } from '@/domain/taskDraft';
 import { createAppStore } from '@/features/portfolio/state/store';
 import { createPortfolioMutationActions } from '@/features/portfolio/commands/portfolioCommands';
-import type { TaskEditorViewModel } from '@/features/portfolio/types';
+import type { TaskDetailViewModel, TaskEditorViewModel } from '@/features/portfolio/types';
 
 function setup() {
     const data = createEmptyProjectData('Project', 'PRJ');
@@ -95,5 +95,95 @@ describe('Creation detail navigation', () => {
         actions.openPortfolioCreateRelatedTask('p', 1, 'related'); await save('Related item');
         store.setState((state) => ({ portfolioBoards: state.portfolioBoards.map((board) => ({ ...board, data: { ...board.data, board: { ...board.data.board, tasks: board.data.board.tasks.filter((task) => task.id !== 1) } } })) }));
         actions.closeTaskDetail(); expect(store.getState().activeDialog).toBeNull();
+    });
+
+    it('returns to workitem details after saving an edit opened from top-level detail or directly', async () => {
+        const { actions, store, save } = setup();
+        const detailTitle = () => (fromAny(store.getState().dialogProps!) as TaskDetailViewModel).fields.title;
+        actions.openPortfolioTaskDetails('p', 1);
+        actions.editPortfolioTask('p', 1);
+        expect(store.getState().activeDialog).toBe('taskEditor');
+        await save('Updated epic from detail');
+        expect(store.getState().activeDialog).toBe('taskDetail');
+        expect(store.getState().taskEditorContext).toBeNull();
+        expect(store.getState().portfolioDetailContext).toEqual({ boardId: 'p', taskId: 1, readOnly: false });
+        expect(detailTitle()).toBe('Updated epic from detail');
+        actions.closeTaskDetail();
+        expect(store.getState().activeDialog).toBeNull();
+        expect(store.getState().portfolioDetailContext).toBeNull();
+
+        // Direct edit (without prior detail modal, e.g., from board/table/roadmap/shortcut)
+        actions.editPortfolioTask('p', 1);
+        expect(store.getState().activeDialog).toBe('taskEditor');
+        await save('Updated epic directly');
+        expect(store.getState().activeDialog).toBe('taskDetail');
+        expect(store.getState().portfolioDetailContext).toEqual({ boardId: 'p', taskId: 1, readOnly: false });
+        expect(detailTitle()).toBe('Updated epic directly');
+        actions.closeTaskDetail();
+        expect(store.getState().activeDialog).toBeNull();
+    });
+
+    it('preserves a deep Epic -> Story -> Task returnToDetail chain across repeated edits and saves', async () => {
+        const { actions, store, save } = setup();
+        const detailTitle = () => (fromAny(store.getState().dialogProps!) as TaskDetailViewModel).fields.title;
+        actions.openPortfolioTaskDetails('p', 1);
+        actions.openPortfolioCreateChildTask('p', 1, 'story'); await save('Story');
+        actions.openPortfolioCreateChildTask('p', 2, 'task'); await save('Task');
+        expect(store.getState().portfolioDetailContext?.taskId).toBe(3);
+
+        actions.editPortfolioTask('p', 3);
+        await save('Task v2');
+        expect(store.getState().activeDialog).toBe('taskDetail');
+        expect(store.getState().portfolioDetailContext?.taskId).toBe(3);
+        expect(store.getState().portfolioDetailContext?.returnToDetail?.taskId).toBe(2);
+        expect(store.getState().portfolioDetailContext?.returnToDetail?.returnToDetail?.taskId).toBe(1);
+        expect(detailTitle()).toBe('Task v2');
+
+        // Editing a second time must not duplicate task 3 on the return stack
+        actions.editPortfolioTask('p', 3);
+        await save('Task v3');
+        expect(store.getState().portfolioDetailContext?.taskId).toBe(3);
+        expect(store.getState().portfolioDetailContext?.returnToDetail?.taskId).toBe(2);
+        expect(detailTitle()).toBe('Task v3');
+
+        actions.closeTaskDetail(); expect(store.getState().portfolioDetailContext?.taskId).toBe(2);
+        actions.closeTaskDetail(); expect(store.getState().portfolioDetailContext?.taskId).toBe(1);
+        actions.closeTaskDetail(); expect(store.getState().activeDialog).toBeNull();
+    });
+
+    it('keeps the editor open when validation fails while editing', async () => {
+        const { actions, store, alert } = setup();
+        actions.openPortfolioTaskDetails('p', 1);
+        actions.editPortfolioTask('p', 1);
+        const vm: TaskEditorViewModel = fromAny(store.getState().dialogProps!);
+        const result = await actions.saveTask(buildTaskDraft({ ...vm.initial, blocked: true, blockerReason: '' }));
+        expect(result).toEqual({ focusField: 'blockerReason' });
+        expect(alert).toHaveBeenCalled();
+        expect(store.getState().activeDialog).toBe('taskEditor');
+        expect(store.getState().taskEditorContext).toEqual({ mode: 'edit', boardId: 'p', taskId: 1 });
+    });
+
+    it('preserves Cancel behavior when editing from top-level detail, directly, or from a nested chain', async () => {
+        const { actions, store, save } = setup();
+        // Cancel edit opened from top-level detail closes completely
+        actions.openPortfolioTaskDetails('p', 1);
+        actions.editPortfolioTask('p', 1);
+        actions.closeTaskEditor();
+        expect(store.getState().activeDialog).toBeNull();
+        expect(store.getState().portfolioDetailContext).toBeNull();
+
+        // Cancel edit opened directly closes completely
+        actions.editPortfolioTask('p', 1);
+        actions.closeTaskEditor();
+        expect(store.getState().activeDialog).toBeNull();
+
+        // Cancel edit opened from nested detail restores the nested detail and its parent chain
+        actions.openPortfolioTaskDetails('p', 1);
+        actions.openPortfolioCreateChildTask('p', 1, 'story'); await save('Story');
+        actions.editPortfolioTask('p', 2);
+        actions.closeTaskEditor();
+        expect(store.getState().activeDialog).toBe('taskDetail');
+        expect(store.getState().portfolioDetailContext?.taskId).toBe(2);
+        expect(store.getState().portfolioDetailContext?.returnToDetail?.taskId).toBe(1);
     });
 });

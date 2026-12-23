@@ -92,7 +92,8 @@ test('edit and creation forms keep Pull Requests exclusively in the dedicated de
     await page.locator('#taskModalSaveBtn').click();
     await expect.poll(async () => (await readSavedBoard(page, 'p')).board.tasks[0].title).toBe('Updated title');
     expect((await readSavedBoard(page, 'p')).board.tasks[0].pullRequests).toEqual([first]);
-    await portfolioCard(page, 'Updated title').click();
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await expect(page.locator('#detailTitle')).toHaveText('Updated title');
     await page.getByRole('tab', { name: 'Pull Requests', exact: true }).click();
     await add(page.locator('#taskDetailModal .pull-request-links'), internal);
     await expect.poll(async () => (await readSavedBoard(page, 'p')).board.tasks[0].pullRequests).toEqual([first, internal]);

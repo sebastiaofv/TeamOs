@@ -902,4 +902,114 @@ test.describe('task editor', () => {
       Array.from(document.querySelectorAll<HTMLOptionElement>('#taskTagNewItem option')).map((option) => option.value).filter(Boolean)
     ))).toEqual(['bug', 'ui']);
   });
+
+  test('saving an edited workitem via button or Ctrl+Enter returns to its detail view with updated fields, while Cancel and Escape close the editor', async ({ page }) => {
+    await seedPortfolioBoards(page, [
+      {
+        id: 'p1',
+        title: 'Project One',
+        hasHandle: true,
+        tasks: [{ id: 1, title: 'Initial title', description: 'Initial desc', status: 'to-do' }]
+      }
+    ], { selectedBoardId: 'p1' });
+
+    // Save via Save button returns to detail view with updated fields
+    await portfolioCard(page, 'Initial title').click();
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await page.locator('#taskDetailEditBtn').click();
+    await expect(page.locator('#taskModal')).toBeVisible();
+    await page.locator('#taskName').fill('Saved via button');
+    await page.locator('#taskDescription').fill('Updated description via button');
+    await page.locator('#taskModalSaveBtn').click();
+
+    await expect(page.locator('#taskModal')).toHaveCount(0);
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await expect(page.locator('#detailTitle')).toHaveText('Saved via button');
+    await expect(page.locator('#detailDescription')).toHaveText('Updated description via button');
+
+    // Save via Ctrl+Enter returns to detail view with updated fields
+    await page.locator('#taskDetailEditBtn').click();
+    await expect(page.locator('#taskModal')).toBeVisible();
+    await page.locator('#taskName').fill('Saved via shortcut');
+    await page.locator('#taskDescription').click();
+    await page.locator('#taskDescription').fill('Updated description via Ctrl+Enter');
+    await page.keyboard.press('Control+Enter');
+
+    await expect(page.locator('#taskModal')).toHaveCount(0);
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await expect(page.locator('#detailTitle')).toHaveText('Saved via shortcut');
+    await expect(page.locator('#detailDescription')).toHaveText('Updated description via Ctrl+Enter');
+
+    // Closing the detail modal afterwards closes completely (no duplicate back-stack entry)
+    await page.locator('#taskDetailModalCloseBtn').click();
+    await expect(page.locator('#taskDetailModal')).toHaveCount(0);
+
+    // Direct edit from board shortcut ('e') also returns to detail view on Save
+    await portfolioCard(page, 'Saved via shortcut').hover();
+    await page.keyboard.press('e');
+    await expect(page.locator('#taskModal')).toBeVisible();
+    await page.locator('#taskName').fill('Edited from board shortcut');
+    await page.locator('#taskModalSaveBtn').click();
+    await expect(page.locator('#taskModal')).toHaveCount(0);
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await expect(page.locator('#detailTitle')).toHaveText('Edited from board shortcut');
+
+    // Cancel and Escape still close the editor without saving or reopening top-level detail
+    await page.locator('#taskDetailEditBtn').click();
+    await page.locator('#taskName').fill('Discarded via cancel');
+    await page.locator('#taskModalCancelBtn').click();
+    await expect(page.locator('#taskModal')).toHaveCount(0);
+    await expect(page.locator('#taskDetailModal')).toHaveCount(0);
+
+    await openTaskEditor(page, 'Edited from board shortcut');
+    await page.locator('#taskName').fill('Discarded via Escape');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#taskModal')).toHaveCount(0);
+    await expect(page.locator('#taskDetailModal')).toHaveCount(0);
+
+    await waitForBoardWrites(page);
+    const saved = await readSavedBoard(page, 'p1');
+    expect(saved.board.tasks[0]).toMatchObject({
+      title: 'Edited from board shortcut',
+      description: 'Updated description via Ctrl+Enter'
+    });
+  });
+
+  test('saving an edited nested workitem preserves the Epic -> Story -> Task returnToDetail chain', async ({ page }) => {
+    await seedPortfolioBoards(page, [
+      {
+        id: 'p1',
+        title: 'Hierarchy Project',
+        hasHandle: true,
+        tasks: [
+          { id: 1, type: 'epic', title: 'Parent Epic', status: 'to-do' },
+          { id: 2, type: 'story', title: 'Child Story', parentId: 1, status: 'to-do' },
+          { id: 3, type: 'task', title: 'Nested Task', parentId: 2, status: 'to-do' }
+        ]
+      }
+    ], { selectedBoardId: 'p1' });
+
+    await page.locator('[data-view-mode="table"]').click();
+    await page.locator('#workitemsTable tbody').getByRole('button', { name: 'Parent Epic', exact: true }).click();
+    await expect(page.locator('#detailTitle')).toHaveText('Parent Epic');
+    await page.locator('.workitem-hierarchy').getByRole('button', { name: 'Child Story', exact: true }).click();
+    await expect(page.locator('#detailTitle')).toHaveText('Child Story');
+    await page.locator('.workitem-hierarchy').getByRole('button', { name: 'Nested Task', exact: true }).click();
+    await expect(page.locator('#detailTitle')).toHaveText('Nested Task');
+
+    await page.locator('#taskDetailEditBtn').click();
+    await page.locator('#taskName').fill('Nested Task Updated');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.locator('#taskModal')).toHaveCount(0);
+    await expect(page.locator('#taskDetailModal')).toBeVisible();
+    await expect(page.locator('#detailTitle')).toHaveText('Nested Task Updated');
+
+    // Unwind Task -> Story -> Epic -> Table
+    await page.locator('#taskDetailModalFooterCloseBtn').click();
+    await expect(page.locator('#detailTitle')).toHaveText('Child Story');
+    await page.locator('#taskDetailModalFooterCloseBtn').click();
+    await expect(page.locator('#detailTitle')).toHaveText('Parent Epic');
+    await page.locator('#taskDetailModalFooterCloseBtn').click();
+    await expect(page.locator('#taskDetailModal')).toHaveCount(0);
+  });
 });

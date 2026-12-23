@@ -392,7 +392,7 @@ export const DOCS_PT: DocSection[] = [
                         ['Bloqueada', 'Um bloqueio manual que exige um motivo.'],
                         ['Fase / Marco / Sprint', 'Associações de planeamento; consulte [Planeamento](plan-inheritance).']
                     ] },
-                    { kind: 'p', text: 'Guardar um novo workitem abre os seus detalhes. As propriedades editáveis na barra lateral são guardadas ao alterar; os Story Points estão aí disponíveis para unidades de planeamento elegíveis. Os separadores organizam Detalhes, Relações, Anexos, Comentários, Pull requests e Histórico; Epics não têm o separador Pull requests. Prima [[Ctrl/⌘]] + [[Enter]] para guardar no editor. **Eliminar**, no menu ⋯ dos detalhes, remove o workitem definitivamente após confirmação.' }
+                    { kind: 'p', text: 'Guardar um workitem novo ou editado abre os seus detalhes. As propriedades editáveis na barra lateral são guardadas ao alterar; os Story Points estão aí disponíveis para unidades de planeamento elegíveis. Os separadores organizam Detalhes, Relações, Anexos, Comentários, Pull requests e Histórico; Epics não têm o separador Pull requests. Prima [[Ctrl/⌘]] + [[Enter]] para guardar no editor. **Eliminar**, no menu ⋯ dos detalhes, remove o workitem definitivamente após confirmação.' }
                 ],
                 related: ['wi-types', 'wi-collab', 'agile-backlog']
             },
