@@ -4,6 +4,7 @@ import { isRecord, normalizeTimestamp, nowIso } from './util';
 import { cloneSerializable } from './serializable';
 import { parseRoadmapIsoDate } from './roadmap';
 import { validateCommentInput } from './comments';
+import { retainControlContext } from './controlHistory';
 import { ProjectDataError, getProjectData } from './projectData';
 
 export type ControlErrorCode = 'invalid' | 'references' | 'authorRequired' | 'stale' | 'dates' | 'materializedDateRequired';
@@ -148,6 +149,23 @@ export function saveControlRecord(data: BoardData, input: ControlRecord, author:
     const next: ProjectControl = { version: 3, lastNumber: before ? lastNumber : lastNumber + 1, records: [...extension.records.filter((item) => item.id !== record.id), record] };
     parseProjectControl(next); data.extensions.projectControl = next;
     return record;
+}
+/** Delete a Project Control record while preserving its monotonic sequence number and canonical history/comments. */
+export function deleteControlRecord(data: BoardData, recordId: string): ControlRecord {
+    const extension = data.extensions.projectControl;
+    const removed = extension?.records.find((record) => record.id === recordId);
+    if (!extension || !removed) throw new ControlError('stale', 'Project Control record no longer exists.');
+    const lastNumber = highestControlNumber(unconvertedTimeline(data)?.events || [], extension.lastNumber);
+    // Preserve canonical comments and record history before removing the record from the active roster.
+    if (removed.comments.length || removed.history.length) retainControlContext(data, data);
+    const next: ProjectControl = {
+        version: 3,
+        lastNumber,
+        records: extension.records.filter((record) => record.id !== recordId)
+    };
+    parseProjectControl(next);
+    data.extensions.projectControl = next;
+    return removed;
 }
 /** Keep the existing work calculation. A pending acceptance caps completion at 99%. */
 export function gateControlProgress(data: BoardData, kind: 'phases' | 'milestones', ids: ReadonlySet<string>, percent: number | null): number | null {

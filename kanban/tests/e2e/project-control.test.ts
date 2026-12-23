@@ -517,6 +517,129 @@ test('historical timeline selections show only records and comments available at
     await page.locator('.timeline-event-item[data-event-index="0"]').click();
     await expect(page.getByRole('button', { name: 'Latest only', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'New record', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    await expect(dialog(page).getByRole('button', { name: 'Record actions', exact: true })).toHaveCount(0);
+    await dialog(page).getByRole('button', { name: 'Close', exact: true }).last().click();
+});
+
+test('deletes risks, decisions and deliverables with confirmation, preserves monotonic IDs, removes deliverable gate and supports timeline restore', async ({ page }) => {
+    await seed(page);
+
+    // 1. Delete a Risk (cancel first, then confirm) and verify sequence does not reuse numbers.
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    const actionsBtn = dialog(page).getByRole('button', { name: 'Record actions', exact: true });
+    await expect(actionsBtn).toBeVisible();
+    await actionsBtn.click();
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+    const confirmDialog = page.getByRole('alertdialog');
+    await expect(confirmDialog).toBeVisible();
+    await expect(confirmDialog).toContainText('ATL-RK-1 · Supplier availability');
+    await confirmDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog(page)).toBeVisible();
+
+    await actionsBtn.click();
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+    await expect(confirmDialog).toBeVisible();
+    await confirmDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Supplier availability', exact: true })).toHaveCount(0);
+    await waitForBoardWrites(page);
+
+    // 2. Delete a Decision in Portuguese and verify localized confirmation and timeline event text.
+    await page.getByRole('tab', { name: 'Decisions', exact: true }).click();
+    await toggleLanguage(page);
+    await page.getByRole('button', { name: 'Choose supported runtime', exact: true }).click();
+    await dialog(page).getByRole('button', { name: 'Ações do registo', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Eliminar', exact: true }).click();
+    await expect(confirmDialog).toContainText('ATL-DC-4 · Choose supported runtime');
+    await confirmDialog.getByRole('button', { name: 'Eliminar', exact: true }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Choose supported runtime', exact: true })).toHaveCount(0);
+    await toggleLanguage(page);
+
+    // 3. Delete a pending Deliverable and verify the 99% completion gate on phases/milestones is immediately removed.
+    await page.getByRole('tab', { name: 'Deliverables', exact: true }).click();
+    await page.getByRole('button', { name: 'Release package', exact: true }).click();
+    await dialog(page).getByRole('button', { name: 'Record actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+    await expect(confirmDialog).toContainText('ATL-DL-6 · Release package');
+    await expect(confirmDialog).toContainText('99%');
+    await confirmDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Release package', exact: true })).toHaveCount(0);
+    await waitForBoardWrites(page);
+
+    await page.getByRole('button', { name: 'Roadmap', exact: true }).click();
+    await page.getByRole('button', { name: 'Expand all', exact: true }).click();
+    for (const id of ['launch', 'build', 'review']) {
+        await expect(page.locator(`[data-roadmap-kind="phase"][data-roadmap-id="${id}"] .roadmap-row-timeline-bar`)).toHaveAttribute('data-progress', '100');
+    }
+    await expect(page.locator('[data-roadmap-id="release"].milestone-annotation')).toHaveAccessibleName(/100%/);
+
+    // 4. Creating a new record allocates the next monotonic number (never reusing deleted IDs).
+    await page.getByRole('button', { name: 'Project Control', exact: true }).click();
+    await page.getByRole('button', { name: 'New record', exact: true }).click();
+    await expect(dialog(page).getByRole('button', { name: 'Record actions', exact: true })).toHaveCount(0);
+    await dialog(page).getByLabel('Title', { exact: true }).fill('Post-delete risk');
+    await dialog(page).getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await waitForBoardWrites(page);
+    const saved = await readSavedBoard(page, 'control');
+    expect(saved.extensions.projectControl.lastNumber).toBe(9);
+    expect(saved.extensions.projectControl.records.find((item: { title: string }) => item.title === 'Post-delete risk')?.id).toBe('ATL-RK-9');
+
+    // 5. Historical preview shows deleted records at earlier points and allows restoring them.
+    await showTimeline(page);
+    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
+    await page.locator('.timeline-event-item[data-event-index="0"]').click();
+    await expect(page.getByRole('button', { name: 'Supplier availability', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Restore this state', exact: true }).click();
+    await waitForBoardWrites(page);
+    await expect(page.getByRole('button', { name: 'Supplier availability', exact: true })).toBeVisible();
+});
+
+test('read-only projects hide the delete menu in Project Control dialogs', async ({ page }) => {
+    await seed(page, false);
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    await expect(dialog(page).getByRole('button', { name: 'Record actions', exact: true })).toHaveCount(0);
+});
+
+test('keyboard Escape closes the delete actions menu without closing the Project Control dialog', async ({ page }) => {
+    await seed(page);
+    await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    const actionsBtn = dialog(page).getByRole('button', { name: 'Record actions', exact: true });
+    await actionsBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toHaveCount(0);
+    await expect(dialog(page)).toBeVisible();
+});
+
+test('deleting a record from Dashboard or Roadmap associations updates both views cleanly', async ({ page }) => {
+    await seed(page);
+    await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+    await expect(page.locator('[data-dashboard-control="ATL-RK-1"]')).toBeVisible();
+    await page.locator('[data-dashboard-control="ATL-RK-1"]').getByRole('button', { name: 'Supplier availability', exact: true }).click();
+    await dialog(page).getByRole('button', { name: 'Record actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.locator('[data-dashboard-control="ATL-RK-1"]')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Roadmap', exact: true }).click();
+    await page.getByRole('button', { name: 'Expand all', exact: true }).click();
+    await page.getByRole('button', { name: 'Build', exact: true }).click();
+    const roadmap = page.locator('#roadmapEntityModal');
+    await roadmap.getByRole('button', { name: 'Release package', exact: true }).click();
+    await dialog(page).getByRole('button', { name: 'Record actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(roadmap).toBeVisible();
+    await expect(roadmap.getByRole('button', { name: 'Release package', exact: true })).toHaveCount(0);
+    await roadmap.getByRole('button', { name: 'Save Item', exact: true }).click();
+    await expect(roadmap).toHaveCount(0);
 });
 
 for (const width of [1280, 390]) for (const dark of [false, true]) {

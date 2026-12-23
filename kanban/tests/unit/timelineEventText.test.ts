@@ -15,6 +15,10 @@ describe('describeTimelineEvent', () => {
       .toBe('Projeto restaurado a partir da linha temporal');
     expect(describeTimelineEvent(event('task.updated', 'Task updated: Ship: v2'), 'pt')).toBe('Tarefa atualizada: Ship: v2');
     expect(describeTimelineEvent(event('task.status.changed', 'Status changed: Write spec'), 'pt')).toBe('Estado alterado: Write spec');
+    expect(describeTimelineEvent(event('board.control.deleted', 'Project Control deleted: ATL-DC-4 · Choose supported runtime'), 'pt'))
+      .toBe('Controlo do projeto eliminado: ATL-DC-4 · Choose supported runtime');
+    expect(describeTimelineEvent(event('board.control.deleted', 'Project Control deleted: ATL-DC-4 · Choose supported runtime'), 'en'))
+      .toBe('Project Control deleted: ATL-DC-4 · Choose supported runtime');
   });
 
   it('keeps the saved English wording in English', () => {
