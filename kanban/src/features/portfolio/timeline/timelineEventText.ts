@@ -34,6 +34,7 @@ const DESCRIPTORS: Record<string, readonly Descriptor[]> = {
     'task.status.changed': [{ key: 'timeline.statusChanged' }],
     'task.updated': [{ key: 'timeline.taskUpdated' }],
     'task.relations.updated': [{ key: 'relations.event' }],
+    'board.control.deleted': [{ key: 'timeline.controlDeleted' }],
     'roadmap.updated': [{ key: 'roadmap.entityUpdatedSummary', words: ROADMAP_WORDS }],
     'roadmap.bulk-assigned': [
         { key: 'roadmap.sprintCreatedSummary', words: TASK_COUNT_WORDS },

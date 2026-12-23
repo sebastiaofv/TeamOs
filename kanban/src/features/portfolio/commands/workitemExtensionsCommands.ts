@@ -6,7 +6,7 @@ import { setBoardColumnVisibility } from '@/domain/boardView';
 import { CommentError } from '@/domain/commentImages';
 import { buildComment, getComments, validateCommentInput, type CommentInput } from '@/domain/comments';
 import { allPermanentRelations, assertPermanentGraph, referenceFor, relationPairKey } from '@/domain/permanentRelations';
-import { controlRecords, parseProjectControl, saveControlRecord, type ControlRecord } from '@/domain/projectControl';
+import { controlRecords, deleteControlRecord, parseProjectControl, saveControlRecord, type ControlRecord } from '@/domain/projectControl';
 import { ProjectDataError } from '@/domain/projectData';
 import { parsePullRequestLinks, PullRequestLinkError } from '@/domain/pullRequests';
 import { areSerializableValuesEqual, cloneSerializable } from '@/domain/serializable';
@@ -39,7 +39,8 @@ export function createWorkitemExtensionActions(
         runPortfolioTaskMutation,
         alert,
         confirm,
-        choose
+        choose,
+        closeDialogFn
     } = context;
 
     // --- Comments ---
@@ -222,6 +223,65 @@ export function createWorkitemExtensionActions(
         return applied || unchanged;
     }
 
+    async function deleteProjectControl(boardId: string, recordId: string, options: { onApplied?: () => void } = {}): Promise<boolean> {
+        const boardRecord = getBoardRecord(boardId);
+        const record = controlRecords(boardRecord?.data).find((item) => item.id === recordId);
+        if (!boardRecord || !record) return false;
+        if (!canUsePortfolioTaskMutations(boardId)) {
+            notifyPortfolioMutationUnavailable(boardId);
+            return false;
+        }
+        const typeLabel = translateCurrent(`control.type.${record.kind}`);
+        const title = String(record.title || '').trim() || record.id;
+        const roadmap = boardRecord.data.extensions.roadmap;
+        const relatedNames = [
+            ...record.related.phaseIds.map((id) => roadmap?.phases.find((phase) => phase.id === id)?.title || id),
+            ...record.related.milestoneIds.map((id) => roadmap?.milestones.find((milestone) => milestone.id === id)?.title || id)
+        ];
+        const impactParts: string[] = [];
+        if (relatedNames.length) {
+            impactParts.push(translateCurrent('control.deleteImpactRelated', { items: relatedNames.join(', ') }));
+        }
+        if (record.kind === 'deliverables' && record.status !== 'accepted' && relatedNames.length) {
+            impactParts.push(translateCurrent('control.deleteImpactGate'));
+        }
+        const impact = impactParts.length ? `\n\n${impactParts.join('\n\n')}` : '';
+        const confirmed = await confirm(
+            translateCurrent('control.deleteQuestion', { id: record.id, title }) + impact,
+            {
+                title: translateCurrent('control.deleteTitle', { type: typeLabel.toLowerCase() }),
+                confirmLabel: translateCurrent('common.delete'),
+                danger: true
+            }
+        );
+        if (!confirmed) return false;
+
+        const author = projectActor(boardId)?.name;
+        return runPortfolioBoardMutation(boardId, (data) => {
+            const removed = deleteControlRecord(data, recordId);
+            appendTimelineEvent(data, {
+                kind: 'board.control.deleted',
+                entityType: 'board',
+                entityId: removed.id,
+                summary: `Project Control deleted: ${removed.id} · ${removed.title}`,
+                snapshot: createBoardStateSnapshot(data),
+                meta: { ...(author ? { author } : {}), controlId: removed.id }
+            });
+            return true;
+        }, {
+            onMutated: () => {
+                const state = getState();
+                const props = state.activeDialog === 'projectControl'
+                    ? state.dialogProps as { boardId?: string; recordId?: string } | null
+                    : null;
+                if (props?.boardId === boardId && props.recordId === recordId) {
+                    closeDialogFn('projectControl');
+                }
+                options.onApplied?.();
+            }
+        });
+    }
+
     async function publishControlComment(boardId: string, recordId: string, input: CommentInput, onApplied: () => void) {
         try {
             input = { ...input, author: projectActor(boardId)?.name || input.author };
@@ -257,6 +317,7 @@ export function createWorkitemExtensionActions(
         setPortfolioBoardColumnVisibility,
         saveWorkitemAutomation,
         saveProjectControl,
+        deleteProjectControl,
         publishControlComment
     };
 }

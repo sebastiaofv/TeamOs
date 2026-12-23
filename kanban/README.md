@@ -273,7 +273,7 @@ Project Control adds project-local Risks, Decisions and Deliverables with phase/
 
 Filters keep the assessments, dates and associations of each type as tags that you can remove. You can set the columns, with local preferences for each type. Pagination uses 25/50/100 rows. After you accept the separator, CSV exports all filtered rows. Records use tabbed dialogs, as workitems do, and status/assessment badges with colors.
 
-New IDs use the project acronym, RK/DC/DL and a number that only increases. IDs that are in the project stay the same. The v3 extension adds participants and tags through the Work Item editors and project catalogs. You can edit these fields directly in the sidebar, and responsibility/participation operates as in workitems.
+New IDs use the project acronym, RK/DC/DL and a number that only increases. IDs that are in the project stay the same, and deleted record numbers are not reused. You can delete existing Risks, Decisions and Deliverables from the **⋯** menu in their record dialog (in writable mode), preserving associated phases/milestones and historical comments/record history while removing any pending deliverable completion gate. The v3 extension adds participants and tags through the Work Item editors and project catalogs. You can edit these fields directly in the sidebar, and responsibility/participation operates as in workitems.
 
 The v3 extension migrates v1/v2 files, and it keeps IDs, comments, history and legacy owners. Workitem links that the v3 extension does not use stay archived. See [US-20 manual scenarios and data rules](test-board/teamos-development/README.md).
 

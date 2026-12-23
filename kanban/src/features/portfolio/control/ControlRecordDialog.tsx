@@ -1,4 +1,5 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
+import { DeleteMenu } from '@/shared/ui/DeleteMenu';
 import { useProjectHistory } from '@/features/portfolio/hooks/useProjectHistory';
 import { DateInput } from '@/shared/ui/DateInput';
 import { SaveButton, SaveIndicator } from '@/features/portfolio/projects/ProjectSaveStatus';
@@ -38,17 +39,17 @@ export function ProjectControlDialog() {
     return <ControlRecordDialog key={`${context.boardId}:${context.recordId || 'new'}`} {...context} data={data} readOnly={!board.handle || Boolean(timeline?.isPreview)} onClose={() => closeDialog('projectControl')} />;
 }
 
-export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = false, onClose, onSaved }: { boardId: string; recordId?: string; kind: ControlKind; data: BoardData; readOnly?: boolean; onClose: () => void; onSaved?: (record: ControlRecord) => void }) {
+export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = false, onClose, onSaved, onDeleted }: { boardId: string; recordId?: string; kind: ControlKind; data: BoardData; readOnly?: boolean; onClose: () => void; onSaved?: (record: ControlRecord) => void; onDeleted?: (recordId: string) => void }) {
     const record = controlRecords(data).find((item) => item.id === recordId);
     const { t } = useI18n();
-    const { saveProjectControl, confirmResponsibleParticipantRemoval } = portfolioActions;
+    const { saveProjectControl, deleteProjectControl, confirmResponsibleParticipantRemoval } = portfolioActions;
     const project = getProjectData(data);
     const [draft, setDraft] = useState(() => structuredClone(record || newControlRecord(kind)));
     // A new record opens in the full editor; an existing one opens for viewing,
     // with inline fields saved on change, until Edit switches to the full editor.
-    const [mode, setMode] = useState<'viewing' | 'editing' | 'savingToClose'>(recordId ? 'viewing' : 'editing');
-    const editing = mode !== 'viewing';
-    const busy = mode === 'savingToClose';
+    const [mode, setMode] = useState<'viewing' | 'editing' | 'savingToClose' | 'deleting'>(recordId ? 'viewing' : 'editing');
+    const editing = mode === 'editing' || mode === 'savingToClose';
+    const busy = mode === 'savingToClose' || mode === 'deleting';
     const [author, setAuthor] = useState(() => lastCommentAuthor(boardId));
     const [tab, setTab] = useState<'details' | 'response' | 'comments' | 'history'>('details');
     const historyLoad = useProjectHistory(boardId, tab === 'history');
@@ -60,7 +61,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     // Handle it before document listeners so closing the child preserves the parent draft.
     useLayoutEffect(() => {
         const onEscape = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape' || (event.target instanceof Element && event.target.closest('.comment-image-viewer'))) return;
+            if (event.key !== 'Escape' || (event.target instanceof Element && (event.target.closest('.comment-image-viewer') || event.target.closest('.task-transfer-options')))) return;
             escapeAnswersAppMessage(event);
             if (event.defaultPrevented) return;
             event.preventDefault(); event.stopPropagation();
@@ -85,6 +86,16 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                 if (closeAfterSave) onClose();
             }, acronym);
         } finally { if (closeAfterSave) setMode('editing'); }
+    }
+    async function remove() {
+        if (busy || readonly || !record) return;
+        const previous = mode;
+        setMode('deleting');
+        try {
+            await deleteProjectControl(boardId, record.id, { onApplied: () => { onDeleted?.(record.id); onClose(); } });
+        } finally {
+            setMode(previous);
+        }
     }
     function edit() {
         if (readonly || busy || !record) return;
@@ -121,7 +132,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                     <div className="workitem-eyebrow"><ControlTypeBadge kind={activeKind} />{record && <span>{record.id}</span>}<span className="workitem-project">{data.board.settings.title}</span></div>
                     <Dialog.Title className="workitem-title">{record?.title || `${t('control.new')} · ${t(`control.type.${activeKind}`)}`}</Dialog.Title>
                 </div>
-                <div className="workitem-header-actions"><SaveIndicator boardId={boardId} />{readonly && <span className="workitem-readonly">{t('toolbar.readOnly')}</span>}<Dialog.Close className="modal-close" aria-label={t('common.close')} disabled={busy}><WorkspaceIcon name="close" /></Dialog.Close></div>
+                <div className="workitem-header-actions"><SaveIndicator boardId={boardId} />{record && !readonly && <DeleteMenu disabled={busy} label={t('control.actions')} buttonClassName="task-action-btn" onDelete={remove} />}{readonly && <span className="workitem-readonly">{t('toolbar.readOnly')}</span>}<Dialog.Close className="modal-close" aria-label={t('common.close')} disabled={busy}><WorkspaceIcon name="close" /></Dialog.Close></div>
             </div>
             <div className="detail-tabs" role="tablist" aria-label={t('control.view')}>{tabs.map((value) => <button key={value} type="button" role="tab" id={`control-tab-${value}`} aria-controls={`control-panel-${value}`} aria-selected={tab === value} tabIndex={tab === value ? 0 : -1} onKeyDown={(event) => navigateControlTabs(event, tabs.filter((entry) => record || entry === 'details' || entry === 'response'), value, setTab)} disabled={(value === 'comments' || value === 'history') && !record} onClick={() => setTab(value)}>{t(`control.${value}`)}</button>)}</div>
             <div className="modal-body">{historyLoad.error && <p role="alert">{historyLoad.error} <button type="button" className="btn" onClick={historyLoad.retry}>{t('common.retry')}</button></p>}

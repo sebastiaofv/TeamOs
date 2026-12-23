@@ -139,7 +139,7 @@ export function buildTaskTimelineEvent(beforeTask: Task | null | undefined, afte
 
 // Unconverted histories carry a whole project in `snapshot` for these kinds.
 // Converted histories use `checkpoint` and `patch` instead.
-const LEGACY_STATE_SNAPSHOT_KINDS = new Set(['board.restored', 'board.reconciled', 'board.project.updated', 'workflow.updated', 'board.workitems.updated', 'board.control.updated', 'board.control.comment', 'board.control.associations']);
+const LEGACY_STATE_SNAPSHOT_KINDS = new Set(['board.restored', 'board.reconciled', 'board.project.updated', 'workflow.updated', 'board.workitems.updated', 'board.control.updated', 'board.control.deleted', 'board.control.comment', 'board.control.associations']);
 /** Kinds whose legacy snapshot can start a replay, when it holds the complete project. */
 const LEGACY_COMPLETE_SNAPSHOT_KINDS = new Set(['board.baseline', 'roadmap.updated', ...LEGACY_STATE_SNAPSHOT_KINDS]);
 

@@ -1,12 +1,20 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { fromAny } from '@total-typescript/shoehorn';
+import { describe, expect, it, vi } from 'vitest';
+import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '../../src/domain/serialize';
-import { ASSESSMENTS, controlRecords, gateControlProgress, newControlRecord, parseProjectControl, removeDeletedControlLinks, riskLevel, saveControlRecord, type ControlRecord } from '../../src/domain/projectControl';
+import { ASSESSMENTS, controlRecords, deleteControlRecord, gateControlProgress, newControlRecord, parseProjectControl, removeDeletedControlLinks, riskLevel, saveControlRecord, type ControlRecord } from '../../src/domain/projectControl';
 import { appendTimelineEvent, ensureBoardTimelineBaseline, reconstructBoardStateFromTimeline } from '../../src/domain/timeline';
 import { applyProjectSettings } from '../../src/domain/projectData';
+import { dashboardControl, dashboardOverviewPlanning } from '../../src/domain/dashboardReport';
+import { fromProjectFile, toProjectFile } from '../../src/domain/projectFormat';
+import { attachHistoryArchives, createProjectDirectory, openProjectDirectory, readDirectoryHistory } from '../../src/infrastructure/persistence/projectDirectory';
+import { projectStorage as BoardRepository } from '../../src/infrastructure/persistence/projectStorage';
+import { createPortfolioMutationActions } from '../../src/features/portfolio/commands/portfolioCommands';
+import { createAppStore } from '../../src/features/portfolio/state/store';
 import type { BoardData } from '../../src/domain/types';
+import type { BoardFileHandle } from '../../src/infrastructure/browser/types';
+import { MemoryDirectory } from '../support/projectDirectory';
 
 const fixture = (): BoardData => JSON.parse(readFileSync('tests/fixtures/manual/us-20.board.json', 'utf8'));
 describe('Project Control persistence and lifecycle', () => {
@@ -186,5 +194,162 @@ describe('Project Control persistence and lifecycle', () => {
         expect(controlRecords(reconstructBoardStateFromTimeline(data, 0))).toHaveLength(0);
         expect(controlRecords(reconstructBoardStateFromTimeline(data, 1))[0].comments).toHaveLength(0);
         expect(controlRecords(reconstructBoardStateFromTimeline(data, 2))[0].comments[0].text).toBe('Approved evidence');
+    });
+
+    it('deletes risks, decisions and deliverables without reusing sequence numbers and removes pending deliverable completion gates', () => {
+        const data = fixture();
+        const beforeCount = controlRecords(data).length;
+        const lastBefore = data.extensions.projectControl!.lastNumber;
+        expect(gateControlProgress(data, 'phases', new Set(['build']), 100)).toBe(99);
+        expect(gateControlProgress(data, 'milestones', new Set(['release']), 100)).toBe(99);
+
+        const removedRisk = deleteControlRecord(data, 'ATL-RK-1');
+        const removedDecision = deleteControlRecord(data, 'ATL-DC-4');
+        const removedDeliverable = deleteControlRecord(data, 'ATL-DL-6');
+        expect(removedRisk.id).toBe('ATL-RK-1');
+        expect(removedDecision.id).toBe('ATL-DC-4');
+        expect(removedDeliverable.id).toBe('ATL-DL-6');
+        expect(controlRecords(data)).toHaveLength(beforeCount - 3);
+        expect(data.extensions.projectControl!.lastNumber).toBe(lastBefore);
+
+        // Deleting the pending deliverable immediately removes the 99% completion gate on phases and milestones.
+        expect(gateControlProgress(data, 'phases', new Set(['build']), 100)).toBe(100);
+        expect(gateControlProgress(data, 'milestones', new Set(['release']), 100)).toBe(100);
+        const overview = dashboardOverviewPlanning(data, '', '2026-10-31');
+        expect(overview.phases.find((phase) => phase.item.id === 'launch')?.progress.percent).toBe(100);
+        expect(overview.milestones.find((milestone) => milestone.item.id === 'release')?.progress.percent).toBe(100);
+        const controls = dashboardControl(data, '', '2026-10-01', '2026-10-31');
+        expect(controls.risks.some((record) => record.id === 'ATL-RK-1')).toBe(false);
+        expect(controls.decisions.some((record) => record.id === 'ATL-DC-4')).toBe(false);
+        expect(controls.deliverables.some((record) => record.id === 'ATL-DL-6')).toBe(false);
+
+        // Sequence remains monotonic even after deleting records, including when the last record is deleted.
+        const created = saveControlRecord(data, { ...newControlRecord('deliverables'), title: 'New deliverable' }, 'Ana');
+        expect(created.id).toBe(`ATL-DL-${lastBefore + 1}`);
+        deleteControlRecord(data, created.id);
+        expect(data.extensions.projectControl!.lastNumber).toBe(lastBefore + 1);
+        const next = saveControlRecord(data, { ...newControlRecord('risks'), title: 'After deletion' }, 'Ana');
+        expect(next.id).toBe(`ATL-RK-${lastBefore + 2}`);
+
+        // Deleting a non-existent record fails with stale.
+        expect(() => deleteControlRecord(data, 'ATL-RK-999')).toThrow(/no longer exists/);
+    });
+
+    it('preserves canonical comments (subject.current: false), recordHistory.control, sequence and historical replay/restore across folder persistence', async () => {
+        const parent = new MemoryDirectory('projects');
+        const initial = createEmptyProjectData('Control Delete', 'CDL');
+        ensureBoardTimelineBaseline(initial);
+        const handle = await createProjectDirectory(parent, 'control-delete', initial);
+        const boardRecord = await BoardRepository.createRecordFromHandle(handle);
+
+        const created = saveControlRecord(boardRecord.data, { ...newControlRecord('decisions'), title: 'Keep logs' }, 'Ana');
+        created.comments.push({ id: 'c1', at: '2026-10-31T10:00:00.000Z', author: { name: 'Ana', kind: 'local' }, text: 'Recorded rationale', images: [] });
+        appendTimelineEvent(boardRecord.data, {
+            id: 'evt-create', at: '2026-10-31T10:00:00.000Z', kind: 'board.control.updated', entityType: 'board', entityId: created.id,
+            summary: `Project Control: ${created.id} · ${created.title}`, snapshot: createBoardStateSnapshot(boardRecord.data)
+        });
+        await BoardRepository.writeHandle(handle, boardRecord.data);
+
+        // Delete the record and persist the deletion event to the folder.
+        const removed = deleteControlRecord(boardRecord.data, created.id);
+        appendTimelineEvent(boardRecord.data, {
+            id: 'evt-delete', at: '2026-10-31T11:00:00.000Z', kind: 'board.control.deleted', entityType: 'board', entityId: removed.id,
+            summary: `Project Control deleted: ${removed.id} · ${removed.title}`, snapshot: createBoardStateSnapshot(boardRecord.data)
+        });
+        await BoardRepository.writeHandle(handle, boardRecord.data);
+
+        // Verify project.json on disk: record removed, sequence preserved, comment marked current: false.
+        const directory = await parent.getDirectoryHandle('control-delete');
+        const projectJson = JSON.parse((await directory.getFileHandle('project.json')).text());
+        expect(projectJson.projectControl.records).toEqual([]);
+        expect(projectJson.system.sequences.controlRecords.lastNumber).toBe(1);
+        expect(projectJson.comments).toHaveLength(1);
+        expect(projectJson.comments[0].id).toBe('c1');
+        expect(projectJson.comments[0].subject).toEqual({ kind: 'control', recordId: created.id, current: false });
+
+        // Verify history.json on disk: control.deleted event and recordHistory.control retained.
+        const historyJson = JSON.parse((await directory.getFileHandle('history.json')).text());
+        const stagedEvents = historyJson.transactions.flatMap((entry: { kind: string; events?: { kind: string }[] }) => entry.kind === 'stage' ? entry.events || [] : []);
+        expect(stagedEvents.some((event: { kind: string }) => event.kind === 'control.deleted')).toBe(true);
+        const archivedHistory = historyJson.transactions.flatMap((entry: { kind: string; recordHistory?: { control?: Record<string, unknown[]> } }) => entry.kind === 'stage' ? entry.recordHistory?.control?.[created.id] || [] : []);
+        expect(archivedHistory).toHaveLength(1);
+
+        // Reopen from disk and load full history (matching projectStorage.ensureHistoryLoaded): verify round-trip, historical replay, and restore.
+        const reopened = await BoardRepository.createRecordFromHandle(await openProjectDirectory(directory));
+        const persistedHistory = (await readDirectoryHistory(reopened.handle!))!;
+        reopened.data.extensions.timeline = persistedHistory.timeline;
+        attachHistoryArchives(reopened.data, persistedHistory.archives);
+        expect(controlRecords(reopened.data)).toHaveLength(0);
+        expect(reopened.data.extensions.projectControl!.lastNumber).toBe(1);
+
+        // Replay before deletion restores record with its comments and history; replay after deletion omits it.
+        const beforeDelete = reconstructBoardStateFromTimeline(reopened.data, 1);
+        expect(controlRecords(beforeDelete)).toHaveLength(1);
+        expect(controlRecords(beforeDelete)[0].id).toBe(created.id);
+        expect(controlRecords(beforeDelete)[0].comments.map((comment) => comment.id)).toEqual(['c1']);
+        expect(controlRecords(beforeDelete)[0].history).toHaveLength(1);
+        expect(controlRecords(reconstructBoardStateFromTimeline(reopened.data, 2))).toHaveLength(0);
+
+        // Next created record still advances monotonically without reusing 1.
+        const nextRecord = saveControlRecord(reopened.data, { ...newControlRecord('decisions'), title: 'Second decision' }, 'Ana');
+        expect(nextRecord.id).toBe('CDL-DC-2');
+
+        // Round-trip via pure projectFormat keeps non-current comment marker and empty active records.
+        const file = toProjectFile(boardRecord.data);
+        expect(file.comments[0].subject).toEqual({ kind: 'control', recordId: created.id, current: false });
+        expect(fromProjectFile(file).extensions.controlComments).toHaveLength(1);
+    });
+
+    it('deleteProjectControl command confirms with impact, enforces read-only and historical preview guards, and closes dialog', async () => {
+        const data = fixture();
+        const store = createAppStore();
+        const handle = fromPartial<BoardFileHandle>({});
+        const board = { id: 'control', title: 'Atlas control', fileName: 'atlas.board.json', colorSeed: 0, data, handle };
+        store.setState({ portfolioBoards: [board], selectedPortfolioBoardId: 'control' });
+
+        const confirm = vi.fn<(text: string) => Promise<boolean>>(async () => false);
+        const alert = vi.fn(async () => {});
+        const closeDialogFn = vi.fn();
+        const enqueueSave = vi.fn(async () => true);
+        const actions = createPortfolioMutationActions({ store, confirm, alert, closeDialogFn, enqueueSave, markDirty: vi.fn(), openDialogFn: vi.fn() });
+
+        // Cancelled confirmation leaves state unchanged.
+        expect(await actions.deleteProjectControl('control', 'ATL-DL-6')).toBe(false);
+        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(confirm.mock.calls[0][0]).toContain('ATL-DL-6');
+        expect(confirm.mock.calls[0][0]).toContain('99%');
+        expect(controlRecords(store.getState().portfolioBoards[0].data).some((item) => item.id === 'ATL-DL-6')).toBe(true);
+        expect(enqueueSave).not.toHaveBeenCalled();
+
+        // Confirmed deletion removes the record, records timeline event, closes matching dialog, and saves.
+        confirm.mockResolvedValueOnce(true);
+        store.setState({ activeDialog: 'projectControl', dialogProps: { boardId: 'control', recordId: 'ATL-DL-6', kind: 'deliverables' } });
+        const onApplied = vi.fn();
+        expect(await actions.deleteProjectControl('control', 'ATL-DL-6', { onApplied })).toBe(true);
+        const afterData = store.getState().portfolioBoards[0].data;
+        expect(controlRecords(afterData).some((item) => item.id === 'ATL-DL-6')).toBe(false);
+        expect(afterData.extensions.projectControl!.lastNumber).toBe(8);
+        expect(afterData.extensions.timeline!.events.at(-1)!.kind).toBe('board.control.deleted');
+        expect(closeDialogFn).toHaveBeenCalledWith('projectControl');
+        expect(onApplied).toHaveBeenCalledTimes(1);
+        expect(enqueueSave).toHaveBeenCalledTimes(1);
+
+        // Historical preview blocks deletion without prompting.
+        store.setState({ portfolioTimelineSelection: { boardId: 'control', eventIndex: 0 } });
+        confirm.mockClear();
+        alert.mockClear();
+        expect(await actions.deleteProjectControl('control', 'ATL-RK-1')).toBe(false);
+        expect(confirm).not.toHaveBeenCalled();
+        expect(alert).toHaveBeenCalledTimes(1);
+
+        // Read-only project (no file handle) blocks deletion without prompting.
+        store.setState({
+            portfolioTimelineSelection: { boardId: '', eventIndex: null },
+            portfolioBoards: [{ ...store.getState().portfolioBoards[0], handle: null }]
+        });
+        alert.mockClear();
+        expect(await actions.deleteProjectControl('control', 'ATL-RK-1')).toBe(false);
+        expect(confirm).not.toHaveBeenCalled();
+        expect(alert).toHaveBeenCalledTimes(1);
     });
 });
