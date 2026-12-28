@@ -16,6 +16,7 @@ import { getRoadmapExtension } from '@/domain/roadmap';
 import { projectSaveBadge } from '@/infrastructure/persistence/projectSaveLifecycle';
 import { normalizePortfolioViewMode } from '@/domain/board';
 import { getPortfolioBulkTaskIds, isBoardInHistoricalPreview } from '@/features/portfolio/queries/portfolioTimelineViews';
+import { formatProjectPickerLabel } from '@/features/portfolio/queries/projectPicker';
 import { useI18n } from '@/shared/i18n';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { portfolioActions } from '@/features/portfolio/commands/portfolioCommands';
@@ -175,7 +176,7 @@ export function PortfolioProjectPicker() {
     const [expandedProducts, setExpandedProducts] = useState<Record<string, boolean>>({});
     const panel = useRef<HTMLDivElement>(null);
     const selected = state.portfolioBoards.find((board) => board.id === state.selectedPortfolioBoardId);
-    const label = selected?.title || selected?.fileName || t('common.all');
+    const label = formatProjectPickerLabel(selected, t('common.all'));
     const saveUi = selected && getChipSaveUiState(state.projectSaveStateById.get(selected.id), t);
     if (!state.portfolioBoards.length) return null;
     return <Popover.Root open={open} onOpenChange={setOpen}><div className="header-project-picker">

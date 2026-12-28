@@ -133,9 +133,9 @@
 .header-identity { display: flex; align-items: center; min-width: 0; flex: 1; gap: 16px; }
 .app-logo { width: 128px; height: 32px; }
 .toolbar-divider { display: block; flex: none; width: 1px; height: 24px; background: var(--border-light); }
-.header-project-picker { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.project-picker-trigger { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 28vw; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; padding: 6px 0; cursor: pointer; }
-.project-picker-trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-project-picker { display: flex; align-items: center; flex: 1; gap: 16px; min-width: 0; }
+.project-picker-trigger { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; padding: 6px 0; cursor: pointer; }
+.project-picker-trigger > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-picker-trigger > .workspace-icon { color: var(--text-secondary); }
 .project-picker-trigger:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
 .project-picker-panel, .app-settings-panel { position: fixed; inset: auto; margin: 0; width: min(380px, calc(100vw - 24px)); padding: 12px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); overflow: auto; z-index: 300; font-size: 0.8125rem; }
@@ -150,7 +150,7 @@
 .project-picker-panel .product-projects { position: static; display: grid; width: auto; min-width: 0; max-height: none; padding: 0 0 4px 10px; border: 0; border-left: 1px solid var(--border-light); box-shadow: none; }
 .project-picker-panel .product-create { margin: 6px 0; }
 .project-picker-panel .chip-settings, .project-picker-panel .chip-link-danger { flex: none; }
-.header-project-picker > .chip-save-state { font-size: 0.6875rem; }
+.header-project-picker > .chip-save-state { flex: none; white-space: nowrap; font-size: 0.6875rem; }
 .app-settings-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .app-settings-heading h2 { font-size: 0.875rem; font-weight: 600; }
 .app-settings-row { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; border-top: 1px solid var(--border-light); padding: 12px 0; margin: 0; min-width: 0; }
@@ -190,11 +190,10 @@
     .header { flex-direction: row; flex-wrap: wrap; }
     .header-identity { flex-basis: 100%; width: 100%; }
     .header-actions { margin-left: auto; }
-    .project-picker-trigger { max-width: 55vw; }
 }
 @media (max-width: 760px) {
     .header-identity, .header-project-picker { gap: 12px; }
-    .project-picker-trigger { max-width: calc(100vw - 200px); font-size: 0.8125rem; }
+    .project-picker-trigger { font-size: 0.8125rem; }
     .header-project-picker > .chip-save-state { display: none; }
     .workitem-board-actions .portfolio-query-fields { flex-basis: 100%; }
     .portfolio-column-body { padding: 8px; }
