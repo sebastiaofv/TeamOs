@@ -10,7 +10,7 @@ import type { BoardFile } from '@/infrastructure/browser/types';
 import { BOARD_FILE_EXTENSION } from '@/domain/constants';
 import { createEmptyProjectData, slugifyColumnName } from '@/domain/board';
 import { assertRequiredExtension, formatErrorMessage, hasRequiredExtension, isAbortError } from '@/domain/util';
-import { assertUniqueProjectAcronym, ProjectDataError } from '@/domain/projectData';
+import { assertUniqueProjectAcronym, isValidProjectAcronym, ProjectDataError } from '@/domain/projectData';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { openDialog, closeDialog, closePortfolioContextsForProject } from '@/app/overlays/dialogs';
 import { showAlert, showPrompt, type Choice } from '@/app/overlays/appMessages';
@@ -66,7 +66,7 @@ export function createPortfolioFileActions({
             onCreate: async (draft) => {
                 try {
                     const project = draft.extensions.project!;
-                    if (!project.acronym) throw new ProjectDataError('acronym');
+                    if (!isValidProjectAcronym(project.acronym)) throw new ProjectDataError('acronym');
                     assertUniqueProjectAcronym(project, useAppStore.getState().portfolioBoards.flatMap((board) => board.data.extensions.project ? [board.data.extensions.project] : []));
                     const browserWindow = getBrowserWindow();
                     if (browserWindow?.showDirectoryPicker) {

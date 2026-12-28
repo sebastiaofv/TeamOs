@@ -24,6 +24,7 @@ import { TaskPullRequestLinks } from './PullRequestLinks';
 import { TaskHistory } from './TaskHistory';
 import { TaskAttachments } from './TaskAttachments';
 import { TaskRelations } from '@/features/portfolio/task/dialogs/TaskRelations';
+import { FormattedText } from '@/shared/ui/FormattedText';
 
 const FIELD_ROWS: { label: TranslationKey; id: string; key: keyof TaskDetailFields }[] = [
     { label: 'task.responsible', id: 'detailResponsible', key: 'responsible' },
@@ -109,7 +110,9 @@ function TaskDetailContent({ vm }: { vm: TaskDetailViewModel }) {
         { id: 'pullRequests', label: 'pullRequests.title' },
         { id: 'history', label: 'history.title' }
     ] as const;
-    const visibleTabs = workitemType(vm.sourceBoardData.board.tasks.find((task) => task.id === vm.taskId) || {}) === 'epic' ? tabs.filter((entry) => entry.id !== 'pullRequests') : tabs;
+    const task = vm.sourceBoardData.board.tasks.find((entry) => entry.id === vm.taskId);
+    const visibleTabs = workitemType(task || {}) === 'epic' ? tabs.filter((entry) => entry.id !== 'pullRequests') : tabs;
+    const rawDescription = task?.description?.trim() ? vm.fields.description : '';
     const [tab, setTab] = useState<(typeof tabs)[number]['id']>('details');
     const { t } = useI18n();
     const historyLoad = useProjectHistory(vm.boardId, tab === 'history' || tab === 'comments');
@@ -129,7 +132,7 @@ function TaskDetailContent({ vm }: { vm: TaskDetailViewModel }) {
             <div className="workitem-overview">
                 <div className="workitem-main">
                     <WorkitemLineage vm={vm} />
-                    <section className="workitem-section workitem-description"><h3>{t('task.description')}</h3><p className="detail-value" id="detailDescription">{vm.fields.description}</p></section>
+                    <section className="workitem-section workitem-description"><h3>{t('task.description')}</h3><FormattedText className="detail-value" id="detailDescription" text={rawDescription} emptyText="-" /></section>
                     <WorkitemHierarchy vm={vm} />
                     <TaskDetailList vm={vm} />
                 </div>
