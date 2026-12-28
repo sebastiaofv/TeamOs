@@ -13,7 +13,7 @@ globalThis.Date = class extends RealDate {
     static now() { return RealDate.parse(clock); }
 };
 const evidence = JSON.parse(readFileSync(new URL('./evidence.json', import.meta.url), 'utf8'));
-const output = 'test-board/teamos-development';
+const output = '../test-board/teamos-development';
 const asOf = evidence.asOf;
 const server = await createServer({ server: { middlewareMode: true } });
 try {

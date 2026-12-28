@@ -6,4 +6,4 @@ No TeamOS de `main`, escolher **Import Projects** e selecionar esta pasta ou `te
 
 O exemplo combina evidência real do desenvolvimento com reconstruções e interações identificadas como **(fictício)**. Inclui trabalho concluído, em execução, em teste e por planear, desde junho a novembro de 2026, com planeamento futuro até dezembro.
 
-Os antigos boards específicos de cada funcionalidade foram retirados desta pasta. As fixtures necessárias à regressão automática ficam em `tests/fixtures/manual/`; não são projetos de demonstração adicionais.
+Os antigos boards específicos de cada funcionalidade foram retirados desta pasta. As fixtures necessárias à regressão automática ficam em `src/tests/fixtures/manual/`; não são projetos de demonstração adicionais.

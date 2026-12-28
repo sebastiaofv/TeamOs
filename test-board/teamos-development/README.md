@@ -49,7 +49,7 @@ Consultar [VALIDATION.md](VALIDATION.md) para a verificação realizada, [summar
 
 ## Regenerar e verificar
 
-Na pasta `kanban`, executar:
+Na pasta `src`, executar:
 
 ```bash
 node scripts/example-project/generate.mjs

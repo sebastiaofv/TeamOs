@@ -1,4 +1,4 @@
-# TeamOS Kanban
+# TeamOS
 
 This is a local app for portfolio planning and Kanban. It uses Vite, React, Zustand and TypeScript. You can open two or more project folders at the same time. You can plan and do the work of these projects. The app autosaves changes to `project.json`, `history.json` and `attachments/`. You can also continue to use legacy `*.board.json` files.
 
@@ -11,7 +11,7 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
   - If no name matches in a writable project, create a member, link an existing one or choose **Reader Mode**. A new name is added directly when opening one writable project; with several, confirm separately for each.
   - Reader Mode blocks edits, comments, attachments and saves. Use **Join this project** in the notice or person menu to participate later. Read-only files without a match enter Reader Mode automatically. A read-only file without members opens without asking for a name.
 
-  Board and Table each have a set of query controls. Dashboard, Roadmap and Day Planner have controls for each view. Calendar is in Day Planner. See [US-24](test-board/teamos-development/README.md).
+  Board and Table each have a set of query controls. Dashboard, Roadmap and Day Planner have controls for each view. Calendar is in Day Planner. See [US-24](../test-board/teamos-development/README.md).
 - **Projects** — New Project makes a project subfolder. Import Projects opens a project folder, or the projects in the subfolders directly below it. It also converts the legacy files that are directly in the selected parent folder. The projects that are loaded stay loaded. The import ignores the projects that are loaded. If you drop legacy `.board.json` files, they open read-only.
 - **Products and project transfers** — An optional Product in Project settings puts projects into groups, below headers that you can expand. The projects in a group continue to operate independently. When the app compares Product names, it ignores letter case and the spaces before and after the name.
 
@@ -95,13 +95,13 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
   Files that do not have `uploadedBy` show Unknown. If you edit or save these files, the app does not add an author. Folder projects store attachment binaries in isolated files. Legacy files embed `dataUrl`s. Each workitem has a hard size limit for uploads and soft size warnings. On save, the app removes the attachment storage of previous versions from extensions.
 - Attachment lists in details and editing have **Open**, which opens the file in a new tab. You can open JPEG/JPG, PNG, GIF, WebP, BMP, ICO, AVIF, PDF and TXT files. You can also open CSV, JSON, XML, MP3, WAV, OGG, MP4 and WEBM files. If the MIME is missing or generic, the app also uses the filename to find the format.
 
-  Other formats have only **Download**. Download stays aligned and available for all attachments. CSV and XML open as text that you can read, and the app does not start a download. Previews use temporary local Blob URLs, and they do not use an external service. See the [US-23 walkthrough](test-board/teamos-development/README.md).
+  Other formats have only **Download**. Download stays aligned and available for all attachments. CSV and XML open as text that you can read, and the app does not start a download. Previews use temporary local Blob URLs, and they do not use an external service. See the [US-23 walkthrough](../test-board/teamos-development/README.md).
 - Serialization normalizes tasks, columns and timestamps before save.
 - Sprint lifecycle is manual. New Sprints start as Planned. Roadmap and Table → Sprints have Edit and Start/Finish commands with an optional local-today date update. Roadmap has no standalone Sprint creation button. Make Sprints from Board/Table workitem selections. Roadmap v5 saves status, Goal, the Capacity that you set manually, Review and Retrospective.
 
   On import, the app calculates Sprint statuses from previous versions from dates one time. Then it saves these statuses. The Finish command freezes the roster, workflows, estimates, completion/carry-over IDs and results in `extensions.sprintResults` v1. It also moves planning units that are not completed back to Backlog. The Sprint automation controls Task status resets.
 
-  If the work on a Story is completed but the Story waits for acceptance, the Story keeps its Sprint. After the Finish command, roster rows stay read-only when live work moves or changes. You can continue to edit Review/Retrospective. See [US-22](test-board/teamos-development/README.md).
+  If the work on a Story is completed but the Story waits for acceptance, the Story keeps its Sprint. After the Finish command, roster rows stay read-only when live work moves or changes. You can continue to edit Review/Retrospective. See [US-22](../test-board/teamos-development/README.md).
 - Story Points are optional estimates in numbers, and they are not related to Effort. They are available on Stories, Bugs, and Tasks that are not in a Story or Bug. If you attach a Task to a Story or Bug, the app removes the estimate of that Task.
 
   One-time completion credits record Story points when all child Tasks are Done. Functional acceptance is not necessary for this condition. Credits also record Story points in an Active Sprint. This occurs when a Story with no children, an independent Task or a Bug becomes Done. Frozen Velocity adds these credits, and it cannot count carry-over work two times. Roadmap/Table do not get analytics with more information.
@@ -133,7 +133,7 @@ Historical preview/restore recovers catalogs and assignments that agree with eac
 
 Task editors, palette actions and quick-create accept only the members/tags in the catalogs of the target project. Add tags in Project settings. Add members there or in the project identity selector. US-21 replaces the initial inline member creation of US-11. Member names must not be empty. Each name must be different from the other names, and the app ignores case/outer spaces when it compares names.
 
-A rename keeps the identity, and it does not merge members. You cannot remove members/tags that tasks use at this time. This also applies to archived tasks. You can remove them only after you replace or remove their assignments. Empty catalogs are correct. See the [US-11](test-board/teamos-development/README.md) and [US-21](test-board/teamos-development/README.md) manual walkthroughs.
+A rename keeps the identity, and it does not merge members. You cannot remove members/tags that tasks use at this time. This also applies to archived tasks. You can remove them only after you replace or remove their assignments. Empty catalogs are correct. See the [US-11](../test-board/teamos-development/README.md) and [US-21](../test-board/teamos-development/README.md) manual walkthroughs.
 
 ### Products, permanent identities and transfers (schema 6)
 
@@ -157,7 +157,7 @@ State, person, tag, phase, milestone, sprint and parent selections show together
 
 Copies of completed Stories/Bugs must get new functional acceptance and an author that you select. A move keeps the acceptance only when the destination state is completed. When a workitem goes back to a project, the app uses its canonical comments again through timeline references. Thus, the initial comments stay in history. File watching, conflict resolution and the same save queue apply to each file independently.
 
-The [example project walkthrough](test-board/teamos-development/README.md) and the transfer fixtures for automatic tests use different workflows and local-number collisions. They also include comments, relations, planning, read-only access and write errors.
+The [example project walkthrough](../test-board/teamos-development/README.md) and the transfer fixtures for automatic tests use different workflows and local-number collisions. They also include comments, relations, planning, read-only access and write errors.
 
 ## Project folders (US-25)
 
@@ -173,7 +173,7 @@ If a previous version saved a folder, the app converts that folder one time when
 
 The same save queue, project locks, accurate disk baselines, reconciliation and IndexedDB recovery apply to folder projects. A history transaction stages new events with the hash that the new current state must have. Then the app writes `project.json`. Then it appends a commit marker. During saves, the app reads only a small part at the end of the journal. It parses the full history only when you look at history.
 
-If a save is not complete, committed history stays. The app can recover a missing last marker from current-state metadata. Chrome/Edge desktop browsers can open folders. This also applies to the standalone HTML. See [the fixture folders and walkthrough](test-board/teamos-development/README.md).
+If a save is not complete, committed history stays. The app can recover a missing last marker from current-state metadata. Chrome/Edge desktop browsers can open folders. This also applies to the standalone HTML. See [the fixture folders and walkthrough](../test-board/teamos-development/README.md).
 
 ## Keyboard shortcuts
 
@@ -197,7 +197,7 @@ The **Shortcuts** button (or `?`) shows the full reference in the app.
 
 ## Project structure
 
-The repository root contains `src/` (this npm project) and `build/` (both distributions).
+The repository root contains `src/` (this npm project), `build/` (both distributions) and `test-board/` (the example project).
 The following paths are relative to this npm project. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full guide.
 
 - `src/app/` — bootstrapping, the root composition, providers and app-wide overlays.
@@ -231,17 +231,17 @@ Both `build/dist/` and `build/dist-standalone/` are tracked at the repository ro
 
 ## Continuous integration and downloads
 
-GitHub Actions (`.github/workflows/kanban.yml`, at the repository root) runs on pull requests and pushes to `main` that change `src/`, `build/` or the workflow itself. It runs lint, typecheck, unit tests and the Playwright end-to-end tests (`tests/e2e`). CI does not run the visual snapshot tests, because their baselines are for macOS only. For those tests, run `npm test` locally.
+GitHub Actions (`.github/workflows/teamos.yml`, at the repository root) runs on pull requests and pushes to `main` that change `src/`, `build/`, `test-board/` or the workflow itself. It runs lint, typecheck, unit tests and the Playwright end-to-end tests (`tests/e2e`). CI does not run the visual snapshot tests, because their baselines are for macOS only. For those tests, run `npm test` locally.
 
-After tests pass on `main`, the workflow packages the tested builds and updates the **`kanban-latest`** GitHub Release with:
+After tests pass on `main`, the workflow packages the tested builds and updates the **`teamos-latest`** GitHub Release with:
 
-- `teamos-kanban.html`: the standalone single-file app, to download and open in a Chromium-based browser.
-- `teamos-kanban-dist.zip`: the contents of `build/dist/`, with `index.html` at the root of the archive.
+- `teamos.html`: the standalone single-file app, to download and open in a Chromium-based browser.
+- `teamos-dist.zip`: the contents of `build/dist/`, with `index.html` at the root of the archive.
 
 To get the last standalone file from the command line, run this command:
 
 ```bash
-gh release download kanban-latest --repo sebastiaofv/TeamOs --pattern teamos-kanban.html
+gh release download teamos-latest --repo sebastiaofv/TeamOs --pattern teamos.html
 ```
 
 You can also start the workflow manually from the Actions tab (*Run workflow*).
@@ -250,11 +250,11 @@ You can also start the workflow manually from the Actions tab (*Run workflow*).
 
 The [issue 93 validation report](docs/issue-93-validation.md) gives information about the Radix/Zod boundaries. The WCAG 2.2 AA review in the report gave satisfactory results. The report also contains the before/after accessibility table and local performance measurements.
 
-The single [TeamOS historical example project](test-board/README.md) shows the application in the current folder format. It has a walkthrough, and it tells you clearly that all its data is example data. To use the project in writable mode, import a copy. Legacy regression fixtures are in `tests/fixtures/manual/`.
+The single [TeamOS historical example project](../test-board/README.md) shows the application in the current folder format. It has a walkthrough, and it tells you clearly that all its data is example data. To use the project in writable mode, import a copy. Legacy regression fixtures are in `tests/fixtures/manual/`.
 
 - `npm run typecheck` — TypeScript (`strict`) for `src/`, `tests/` and the config files. Vite and Vitest only remove types. Thus, this is the only type check.
 - `npm run test:unit` — Vitest unit tests for the domain, persistence, store and actions. Some tests give typed functions fixtures that have only some fields, or fixtures that the test makes incorrect. These tests put the fixtures in `fromPartial` / `fromAny` from `@total-typescript/shoehorn`.
-- `npm run bench:performance` — isolated Chromium measurements of priority mutations and historical reports, with synthetic projects. To compare a different checkout, use `-- --root /absolute/path/to/src`. See [issue 78 measurements and regression scenarios](test-board/teamos-development/README.md).
+- `npm run bench:performance` — isolated Chromium measurements of priority mutations and historical reports, with synthetic projects. To compare a different checkout, use `-- --root /absolute/path/to/src`. See [issue 78 measurements and regression scenarios](../test-board/teamos-development/README.md).
 - `npm test` — Playwright end-to-end and visual tests. Before the tests start, it builds both variants and serves `../build/dist/` on port 4174. Thus, it does not use a dev server on 4173. If a different process uses the port, the run stops. If you run tests in two or more worktrees at the same time, set `PLAYWRIGHT_PORT`.
 - `npm run lint` — ESLint with `typescript-eslint`.
 
@@ -282,8 +282,8 @@ Filters keep the assessments, dates and associations of each type as tags that y
 
 New IDs use the project acronym, RK/DC/DL and a number that only increases. IDs that are in the project stay the same, and deleted record numbers are not reused. You can delete existing Risks, Decisions and Deliverables from the **⋯** menu in their record dialog (in writable mode), preserving associated phases/milestones and historical comments/record history while removing any pending deliverable completion gate. The v3 extension adds participants and tags through the Work Item editors and project catalogs. You can edit these fields directly in the sidebar, and responsibility/participation operates as in workitems.
 
-The v3 extension migrates v1/v2 files, and it keeps IDs, comments, history and legacy owners. Workitem links that the v3 extension does not use stay archived. See [US-20 manual scenarios and data rules](test-board/teamos-development/README.md).
+The v3 extension migrates v1/v2 files, and it keeps IDs, comments, history and legacy owners. Workitem links that the v3 extension does not use stay archived. See [US-20 manual scenarios and data rules](../test-board/teamos-development/README.md).
 
-Issue 54 removes archive commands and filters, but it keeps legacy metadata and historical events. Legacy archived workitems continue to show. Dates stay ISO in project files. See [the manual verification guide](test-board/teamos-development/README.md).
+Issue 54 removes archive commands and filters, but it keeps legacy metadata and historical events. Legacy archived workitems continue to show. Dates stay ISO in project files. See [the manual verification guide](../test-board/teamos-development/README.md).
 
-Before and after each save, the app looks for project changes that occurred at the same time. The merge of independent edits is automatic. Conflicts stop autosave until field-level reconciliation. After you open the project again, you can recover pending work through IndexedDB. See [US-28 scenarios](test-board/teamos-development/README.md).
+Before and after each save, the app looks for project changes that occurred at the same time. The merge of independent edits is automatic. Conflicts stop autosave until field-level reconciliation. After you open the project again, you can recover pending work through IndexedDB. See [US-28 scenarios](../test-board/teamos-development/README.md).

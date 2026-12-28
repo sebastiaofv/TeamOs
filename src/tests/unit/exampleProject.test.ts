@@ -14,7 +14,7 @@ import { businessDaysBetween } from '../../src/domain/businessDays';
 import { planningProgress } from '../../src/domain/phaseTree';
 import { getRoadmapTaskFieldTasks } from '../../src/domain/roadmap';
 
-const root = 'test-board/teamos-development';
+const root = '../test-board/teamos-development';
 async function openExample() {
     const directory = new MemoryDirectory('teamos-development');
     for (const name of ['project.json', 'history.json']) directory.children.set(name, new MemoryFile(name, readFileSync(join(root, name), 'utf8')));

@@ -1,6 +1,6 @@
 # Architecture and folder guide
 
-TeamOS Kanban is a Vite/React application with one portfolio feature. The
+TeamOS is a Vite/React application with one portfolio feature. The
 folder layout agrees with ownership. The domain rules operate independently. The
 feature owns the portfolio functions. The app assembles the user interface in
 the browser.

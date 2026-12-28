@@ -1,4 +1,0 @@
-# Generated folder-project fixtures; the generator and walkthrough stay reviewable.
-test-board/us-25/**/project.json linguist-generated=true
-test-board/us-25/**/history.json linguist-generated=true
-test-board/us-25/migration/*.board.json linguist-generated=true

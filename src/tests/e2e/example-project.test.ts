@@ -4,7 +4,7 @@ import { gotoApp, identifyOpenProjects, showTimeline, setTimelineSlider, openPro
 import { fixtureTree, mockFolderPicker, readFolderJson } from '../support/folderProjects';
 import { setDashboardDate } from '../support/dashboard';
 
-const root = 'test-board/teamos-development';
+const root = '../test-board/teamos-development';
 const project = JSON.parse(readFileSync(`${root}/project.json`, 'utf8'));
 const history = JSON.parse(readFileSync(`${root}/history.json`, 'utf8'));
 

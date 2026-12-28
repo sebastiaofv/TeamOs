@@ -1,7 +1,8 @@
 # TeamOS
 
-The npm project lives in `src/`, with application code in `src/src/` and both
-distributions in `build/` at the repository root.
+The npm project lives in `src/`, with application code in `src/src/`, both
+distributions in `build/`, and the example project in `test-board/` at the
+repository root.
 TeamOS is a local portfolio planning and Kanban app using
 React, TypeScript, Zustand and Vite. It opens user-selected project folders and
 legacy `.board.json` files through Chromium's File System Access API, with local
@@ -12,7 +13,7 @@ autosave, history and recovery. It has no application server, accounts or paymen
 Read `src/ARCHITECTURE.md` before changing application structure or shared
 behavior. Read `src/PROJECT_FORMAT.md` before changing serialization, folder
 storage, history or migrations. Consult `src/README.md` for existing product
-behavior and `src/test-board/README.md` for the fictional example project.
+behavior and `test-board/README.md` for the fictional example project.
 
 Keep domain rules pure; feature commands coordinate writes, queries derive view
 models, and infrastructure owns browser and persistence adapters. Follow nearby
@@ -49,7 +50,7 @@ npx --no-install playwright test tests/e2e --workers=2 --update-snapshots=none
 Playwright builds both app variants through its configured `webServer` before
 testing. Playwright uses port 4174 by default; set `PLAYWRIGHT_PORT` to another free
 port for simultaneous check runs. All checks are noninteractive and leave source
-and snapshots unchanged. These checks match `.github/workflows/kanban.yml`;
+and snapshots unchanged. These checks match `.github/workflows/teamos.yml`;
 macOS visual tests remain separate: `cd src && npm test -- --update-snapshots=none`.
 Regenerate visual baselines only when explicitly requested and review image diffs.
 
