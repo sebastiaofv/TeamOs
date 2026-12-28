@@ -25,6 +25,7 @@ export const DOCS_TOPIC_IDS: ReadonlySet<string> = new Set([
     'views-choose', 'views-table', 'views-dashboard', 'views-control', 'views-filters',
     'files-open', 'files-saving', 'files-external', 'files-history',
     'prod-palette', 'prod-shortcuts', 'prod-settings',
+    'skills-overview', 'skills-install', 'skills-how-it-works', 'skills-reference',
     'ex-walkthrough', 'ex-faq'
 ]);
 

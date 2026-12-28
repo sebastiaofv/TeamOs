@@ -112,6 +112,25 @@ test.describe('in-app documentation', () => {
     await expect(docs(page)).toContainText('Open or close the documentation');
   });
 
+  test('navigates all AI Agent Skills topics in EN and PT', async ({ page }) => {
+    await toggle(page).click();
+    for (const title of [
+      'What the TeamOS Skill Pack is',
+      'Install and set up the Skill Pack',
+      'How the skills work safely',
+      'Skill catalog and usage examples'
+    ]) {
+      await toc(page).getByRole('link', { name: title, exact: true }).click();
+      await expect(heading(page)).toHaveText(title);
+    }
+    await toggleLanguage(page);
+    const ptToc = docs(page).getByRole('navigation', { name: 'Índice' });
+    await ptToc.getByRole('link', { name: 'O que é o Skill Pack do TeamOS', exact: true }).click();
+    await expect(heading(page)).toHaveText('O que é o Skill Pack do TeamOS');
+    await ptToc.getByRole('link', { name: 'Catálogo de skills e exemplos de utilização', exact: true }).click();
+    await expect(heading(page)).toHaveText('Catálogo de skills e exemplos de utilização');
+  });
+
   test('H toggles the documentation and moves focus to the shown area', async ({ page }) => {
     await page.keyboard.press('h');
     await expect(docs(page)).toBeVisible();
