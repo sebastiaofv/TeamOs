@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
-const require = createRequire(new URL('../kanban/package.json', import.meta.url));
+const require = createRequire(new URL('../src/package.json', import.meta.url));
 const { chromium } = require('playwright');
 const deck = new URL('./apresentacao-teamos.html', import.meta.url);
 const source = await readFile(deck, 'utf8');
