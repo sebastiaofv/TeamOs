@@ -36,7 +36,7 @@ export const DOCS_EN: DocSection[] = [
                         ['Top bar', 'The project selector beside the logo, the magnifying glass for the [command palette](prod-palette), keyboard shortcuts, documentation, App settings, Import Projects and New Project. It stays available while reading documentation.'],
                         ['Documentation button', 'The book icon opens the documentation. It then shows an application icon: click it to return to your workspace, preserving the selected project, view and filters.'],
                         ['Navigation', 'Choose Board, Dashboard, Table, Roadmap, Project Control or Day Planner below the top bar. Calendar is a tab inside Day Planner.'],
-                        ['Project selector', 'Open the name beside the logo to choose **All** or one project. Expand a product to see its projects. Project settings, removal and Retry save are available here; save state also appears beside the selected name.'],
+                        ['Project selector', 'Open the name beside the logo to choose **All** or one project. When a selected project has a product, the header displays `Project - Product`. Expand a product to see its projects. Project settings, removal and Retry save are available here; save state also appears beside the selected name.'],
                         ['View controls', 'Board search and Filters & View sit beside Active Sprints only. Workitem tables have their own search, Filters, Columns and Export CSV controls. Dashboard has period and planning controls; Roadmap has width and zoom controls; Planner has Day, Week and Calendar tabs.'],
                         ['Timeline bar', 'Enable it in App settings to consult a selected project’s [history](files-history).']
                     ] },
