@@ -2,7 +2,7 @@ import { getHierarchyAutomations, type HierarchyAutomations } from '@/domain/hie
 import { useState } from 'react';
 import type { Workflow, WorkflowKind, WorkitemType } from '@/domain/types';
 import type { ProjectSettingsDraft } from '@/domain/projectData';
-import { applyProjectSettings, ProjectDataError, getProjectData } from '@/domain/projectData';
+import { applyProjectSettings, isValidProjectAcronym, ProjectDataError, getProjectData } from '@/domain/projectData';
 import { applyWorkflow, applyWorkflowTypes, functionalWorkitemTypes, getWorkflow, workflowErrors, workflowKind } from '@/domain/workflow';
 import { areSerializableValuesEqual, cloneSerializable } from '@/domain/serializable';
 import type { DialogPropsByName } from '@/features/portfolio/types';
@@ -69,7 +69,7 @@ export function useProjectSettingsEditor(vm: DialogPropsByName['projectSettings'
                     const data = cloneSerializable(vm.data);
                     applyProjectSettings(data, general);
                     data.extensions.hierarchyAutomations = cloneSerializable(automations);
-                    if (!data.extensions.project?.acronym) throw new ProjectDataError('acronym');
+                    if (!isValidProjectAcronym(data.extensions.project?.acronym)) throw new ProjectDataError('acronym');
                     for (const editor of changed) applyWorkflow(data, editor.draft, editor.relocations, editor.kind);
                     if (typesChanged) applyWorkflowTypes(data, functionalTypes);
                     await vm.onCreate(data);

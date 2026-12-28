@@ -3,7 +3,23 @@ import { normalizeAssignees } from './taskAssignments';
 
 export const PROJECT_STATUSES = ['planned', 'active', 'paused', 'completed', 'archived'] as const;
 export const DEFAULT_PROJECT_TAGS = ['bug', 'feature', 'improvement', 'documentation'];
+export const PROJECT_ACRONYM_LENGTH = 4;
+export const PROJECT_ACRONYM_PATTERN = /^[A-Z]{4}$/;
+export const LEGACY_PROJECT_ACRONYM_PATTERN = /^[A-Z]{1,4}$/;
 export const projectNameKey = (name: string): string => name.trim().toLowerCase();
+
+export function isValidProjectAcronym(value: unknown): value is string {
+    return typeof value === 'string' && PROJECT_ACRONYM_PATTERN.test(value);
+}
+
+export function isValidLegacyProjectAcronym(value: unknown): value is string {
+    return typeof value === 'string' && LEGACY_PROJECT_ACRONYM_PATTERN.test(value);
+}
+
+export function defaultProjectAcronym(title: string | null | undefined): string {
+    const letters = (title || '').replace(/[^a-z]/gi, '').slice(0, PROJECT_ACRONYM_LENGTH).toUpperCase();
+    return letters ? letters.padEnd(PROJECT_ACRONYM_LENGTH, 'X') : 'PROJ';
+}
 
 export function createProjectIdentity(prefix = 'project'): string {
     return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
@@ -28,7 +44,7 @@ export function parseProjectData(value: unknown): ProjectData | undefined {
     if (!isRecord(value) || value.version !== 1 || typeof value.id !== 'string' || !value.id.trim()
         || typeof value.description !== 'string' || (value.status !== null && !PROJECT_STATUSES.some((status) => status === value.status))
         || !Array.isArray(value.members) || !Array.isArray(value.tags)) throw new ProjectDataError('invalid');
-    if (value.acronym !== undefined && (typeof value.acronym !== 'string' || !/^[A-Z]{1,4}$/.test(value.acronym))) throw new ProjectDataError('acronym');
+    if (value.acronym !== undefined && !isValidLegacyProjectAcronym(value.acronym)) throw new ProjectDataError('acronym');
     if (value.productName !== undefined && typeof value.productName !== 'string') throw new ProjectDataError('invalid');
     const ids = new Set<string>();
     const names = new Set<string>();
@@ -118,6 +134,7 @@ export function applyProjectSettings(data: BoardData, draft: ProjectSettingsDraf
     const before = data.extensions.project!;
     const after = parseProjectData(draft.project)!;
     if (before.acronym && !after.acronym) throw new ProjectDataError('acronym');
+    if (after.acronym !== undefined && after.acronym !== before.acronym && !isValidProjectAcronym(after.acronym)) throw new ProjectDataError('acronym');
     if (before.id !== after.id) throw new ProjectDataError('invalid');
     for (const task of data.board.tasks) {
         for (const id of task.assigneeIds || []) {

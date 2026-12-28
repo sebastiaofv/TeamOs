@@ -77,6 +77,10 @@ async function editTableTitle(page: Page, id: number, title: string) {
   await page.locator('#taskName').fill(title);
   await page.locator('#taskModal .btn-primary').click();
   await expect(page.locator('#taskModal')).toBeHidden();
+  await expect(page.locator('#taskDetailModal')).toBeVisible();
+  await expect(page.locator('#detailTitle')).toHaveText(title);
+  await page.locator('#taskDetailModalCloseBtn').click();
+  await expect(page.locator('#taskDetailModal')).toBeHidden();
 }
 
 async function openColumnOptions(page: Page) {
@@ -788,7 +792,7 @@ test.describe('workitems table', () => {
     await mockNewProjectFlow(page, { fileName: 'empty-table.json' });
     await page.locator('#newProjectBtn').click();
     await page.locator('#projectName').fill('New table project');
-    await page.locator('#projectAcronym').fill('NTP');
+    await page.locator('#projectAcronym').fill('NTPR');
     await page.locator('#projectSettingsModal').getByRole('button', { name: 'Save', exact: true }).click();
     await openTable(page);
     await expect(tableRows(page)).toHaveCount(0);

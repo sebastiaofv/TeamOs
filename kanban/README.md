@@ -23,9 +23,9 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
   Initially, the Active Sprints only checkbox is selected for the two perspectives. To see work with no Sprint and other Sprints, clear the checkbox. You can also select one Sprint in Filters. You can move cards with drag/touch/keyboard input. You can assign responsibility directly on a card. A card also has a next-state arrow.
 
   Filters & View contains Board columns. In a writable project, you can make a Sprint from selected cards. You can also add selected cards to a Sprint.
-- **Tasks** — When you save a new workitem, its details open. If you make a workitem from a different workitem, the app keeps a return chain. When you close a new Task, the app goes back to its Story, then its Epic, then the initial screen. The chain also stays when you cancel a new workitem. It also stays when you edit a workitem that you opened from a different workitem.
+- **Tasks** — When you save a new or edited workitem, its details open. If you make a workitem from a different workitem, the app keeps a return chain. When you close a new Task, the app goes back to its Story, then its Epic, then the initial screen. The chain also stays when you cancel a new workitem. It also stays when you edit a workitem that you opened from a different workitem.
 
-  Fields include title, description, participants and an optional responsible person. They also include tags, blocked + blocker reason, priority, effort and due date. Other fields are checklist (you can change the sequence of its items), attachments and roadmap phase/milestone/sprint.
+  Fields include title, description, participants and an optional responsible person. They also include tags, blocked + blocker reason, priority, effort and due date. Other fields are checklist (you can change the sequence of its items), attachments and roadmap phase/milestone/sprint. Multiline text fields (Description, Acceptance Criteria, Epic fields and Bug fields) include a minimalist formatting toolbar for bold, italic, underline, strikethrough, bullet lists, curated theme-aware text colors and inline preview, rendered safely in workitem details without changing plain-text storage.
 - **Acceptance and automation** — To complete a Story or Bug, its child Tasks must be in terminal states. A local author must also accept the Story or Bug manually. Acceptance Criteria are recommended, but they are not mandatory. If you edit the criteria of an accepted Story, you must accept the Story again.
 
   There are six workflow categories: Backlog, To do, In progress, Testing, Completed and Cancelled. Each of the eight hierarchy/closure rules can be Off, On 1 (approval) or On 2 (automatic). Rules do not bypass transitions, and they do not give functional acceptance.
@@ -263,7 +263,7 @@ Optional Playwright modes are `npm run test:headed`, `npm run test:ui` and `npm 
 
 ### Workitem IDs
 
-New projects must have a **Project Acronym** of 1–4 letters. This acronym must be different from the acronyms of the other projects in the local portfolio. New workitems save IDs such as `CHK-EP-1`, `CHK-US-2`, `CHK-TK-3`, and `CHK-BG-4`. These IDs use the same project sequence. Types stay the same after creation. Display IDs stay the same in a project.
+New projects must have a **Project Acronym** of exactly 4 letters (A–Z). This acronym must be different from the acronyms of the other projects in the local portfolio. Existing saved projects with 1–3 letter acronyms remain readable and operational, while any newly entered or changed acronym must contain exactly 4 letters. New workitems save IDs such as `CHCK-EP-1`, `CHCK-US-2`, `CHCK-TK-3`, and `CHCK-BG-4`. These IDs use the same project sequence. Types stay the same after creation. Display IDs stay the same in a project.
 
 Transfers allocate a destination ID, and moves keep the permanent identity. If you change the project name or acronym, the change applies only to the items that you make after it. Deletion and history restoration do not use a number again.
 

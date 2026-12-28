@@ -21,7 +21,7 @@ import { normalizeTimelineExtension } from './timelineSchema';
 import { assertControlCatalog } from './controlHistory';
 import { parseTaskRelations } from '@/domain/taskRelations';
 import { parseSprintCatalog } from '@/domain/sprintCatalog';
-import { createProjectData, parseProjectData, validateProjectReferences } from '@/domain/projectData';
+import { createProjectData, defaultProjectAcronym, parseProjectData, validateProjectReferences } from '@/domain/projectData';
 import { isLeafPhase } from './phaseTree';
 import { parsePullRequestLinks, validatePullRequestTimeline } from './pullRequests';
 import { parseBoardView } from './boardView';
@@ -128,7 +128,7 @@ export function createPortfolioProjectColor(seed: unknown, offset = 0): ProjectC
     };
 }
 
-export function createEmptyProjectData(title: string | null | undefined, acronym = (title || '').replace(/[^a-z]/gi, '').slice(0, 3).toUpperCase() || 'PRJ'): BoardData {
+export function createEmptyProjectData(title: string | null | undefined, acronym = defaultProjectAcronym(title)): BoardData {
     const now = nowIso();
     const projectTitle = (title || '').trim() || 'Untitled Project';
     return {
