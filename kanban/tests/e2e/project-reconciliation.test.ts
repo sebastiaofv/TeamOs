@@ -158,6 +158,8 @@ test('individual field choices keep both independent edits, work on mobile, and 
         await second.locator('#taskName').fill('Local title');
         await second.locator('#taskDescription').fill('Local description');
         await second.locator('#taskModal .btn-primary').click();
+        await expect(second.locator('#taskDetailModal')).toBeVisible();
+        await second.locator('#taskDetailModalCloseBtn').click();
         await second.getByRole('button', { name: 'Resolve', exact: true }).click();
         const dialog = second.locator('#projectReconciliationModal');
         const title = dialog.locator('fieldset').filter({ has: second.locator('legend').filter({ hasText: '.title' }) });

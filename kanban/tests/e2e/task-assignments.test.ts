@@ -11,6 +11,8 @@ test('responsibility and participation stay coherent through editing, confirmati
   await page.locator('#taskResponsible').selectOption('Ana');
   await page.locator('#taskModalSaveBtn').click();
   await expect(page.locator('#taskModal')).toBeHidden();
+  await expect(page.locator('#taskDetailModal')).toBeVisible();
+  await page.locator('#taskDetailModalCloseBtn').click();
   await waitForBoardWrites(page, 1);
   expect((await readSavedBoard(page, 'p')).board.tasks[0]).toMatchObject({ assignees: ['Ana', 'Rui'], responsible: 'Ana', status: 'doing' });
 
@@ -49,6 +51,8 @@ test('responsible and participant filters combine independently in Board and Tab
   await page.locator('#taskResponsible').selectOption('Ana');
   await page.locator('#taskModalSaveBtn').click();
   await expect(page.locator('#taskModal')).toBeHidden();
+  await expect(page.locator('#taskDetailModal')).toBeVisible();
+  await page.locator('#taskDetailModalCloseBtn').click();
   await openFiltersPanel(page);
   await page.locator('#portfolioResponsibleFilter').selectOption('Ana');
   await page.getByLabel('Participant', { exact: true }).selectOption('Rui');
@@ -162,6 +166,8 @@ test('keyboard saving commits a project member correction without requiring a bl
   await page.locator('#taskResponsible').selectOption('Ana');
   await page.locator('#taskModalSaveBtn').click();
   await expect(page.locator('#taskModal')).toBeHidden();
+  await expect(page.locator('#taskDetailModal')).toBeVisible();
+  await page.locator('#taskDetailModalCloseBtn').click();
   await openProjectSettingsFromPicker(page, 'Keyboard');
   await page.getByLabel('Member 1 name', { exact: true }).fill('Ana Silva');
   await page.keyboard.press('Control+Enter');

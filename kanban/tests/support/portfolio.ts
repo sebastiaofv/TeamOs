@@ -457,6 +457,10 @@ async function renameTaskViaEditor(page: Page, fromTitle: string, toTitle: strin
   await page.locator('#taskName').fill(toTitle);
   await page.locator('#taskModal .btn-primary').click();
   await expect(page.locator('#taskModal')).toBeHidden();
+  await expect(page.locator('#taskDetailModal')).toBeVisible();
+  await expect(page.locator('#detailTitle')).toHaveText(toTitle);
+  await page.locator('#taskDetailModalCloseBtn').click();
+  await expect(page.locator('#taskDetailModal')).toBeHidden();
 }
 
 async function showTimeline(page: Page) {

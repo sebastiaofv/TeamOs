@@ -392,7 +392,7 @@ export const DOCS_EN: DocSection[] = [
                         ['Blocked', 'A manual block that requires a reason.'],
                         ['Phase / Milestone / Sprint', 'Planning associations; see [Planning](plan-inheritance).']
                     ] },
-                    { kind: 'p', text: 'Saving a new workitem opens its details. Editable sidebar properties save when changed; Story Points are available there for eligible planning units. The tabs organise Details, Relations, Attachments, Comments, Pull requests and History; Epics have no Pull requests tab. Press [[Ctrl/⌘]] + [[Enter]] to save from the editor. **Delete** is in the details ⋯ menu and removes the workitem permanently after confirmation.' }
+                    { kind: 'p', text: 'Saving a new or edited workitem opens its details. Editable sidebar properties save when changed; Story Points are available there for eligible planning units. The tabs organise Details, Relations, Attachments, Comments, Pull requests and History; Epics have no Pull requests tab. Press [[Ctrl/⌘]] + [[Enter]] to save from the editor. **Delete** is in the details ⋯ menu and removes the workitem permanently after confirmation.' }
                 ],
                 related: ['wi-types', 'wi-collab', 'agile-backlog']
             },
