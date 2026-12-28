@@ -55,7 +55,7 @@ describe('documentation content', () => {
 
     it('includes the methodology section and an end-to-end example', () => {
         const sections = getDocs('en').map((section) => section.id);
-        expect(sections).toEqual(['start', 'agile', 'projects', 'workitems', 'workflows', 'planning', 'views', 'files', 'productivity', 'example']);
+        expect(sections).toEqual(['start', 'agile', 'projects', 'workitems', 'workflows', 'planning', 'views', 'files', 'productivity', 'skills', 'example']);
         expect(locateTopic(getDocs('en'), 'ex-walkthrough').section.id).toBe('example');
     });
 });
