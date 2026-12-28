@@ -1,13 +1,16 @@
 import { ASSESSMENTS, controlPending, riskLevel, type ControlKind, type ControlRecord } from '@/domain/projectControl';
 import type { BoardData } from '@/domain/types';
 import { projectElementOptions } from './ControlRelated';
+import { stripTextFormatting } from '@/domain/formattedText';
+import { CONTROL_TEXT_FIELDS, matchesControlSearch } from './controlText';
 
 export const CONTROL_TABLE_COLUMNS = {
-    risks: ['id', 'title', 'status', 'owner', 'probability', 'impact', 'riskLevel', 'dueDate', 'related', 'assignees', 'tags', 'createdAt', 'updatedAt'],
-    decisions: ['id', 'title', 'status', 'owner', 'decisionMaker', 'decisionDate', 'dueDate', 'related', 'assignees', 'tags', 'createdAt', 'updatedAt'],
-    deliverables: ['id', 'title', 'status', 'owner', 'validator', 'dueDate', 'related', 'assignees', 'tags', 'deliveredDate', 'acceptedDate', 'createdAt', 'updatedAt']
+    risks: ['id', 'title', 'status', 'owner', 'probability', 'impact', 'riskLevel', 'dueDate', 'related', 'assignees', 'tags', 'createdAt', 'updatedAt', ...CONTROL_TEXT_FIELDS.risks],
+    decisions: ['id', 'title', 'status', 'owner', 'decisionMaker', 'decisionDate', 'dueDate', 'related', 'assignees', 'tags', 'createdAt', 'updatedAt', ...CONTROL_TEXT_FIELDS.decisions],
+    deliverables: ['id', 'title', 'status', 'owner', 'validator', 'dueDate', 'related', 'assignees', 'tags', 'deliveredDate', 'acceptedDate', 'createdAt', 'updatedAt', ...CONTROL_TEXT_FIELDS.deliverables]
 } as const;
 export type ControlColumn = typeof CONTROL_TABLE_COLUMNS[ControlKind][number];
+const formattedColumns = new Set<ControlColumn>(Object.values(CONTROL_TEXT_FIELDS).flat());
 export const DEFAULT_CONTROL_COLUMNS: Record<ControlKind, readonly ControlColumn[]> = {
     risks: CONTROL_TABLE_COLUMNS.risks.slice(0, 9), decisions: CONTROL_TABLE_COLUMNS.decisions.slice(0, 8), deliverables: CONTROL_TABLE_COLUMNS.deliverables.slice(0, 7)
 };
@@ -22,12 +25,13 @@ export function controlCellValue(record: ControlRecord, column: ControlColumn, d
     if (column === 'riskLevel') return riskLevel(record);
     if (column === 'related') return projectElementOptions(data).filter(element => record.related[element.key].includes(element.id)).map(element => element.label).join(', ');
     const value = record[column];
+    if (typeof value === 'string' && formattedColumns.has(column)) return stripTextFormatting(value);
     return Array.isArray(value) ? value.join(', ') : String(value || '');
 }
 export function filterControlRecords(records: ControlRecord[], search: string, filters: Record<string, string>, today: string, data: BoardData): ControlRecord[] {
     const elements = projectElementOptions(data);
     return records.filter(record => {
-        if (!`${record.id} ${record.title}`.toLocaleLowerCase().includes(search.toLocaleLowerCase())) return false;
+        if (!matchesControlSearch(record, search)) return false;
         return Object.entries(filters).every(([key, value]) => {
             if (!value) return true;
             if (key === 'pending') return controlPending(record);

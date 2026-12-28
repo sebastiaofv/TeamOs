@@ -331,7 +331,7 @@ for (const width of [1280, 390]) test(`milestones show child rows and can associ
     expect(await milestone.getByRole('dialog').evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await milestone.locator('.control-associations').screenshot({ path: testInfo.outputPath(`milestone-control-${width}.png`) });
     await milestone.getByRole('button', { name: 'Associate existing records', exact: true }).click();
-    await milestone.getByLabel('Search by ID or title', { exact: true }).fill('Documentation delay');
+    await milestone.getByLabel('Search by ID, title or text', { exact: true }).fill('Documentation delay');
     await milestone.getByLabel('ATL-RK-3 · Documentation delay', { exact: true }).check();
     await milestone.getByRole('button', { name: 'Save Item', exact: true }).click();
     await expect(milestone).toHaveCount(0);
@@ -460,7 +460,7 @@ test('records can be created and associated during phase creation, without losin
 
 test('table search, filters, sorting, overdue and empty states work in both languages', async ({ page }) => {
     await seed(page);
-    await page.getByLabel('Search by ID or title', { exact: true }).fill('ATL-RK-1');
+    await page.getByLabel('Search by ID, title or text', { exact: true }).fill('ATL-RK-1');
     await expect(page.locator('.control-table tbody tr')).toHaveCount(1);
     await page.locator('.section-search-clear').click();
     await page.locator('#portfolioFiltersBtn-control-risks').click();
@@ -481,7 +481,7 @@ test('table search, filters, sorting, overdue and empty states work in both lang
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Title', exact: true }).click();
     await expect(page.getByRole('columnheader', { name: /Title/ })).toHaveAttribute('aria-sort', 'ascending');
-    await page.getByLabel('Search by ID or title', { exact: true }).fill('missing');
+    await page.getByLabel('Search by ID, title or text', { exact: true }).fill('missing');
     await expect(page.locator('.control-empty')).toContainText('No records match');
     await toggleLanguage(page);
     await expect(page.getByRole('region', { name: 'Controlo do projeto', exact: true })).toBeVisible();

@@ -105,8 +105,7 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
         setColumns(normalized);
         saveTableColumnPreferences(normalized, preferenceScope);
     };
-    const cellText = (record: ControlRecord, column: ControlColumn) => {
-        const value = controlCellValue(record, column, data);
+    const cellText = (value: string, column: ControlColumn) => {
         if (!value) return t('table.notDefined');
         if (['status', 'probability', 'impact', 'riskLevel'].includes(column)) return label(value);
         if (column.endsWith('Date')) return formatDate(value);
@@ -118,7 +117,7 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
             { value: ',', label: t('table.comma') }, { value: ';', label: t('table.semicolon') }
         ], { title: t('table.export'), selectionLabel: t('table.separator'), requiredSelection: true });
         if (separator === null) return;
-        const csv = buildCsv([columns.map(label), ...shown.map(record => columns.map(column => cellText(record, column)))], separator);
+        const csv = buildCsv([columns.map(label), ...shown.map(record => columns.map(column => cellText(controlCellValue(record, column, data), column)))], separator);
         const name = project.replace(/[^\p{L}\p{N}_-]+/gu, '-').slice(0, 80) || 'project';
         downloadCsv(csv, `${name}-${kind}.csv`);
     }
@@ -163,12 +162,16 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
                     </tr></thead>
                     <tbody>{pageRows.map(record => <tr key={record.id} data-control-id={record.id} onClick={event => { if (!(event.target as HTMLElement).closest('button,input,a,label')) open(record, event); }}>
                         <td><input type="checkbox" aria-label={t('task.select', { title: record.title })} checked={selected.has(record.id)} onChange={event => toggleSelection([record.id], event.target.checked)} /></td>
-                        {columns.map(column => <td key={column} data-column={column}>
-                            {column === 'id' || column === 'title' ? <button className="table-item-link" type="button" title={cellText(record, column)} onClick={event => open(record, event)}>{cellText(record, column)}</button>
-                                : ['status', 'probability', 'impact', 'riskLevel'].includes(column) ? <ControlBadge value={controlCellValue(record, column, data)} />
-                                : <span className={`table-cell-text${!controlCellValue(record, column, data) ? ' table-not-defined' : ''}`} title={cellText(record, column)}>{cellText(record, column)}</span>}
-                            {column === 'dueDate' && record.dueDate && record.dueDate < today && controlPending(record) && <small className="control-overdue">{t('control.overdue')}</small>}
-                        </td>)}
+                        {columns.map(column => {
+                            const value = controlCellValue(record, column, data);
+                            const text = cellText(value, column);
+                            return <td key={column} data-column={column}>
+                                {column === 'id' || column === 'title' ? <button className="table-item-link" type="button" title={text} onClick={event => open(record, event)}>{text}</button>
+                                    : ['status', 'probability', 'impact', 'riskLevel'].includes(column) ? <ControlBadge value={value} />
+                                    : <span className={`table-cell-text${!value ? ' table-not-defined' : ''}`} title={text}>{text}</span>}
+                                {column === 'dueDate' && record.dueDate && record.dueDate < today && controlPending(record) && <small className="control-overdue">{t('control.overdue')}</small>}
+                            </td>;
+                        })}
                     </tr>)}</tbody>
                 </table>
             </div>

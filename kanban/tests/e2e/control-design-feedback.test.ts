@@ -113,7 +113,7 @@ test('read-only consultation supports localized date filters, active tags and ke
     await page.getByRole('button', { name: 'Choose supported runtime', exact: true }).click();
     await expect(page.locator('.control-modal').getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await page.getByLabel('Pesquisar por ID ou título', { exact: true }).fill('missing');
+    await page.getByLabel('Pesquisar por ID, título ou texto', { exact: true }).fill('missing');
     await expect(page.locator('.control-empty')).toBeVisible();
     await expect(page.locator('#tableExportCsv-control-decisions')).toBeDisabled();
     await page.locator('.control-empty').getByRole('button', { name: 'Limpar filtros', exact: true }).click();

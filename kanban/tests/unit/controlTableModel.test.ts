@@ -24,6 +24,24 @@ describe('Project Control table queries', () => {
         expect(filterControlRecords(rows, 'missing', {}, '2026-11-06', data)).toEqual([]);
         expect(filterControlRecords(rows, '', { related: 'phaseIds:missing' }, '2026-11-06', data)).toEqual([]);
     });
+    it('searches and exports the visible words of optional long-text columns without changing stored text', () => {
+        const marked = '**Review** [color:green]budget[/color]\n- ++Notify++ team';
+        for (const [kind, fields] of [
+            ['risks', ['description', 'mitigationPlan', 'contingencyPlan', 'actualImpact']],
+            ['decisions', ['description', 'rationale']],
+            ['deliverables', ['description']]
+        ] as const) {
+            for (const field of fields) {
+                const item = record({ kind, [field]: marked });
+                expect(DEFAULT_CONTROL_COLUMNS[kind]).not.toContain(field);
+                expect(normalizeControlColumns(kind, [field])).toContain(field);
+                expect(filterControlRecords([item], 'review BUDGET', {}, '', data)).toEqual([item]);
+                expect(filterControlRecords([item], 'color:green', {}, '', data)).toEqual([]);
+                expect(buildCsv([[controlCellValue(item, field, data)]], ';')).toBe('"Review budget\n\nNotify team"');
+                expect(item[field]).toBe(marked);
+            }
+        }
+    });
     it('preserves deliverable acceptance, overdue boundary, status and exact date filters', () => {
         const rows = [record({ kind: 'deliverables', id: 'CTL-DL-1', status: 'delivered', dueDate: '2026-11-05', validator: 'Rui', related: { phaseIds: [], milestoneIds: ['release'] } }), record({ kind: 'deliverables', id: 'CTL-DL-2', status: 'accepted', dueDate: '2026-11-05' }), record({ kind: 'deliverables', id: 'CTL-DL-3', status: 'delivered', dueDate: '2026-11-06' })];
         expect(filterControlRecords(rows, '', { pending: 'yes', overdue: 'yes', awaitingAcceptance: 'yes', status: 'delivered', validator: 'Rui', dueDate: '2026-11-05', related: 'milestoneIds:release' }, '2026-11-06', data)).toEqual([rows[0]]);

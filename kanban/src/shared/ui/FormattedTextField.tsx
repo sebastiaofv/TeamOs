@@ -29,6 +29,8 @@ export function FormattedTextField({
     value,
     onChange,
     placeholder,
+    maxLength,
+    disabled = false,
     large = false
 }: {
     id: string;
@@ -36,6 +38,8 @@ export function FormattedTextField({
     value: string;
     onChange: (nextValue: string) => void;
     placeholder?: string;
+    maxLength?: number;
+    disabled?: boolean;
     large?: boolean;
 }) {
     const { t } = useI18n();
@@ -65,6 +69,8 @@ export function FormattedTextField({
     };
 
     const commitTransform = (next: { value: string; selectionStart: number; selectionEnd: number }) => {
+        // Toolbar commands bypass the textarea's native length check.
+        if (disabled || (maxLength !== undefined && next.value.length > maxLength && next.value.length > value.length)) return;
         savedSelectionRef.current = { start: next.selectionStart, end: next.selectionEnd };
         if (next.value === value) {
             const textarea = textareaRef.current;
@@ -136,7 +142,7 @@ export function FormattedTextField({
                 <button
                     type="button"
                     className="rt-toolbar-btn"
-                    disabled={preview}
+                    disabled={disabled || preview}
                     aria-label={t('editor.formatBold')}
                     title={`${t('editor.formatBold')} (Ctrl+B)`}
                     data-format-action="bold"
@@ -148,7 +154,7 @@ export function FormattedTextField({
                 <button
                     type="button"
                     className="rt-toolbar-btn"
-                    disabled={preview}
+                    disabled={disabled || preview}
                     aria-label={t('editor.formatItalic')}
                     title={`${t('editor.formatItalic')} (Ctrl+I)`}
                     data-format-action="italic"
@@ -160,7 +166,7 @@ export function FormattedTextField({
                 <button
                     type="button"
                     className="rt-toolbar-btn"
-                    disabled={preview}
+                    disabled={disabled || preview}
                     aria-label={t('editor.formatUnderline')}
                     title={`${t('editor.formatUnderline')} (Ctrl+U)`}
                     data-format-action="underline"
@@ -172,7 +178,7 @@ export function FormattedTextField({
                 <button
                     type="button"
                     className="rt-toolbar-btn"
-                    disabled={preview}
+                    disabled={disabled || preview}
                     aria-label={t('editor.formatStrikethrough')}
                     title={`${t('editor.formatStrikethrough')} (Ctrl+Shift+X)`}
                     data-format-action="strike"
@@ -185,7 +191,7 @@ export function FormattedTextField({
                 <button
                     type="button"
                     className="rt-toolbar-btn"
-                    disabled={preview}
+                    disabled={disabled || preview}
                     aria-label={t('editor.formatBulletList')}
                     title={t('editor.formatBulletList')}
                     data-format-action="list"
@@ -208,7 +214,7 @@ export function FormattedTextField({
                         <button
                             type="button"
                             className="rt-toolbar-btn"
-                            disabled={preview}
+                            disabled={disabled || preview}
                             aria-label={t('editor.formatColor')}
                             title={t('editor.formatColor')}
                             data-format-action="color"
@@ -270,6 +276,7 @@ export function FormattedTextField({
                 <button
                     type="button"
                     className="rt-toolbar-btn rt-toolbar-preview"
+                    disabled={disabled}
                     aria-pressed={preview}
                     data-format-action="preview"
                     onClick={togglePreview}
@@ -283,6 +290,8 @@ export function FormattedTextField({
                 id={id}
                 value={value}
                 placeholder={placeholder}
+                maxLength={maxLength}
+                disabled={disabled}
                 hidden={preview}
                 onChange={(event) => onChange(event.target.value)}
                 onKeyDown={handleTextareaKeyDown}
