@@ -39,7 +39,7 @@ describe('Project Control persistence and lifecycle', () => {
         const migrated = parseProjectControl(legacy)!;
         expect(migrated.version).toBe(3);
         migrated.records.forEach((record, index) => {
-            expect(record).toEqual({ ...legacy.records[index], assignees: legacy.records[index].owner.trim() ? [legacy.records[index].owner] : [], tags: [] });
+            expect(record).toEqual({ ...legacy.records[index], assignees: legacy.records[index].owner.trim() ? [legacy.records[index].owner] : [], tags: [], attachments: [] });
         });
         expect(legacy.version).toBe(2);
         expect(legacy.records[0].assignees).toBeUndefined();
@@ -100,8 +100,11 @@ describe('Project Control persistence and lifecycle', () => {
     it('validates the manual board and round-trips identities, history, completed and superseded records', () => {
         const data = fixture(); validateBoardData(data);
         const saved = serializeBoardDataFromObject(data); validateBoardData(saved);
-        expect(saved.extensions.projectControl).toEqual(data.extensions.projectControl);
-        expect(serializeBoardDataFromObject(saved).extensions.projectControl).toEqual(data.extensions.projectControl);
+        expect(saved.extensions.projectControl).toEqual({
+            ...data.extensions.projectControl,
+            records: data.extensions.projectControl!.records.map((record) => ({ ...record, attachments: [] }))
+        });
+        expect(serializeBoardDataFromObject(saved).extensions.projectControl).toEqual(saved.extensions.projectControl);
         expect(saved.board.tasks.map((task) => task.id)).toEqual(data.board.tasks.map((task) => task.id));
     });
     it.each([1, 2, 3, 4, 5])('opens legacy board schema %i without inventing control records or modifying IDs', (version) => {
@@ -186,5 +189,56 @@ describe('Project Control persistence and lifecycle', () => {
         expect(controlRecords(reconstructBoardStateFromTimeline(data, 0))).toHaveLength(0);
         expect(controlRecords(reconstructBoardStateFromTimeline(data, 1))[0].comments).toHaveLength(0);
         expect(controlRecords(reconstructBoardStateFromTimeline(data, 2))[0].comments[0].text).toBe('Approved evidence');
+    });
+
+    it('persists attachments on risks, decisions and deliverables, records metadata-only history, validates limits and supports backward compatibility', () => {
+        const data = createEmptyProjectData('Control Attachments', 'CAT');
+        ensureBoardTimelineBaseline(data);
+        const att1 = {
+            id: 'att_ctrl_1', name: 'plan.txt', mime: 'text/plain', sizeBytes: 11,
+            kind: 'file' as const, dataUrl: 'data:text/plain;base64,aGVsbG8gd29ybGQ=',
+            createdAt: '2026-10-31T12:00:00.000Z', uploadedBy: 'Ana Silva'
+        };
+        const att2 = {
+            id: 'att_ctrl_2', name: 'diagram.png', mime: 'image/png', sizeBytes: 68,
+            kind: 'image' as const, dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+            createdAt: '2026-10-31T12:05:00.000Z', uploadedBy: 'Rui Costa'
+        };
+        const risk = saveControlRecord(data, { ...newControlRecord('risks'), title: 'Vendor risk', attachments: [att1] }, 'Ana Silva');
+        appendTimelineEvent(data, { kind: 'board.control.updated', entityType: 'board', entityId: risk.id, summary: 'Risk created', snapshot: createBoardStateSnapshot(data) });
+        const decision = saveControlRecord(data, { ...newControlRecord('decisions'), title: 'Architecture choice', attachments: [att1] }, 'Ana Silva');
+        const deliverable = saveControlRecord(data, { ...newControlRecord('deliverables'), title: 'Sign-off pack', attachments: [att2] }, 'Rui Costa');
+        expect(risk.attachments).toEqual([att1]);
+        expect(decision.attachments).toEqual([att1]);
+        expect(deliverable.attachments).toEqual([att2]);
+
+        // History records attachment metadata without raw binary dataUrl.
+        const updatedRisk = saveControlRecord(data, { ...risk, attachments: [att1, att2] }, 'Rui Costa');
+        appendTimelineEvent(data, { kind: 'board.control.updated', entityType: 'board', entityId: risk.id, summary: 'Attachment added', snapshot: createBoardStateSnapshot(data) });
+        const attChange = updatedRisk.history.at(-1)!.changes.attachments;
+        expect(attChange).toEqual({
+            before: [{ id: 'att_ctrl_1', name: 'plan.txt', mime: 'text/plain', sizeBytes: 11, kind: 'file' }],
+            after: [
+                { id: 'att_ctrl_1', name: 'plan.txt', mime: 'text/plain', sizeBytes: 11, kind: 'file' },
+                { id: 'att_ctrl_2', name: 'diagram.png', mime: 'image/png', sizeBytes: 68, kind: 'image' }
+            ]
+        });
+        expect(JSON.stringify(attChange)).not.toContain('dataUrl');
+
+        // Timeline replay restores attachments as of each point.
+        expect(controlRecords(reconstructBoardStateFromTimeline(data, 1)).find((r) => r.id === risk.id)!.attachments).toEqual([att1]);
+        expect(controlRecords(reconstructBoardStateFromTimeline(data, 2)).find((r) => r.id === risk.id)!.attachments).toEqual([att1, att2]);
+
+        // Round-trip via serializer preserves attachments.
+        const saved = serializeBoardDataFromObject(data);
+        expect(controlRecords(saved).find((r) => r.id === risk.id)!.attachments).toEqual([att1, att2]);
+
+        // Validation rejects malformed attachments, duplicate IDs, exceeding max count or hard byte limit.
+        expect(() => parseProjectControl({ ...data.extensions.projectControl!, records: [{ ...risk, attachments: 'invalid' }] })).toThrow();
+        expect(() => parseProjectControl({ ...data.extensions.projectControl!, records: [{ ...risk, attachments: [att1, att1] }] })).toThrow();
+        expect(() => parseProjectControl({ ...data.extensions.projectControl!, records: [{ ...risk, attachments: [{ ...att1, dataUrl: 'http://example.com/a' }] }] })).toThrow();
+        const eleven = Array.from({ length: 11 }, (_, i) => ({ ...att1, id: `att_${i}`, name: `f${i}.txt` }));
+        expect(() => saveControlRecord(data, { ...updatedRisk, attachments: eleven }, 'Ana Silva')).toThrow();
+        expect(() => saveControlRecord(data, { ...updatedRisk, attachments: [{ ...att1, sizeBytes: 11 * 1024 * 1024 }] }, 'Ana Silva')).toThrow();
     });
 });
