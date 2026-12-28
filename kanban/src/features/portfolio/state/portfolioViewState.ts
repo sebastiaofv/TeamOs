@@ -9,6 +9,7 @@ import {
 } from '@/domain/board';
 import { buildPortfolioTasks, getFilteredSortedPortfolioRows, normalizePortfolioFilters } from '@/features/portfolio/queries/portfolioRowViews';
 import { buildPortfolioTimelineViewModel } from '@/features/portfolio/queries/portfolioTimelineViews';
+import { reconcileProjectIdentities } from '@/features/portfolio/projects/projectIdentityModel';
 
 type DerivedState = Pick<AppState, 'portfolioTasks' | 'portfolioFilters' | 'portfolioVisibleRows' | 'portfolioTimelineView'>;
 
@@ -85,7 +86,8 @@ function normalizeSelection(state: AppState) {
 // so its cached projections are only read once they exist.
 export function buildPortfolioDerivedState(state: AppState, previous: Partial<AppState> = {}): DerivedState {
     const changed = (...keys: (keyof AppState)[]) => keys.some((key) => state[key] !== previous[key]);
-    const portfolioTasks = changed('portfolioBoards') ? buildPortfolioTasks(state, previous.portfolioTasks) : previous.portfolioTasks!;
+    const portfolioTasks = changed('portfolioBoards', 'projectIdentityByBoardId')
+        ? buildPortfolioTasks(state, previous.portfolioTasks) : previous.portfolioTasks!;
     const filters = changed('portfolioBoards', 'portfolioFilters')
         ? normalizePortfolioFilters({ ...state, portfolioTasks }) : previous.portfolioFilters!;
     const portfolioFilters = previous.portfolioFilters
@@ -95,10 +97,10 @@ export function buildPortfolioDerivedState(state: AppState, previous: Partial<Ap
     return {
         portfolioTasks,
         portfolioFilters,
-        portfolioVisibleRows: changed('portfolioBoards', 'selectedPortfolioBoardId', 'portfolioFilters',
+        portfolioVisibleRows: changed('portfolioBoards', 'projectIdentityByBoardId', 'selectedPortfolioBoardId', 'portfolioFilters',
             'portfolioSortKey', 'portfolioSortDir', 'portfolioTimelineSelection')
             ? getFilteredSortedPortfolioRows(normalized) : previous.portfolioVisibleRows!,
-        portfolioTimelineView: changed('portfolioBoards', 'selectedPortfolioBoardId',
+        portfolioTimelineView: changed('portfolioBoards', 'projectIdentityByBoardId', 'selectedPortfolioBoardId',
             'portfolioTimelineSelection', 'portfolioTimelineExpandedByBoardId')
             ? buildPortfolioTimelineViewModel(normalized) : previous.portfolioTimelineView!
     };
@@ -111,6 +113,9 @@ export function derivePortfolioState(state: AppState, previous: Partial<AppState
     const colors = boardsChanged ? syncPortfolioProjectColors(state) : null;
     const portfolioBoards = colors ? colors.boards : state.portfolioBoards;
     const next: AppState = { ...state, portfolioBoards, ...(colors ? { nextPortfolioProjectColorSeed: colors.nextColorSeed } : {}) };
+    if (boardsChanged || state.activeUserName !== previous.activeUserName || state.projectIdentityByBoardId !== previous.projectIdentityByBoardId) {
+        next.projectIdentityByBoardId = reconcileProjectIdentities(portfolioBoards, next.activeUserName, next.projectIdentityByBoardId || {});
+    }
     if (boardsChanged) {
         assertPermanentGraph(allPermanentRelations(portfolioBoards));
         const loaded = new Set(portfolioBoards.map((board) => board.data.extensions.project?.id));
@@ -137,7 +142,7 @@ export function derivePortfolioState(state: AppState, previous: Partial<AppState
         }));
     }
     const inputs: (keyof AppState)[] = [
-        'portfolioBoards', 'selectedPortfolioBoardId', 'portfolioFilters',
+        'portfolioBoards', 'projectIdentityByBoardId', 'selectedPortfolioBoardId', 'portfolioFilters',
         'portfolioSortKey', 'portfolioSortDir', 'portfolioTimelineSelection',
         'portfolioTimelineExpandedByBoardId'
     ];

@@ -10,6 +10,7 @@ import { cloneSerializable } from '@/domain/serializable';
 import { retainControlContext } from '@/domain/controlHistory';
 import { getBoardTimelineData, recordBoardRestoreTimelineEvent } from '@/domain/timeline';
 
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 
 export function createTimelineActions(
@@ -66,7 +67,7 @@ export function createTimelineActions(
     async function restorePortfolioTimelineSelection(): Promise<boolean> {
         const view = getSelectedPortfolioTimelineView(getState());
         if (!view?.boardRecord || !view.projectedBoard) return false;
-        if (!view.boardRecord.handle) {
+        if (!isBoardWritableForIdentity(view.boardRecord, getState().projectIdentityByBoardId)) {
             notifyPortfolioMutationUnavailable(view.boardRecord.id);
             return false;
         }

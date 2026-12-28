@@ -15,6 +15,7 @@ import { getSprintCatalog } from '@/domain/sprintCatalog';
 import { DashboardOverview } from './DashboardOverview';
 import { DashboardWidgetMenu } from './DashboardWidgetMenu';
 import { useAppStore } from '@/features/portfolio/state/store';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { buildPortfolioDashboardContext } from '@/features/portfolio/queries/portfolioDashboardViews';
 import { navigateToRoadmapItem } from '@/features/portfolio/roadmap/roadmapTreeState';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
@@ -57,7 +58,8 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const selectedSprintId = sprintOptions.some(sprint => sprint.id === selectedSprint) ? selectedSprint : '';
     const activityLayout = localActivityLayout || dashboardActivityLayout(board?.data.extensions.dashboardActivity);
     const shown = activityLayout.order.filter((key) => !activityLayout.hidden.includes(key));
-    const canSaveLayout = Boolean(board?.handle && !timeline?.isPreview);
+    const projectIdentityByBoardId = useAppStore((s) => s.projectIdentityByBoardId);
+    const canSaveLayout = Boolean(isBoardWritableForIdentity(board, projectIdentityByBoardId) && !timeline?.isPreview);
     const changeActivityLayout = (layout: DashboardActivityLayout) => {
         setDrill(null);
         if (canSaveLayout) { setLocalActivityLayout(null); void actions.saveDashboardActivityLayout(boardId, layout); }

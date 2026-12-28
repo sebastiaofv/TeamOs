@@ -16,7 +16,7 @@ import { appendTimelineEvent, captureTaskTimelineSnapshot, getBoardTimelineData,
 import type { BoardData, Task } from '@/domain/types';
 import { getWorkflow } from '@/domain/workflow';
 import { assertAcceptance, assertWorkitemTransition, workitemType, WorkitemError } from '@/domain/workitems';
-import { projectActor } from '@/features/portfolio/projects/projectIdentity';
+import { isBoardWritableForIdentity, isProjectReaderBinding, resolveProjectActor } from '@/features/portfolio/projects/projectIdentityModel';
 import { isBoardInHistoricalPreview } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { canEditProjectWorkitems, projectAccessBlockers } from '@/features/portfolio/queries/projectAccess';
 import { useAppStore, type AppStore } from '@/features/portfolio/state/store';
@@ -251,18 +251,27 @@ export function createBoardMutationContext({
         return taskIndex < 0 ? null : { boardRecord, taskIndex, task: boardRecord.data.board.tasks[taskIndex] };
     }
 
-    function isPortfolioBoardMutable(boardId: string): boolean {
-        return Boolean(getBoardRecord(boardId)?.handle);
+    function projectActor(boardId: string) {
+        const state = getState();
+        return resolveProjectActor(state.portfolioBoards, state.projectIdentityByBoardId, boardId);
     }
 
-    function canUsePortfolioTaskMutations(boardId: string): boolean {
-        return canEditProjectWorkitems(projectAccessBlockers(getState(), boardId, { transferLocked: isTransferLocked(boardId) }));
+    function isPortfolioBoardMutable(boardId: string): boolean {
+        return isBoardWritableForIdentity(getBoardRecord(boardId), getState().projectIdentityByBoardId);
+    }
+
+    function canUsePortfolioTaskMutations(boardId: string, allowHistorical = false): boolean {
+        const blockers = projectAccessBlockers(getState(), boardId, { transferLocked: isTransferLocked(boardId) });
+        return canEditProjectWorkitems(allowHistorical ? blockers.filter((blocker) => blocker !== 'history') : blockers);
     }
 
     function notifyPortfolioMutationUnavailable(boardId: string): void {
-        alert(isBoardInHistoricalPreview(getState(), boardId)
+        const state = getState();
+        alert(isBoardInHistoricalPreview(state, boardId)
             ? t('messages.readOnlyHistorical')
-            : t('messages.readOnlyProject'));
+            : isProjectReaderBinding(state.projectIdentityByBoardId, boardId) && getBoardRecord(boardId)?.handle
+                ? t('messages.readOnlyReader')
+                : t('messages.readOnlyProject'));
     }
 
     /** Single publication seam shared by ordinary mutations and cross-project transfers. */
@@ -277,7 +286,7 @@ export function createBoardMutationContext({
             const actor = projectActor(boardId);
             if (actor) {
                 for (const event of data.extensions.timeline?.events.slice(firstEvent) || []) {
-                    event.meta = { ...event.meta, author: event.meta?.author || actor.name, memberId: actor.id };
+                    event.meta = { ...event.meta, author: event.meta?.author || actor.name, memberId: event.meta?.memberId || actor.id };
                 }
             }
         }
@@ -308,7 +317,9 @@ export function createBoardMutationContext({
     ): Promise<boolean> {
         const current = getBoardRecord(boardId);
         if (!current) return false;
-        if (!isPortfolioBoardMutable(boardId) || (!allowHistorical && !canUsePortfolioTaskMutations(boardId))) {
+        const actor = projectActor(boardId);
+        const canApply = () => canUsePortfolioTaskMutations(boardId, allowHistorical) && projectActor(boardId)?.id === actor?.id;
+        if (!canApply()) {
             notifyPortfolioMutationUnavailable(boardId);
             return false;
         }
@@ -322,9 +333,10 @@ export function createBoardMutationContext({
         };
         try {
             return await applyWorkitemChange(current, mutator, {
+                actor,
                 taskId,
                 confirmSprintAllocation,
-                isCurrent: () => getBoardRecord(boardId)?.data === current.data,
+                isCurrent: () => getBoardRecord(boardId)?.data === current.data && canApply(),
                 alert,
                 confirm,
                 prompt,
@@ -357,6 +369,7 @@ export function createBoardMutationContext({
         getState,
         commitState,
         getBoardRecord,
+        projectActor,
         findPortfolioTaskSource,
         isPortfolioBoardMutable,
         canUsePortfolioTaskMutations,

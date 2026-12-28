@@ -1,6 +1,5 @@
 import { requestWorkitemAcceptance, resolveHierarchyAutomations, statusName, workitemReviewRow, type BoardMutationContext } from './changePipeline';
 import { projectStorage, tryWithTransferLock } from '@/infrastructure/persistence/projectStorage';
-import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { childTransferReview, projectTransferFields } from './projectTransferReview';
 import { assertWorkitemTransfer, transferDescendants, workitemType, WorkitemError } from '@/domain/workitems';
 import { nextTaskIdForBoard } from '@/domain/task';
@@ -96,7 +95,7 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
             const source = getBoardRecord(boardId);
             const task = source?.data.board.tasks.find((item) => item.id === taskId);
             // A copy may come from a read-only file, but never from a stale or historical view of it.
-            const blockers = projectAccessBlockers(getState(), boardId).filter((blocker) => mode === 'move' || blocker !== 'noFile');
+            const blockers = projectAccessBlockers(getState(), boardId).filter((blocker) => mode === 'move' || (blocker !== 'noFile' && blocker !== 'reader'));
             if (!source || !task || !canTransferProjectFile(blockers)) throw new TransferError('unavailable');
             const pending = getState().portfolioBoards.flatMap((board) => (board.data.extensions.projectTransfers?.operations || []).filter((operation) => operation.status === 'pending' && (operation.from.permanentId === task.permanentId || operation.to.permanentId === task.permanentId)).map((operation) => ({ board, operation })))[0];
             if (pending) return await resumeUnlocked(pending.board.id, pending.operation.id);
@@ -138,7 +137,7 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
             if (statusCategory(stateId, destination.data, task) === 'completed' && ['story', 'bug'].includes(workitemType(task)) && !(mode === 'move' && task.acceptance)) {
                 // This item arrives without children; its new local number cannot refer to destination children.
                 const preview = { ...task, id: nextTaskIdForBoard(destination), status: stateId };
-                const author = await requestWorkitemAcceptance(destination.data, preview, prompt, projectActor(destinationId)?.name);
+                const author = await requestWorkitemAcceptance(destination.data, preview, prompt, context.projectActor(destinationId)?.name);
                 if (author === null) return false;
                 acceptanceAuthor = author;
             }

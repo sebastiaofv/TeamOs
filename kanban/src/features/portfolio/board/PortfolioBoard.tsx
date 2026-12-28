@@ -32,11 +32,12 @@ import { isBoardInHistoricalPreview } from '@/features/portfolio/queries/portfol
 import { PortfolioTaskCard, sameTaskCardState, type TaskCardState } from '@/features/portfolio/task/TaskCard';
 import { useI18n, translateCurrent } from '@/shared/i18n';
 import { buildPortfolioBoardView } from '@/features/portfolio/queries/portfolioBoardView';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 
 export { PortfolioTaskCard } from '@/features/portfolio/task/TaskCard';
 export type { CardDrag, TaskCardState } from '@/features/portfolio/task/TaskCard';
 
-type BoardViewState = TaskCardState & Pick<AppState, 'portfolioVisibleRows'>;
+type BoardViewState = TaskCardState & Pick<AppState, 'portfolioVisibleRows' | 'projectIdentityByBoardId'>;
 
 function columnTitle(column: BoardColumn, t: ReturnType<typeof useI18n>['t']): string {
     if (column.status === 'backlog' && ['backlog', 'Backlog'].includes(column.title)) return t('board.backlog');
@@ -121,7 +122,7 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
     const activeRow = activeCardId ? rows.find((row) => cardDragId(row) === activeCardId) : null;
 
     const canAddTasks = Boolean(state.selectedPortfolioBoardId)
-        && Boolean(selectedBoard?.handle)
+        && isBoardWritableForIdentity(selectedBoard, state.projectIdentityByBoardId)
         && !isBoardInHistoricalPreview(state, state.selectedPortfolioBoardId);
 
     const finishDrag = () => {
@@ -192,6 +193,7 @@ function ConnectedBoard() {
         suppressPortfolioCardClickUntil: state.suppressPortfolioCardClickUntil,
         portfolioTimelineSelection: state.portfolioTimelineSelection,
         portfolioVisibleRows: state.portfolioVisibleRows,
+        projectIdentityByBoardId: state.projectIdentityByBoardId,
     })));
     return state.portfolioBoards.length ? <PortfolioBoardView state={state} /> : null;
 }

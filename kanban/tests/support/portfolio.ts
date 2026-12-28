@@ -176,12 +176,23 @@ async function identifyOpenProjects(page: Page) {
   while (await page.locator('#projectIdentityModal').count()) {
     const identity = page.locator('#projectIdentityModal');
     const dialog = await identity.elementHandle();
-    const select = identity.locator('select');
-    const member = await select.locator('option').evaluateAll((options) => options.map((option) => option.getAttribute('value')).find((value) => value && value !== '@new') || '');
-    if (member) await select.selectOption(member);
-    else if (await select.locator('option[value="@new"]').count()) {
-      await select.selectOption('@new');
-      await identity.locator('input').fill('Test user');
+    const mode = await identity.getAttribute('data-identity-mode');
+    if (mode === 'missing-member') {
+      const linkOption = identity.locator('input[name="missingMemberChoice"][value="link"]');
+      if (await linkOption.count()) {
+        await linkOption.check();
+        await identity.locator('select').selectOption({ index: 1 });
+      }
+    } else {
+      const select = identity.locator('select');
+      const member = await select.locator('option').evaluateAll((options) => options.map((option) => option.getAttribute('value')).find((value) => value && value !== '@new' && value !== '@reader') || '');
+      if (member) await select.selectOption(member);
+      else if (await select.locator('option[value="@new"]').count()) {
+        await select.selectOption('@new');
+        await identity.locator('input').fill('Test user');
+      } else if (await select.locator('option[value="@reader"]').count()) {
+        await select.selectOption('@reader');
+      }
     }
     await identity.locator('.modal-footer button').click();
     // Creating a member includes a disk save. Wait for this exact form to

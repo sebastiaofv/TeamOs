@@ -1,14 +1,28 @@
 #projectIdentityModal .modal-content { max-width: 520px; display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 24px); }
+#projectIdentityModal form { display: flex; flex-direction: column; min-height: 0; }
 #projectIdentityModal .modal-header { padding: 20px 24px; flex-shrink: 0; }
 .project-identity-title { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-#projectIdentityModal .modal-body { display: flex; flex-direction: column; gap: 22px; padding: 24px; overflow-y: auto; min-height: 0; }
-#projectIdentityHelp { margin: 0; font-size: 0.8125rem; line-height: 1.65; color: var(--text-secondary); }
+#projectIdentityModal .modal-body { display: flex; flex-direction: column; gap: 22px; padding: 24px; overflow-y: auto; min-height: 0; min-width: 0; border: 0; margin: 0; }
+#projectIdentityHelp { margin: 0; font-size: 0.8125rem; line-height: 1.65; color: var(--text-secondary); overflow-wrap: anywhere; }
 #projectIdentityModal .form-group { margin: 0; }
 #projectIdentityModal .form-group label { margin-bottom: 8px; font-size: 0.75rem; font-weight: 500; text-transform: none; letter-spacing: normal; }
 #projectIdentityModal .form-group select, #projectIdentityModal .form-group input { min-height: 40px; padding: 10px 12px; }
 #projectIdentityModal .form-group select { padding-right: 34px; }
 #projectIdentityModal .modal-footer { padding: 16px 24px; flex-shrink: 0; }
 #projectIdentityModal .modal-footer .btn { min-height: 36px; }
+.identity-choice-group { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.identity-choice-link .identity-suggestion { font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
+.identity-choice-option { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.identity-choice-option:hover { background: var(--bg-secondary); }
+.identity-choice-option.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-card)); }
+.identity-choice-option input[type="radio"] { margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.identity-choice-option span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.identity-choice-option strong { font-size: 0.875rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.identity-choice-option small { font-size: 0.75rem; line-height: 1.45; color: var(--text-secondary); }
+.identity-choice-link { flex-direction: column; gap: 10px; }
+.identity-choice-link-label { display: flex; align-items: flex-start; gap: 10px; width: 100%; cursor: pointer; margin: 0; }
+.identity-link-select { width: 100%; padding-left: 24px; }
+:root[data-theme-style="modern"] .identity-choice-option { border-radius: var(--radius-control); }
 @media (max-width: 600px) {
     #projectIdentityModal .modal-header, #projectIdentityModal .modal-footer { padding: 16px 20px; }
     #projectIdentityModal .modal-body { padding: 20px; }

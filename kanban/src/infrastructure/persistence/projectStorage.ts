@@ -16,6 +16,7 @@ import type { BoardData, LooseBoardData } from '@/domain/types';
 import { assertRequiredExtension, formatErrorMessage, nowIso } from '@/domain/util';
 import type { BoardRecord } from '@/features/portfolio/types';
 import { useAppStore, type AppStore } from '@/features/portfolio/state/store';
+import { isProjectReaderBinding } from '@/features/portfolio/projects/projectIdentityModel';
 import { validateConversationPixels } from '@/infrastructure/browser/commentImages';
 import type { BoardFile, BoardFileHandle, ProjectDirectoryHandle } from '@/infrastructure/browser/types';
 import { Logger } from '@/infrastructure/logging/logger';
@@ -496,6 +497,8 @@ export function createProjectStorage({
     async function enqueueSave(boardRecord: BoardRecord | null | undefined, options: SaveOptions = {}): Promise<boolean> {
         if (!boardRecord?.handle) return false;
         const boardId = boardRecord.id;
+        const reader = () => isProjectReaderBinding(store.getState().projectIdentityByBoardId, boardId);
+        if (reader() && !options.checkOnly) return false;
         const runtime = getFileState(boardId)!;
         if (runtime.inFlight) return runtime.inFlight;
         if (!options.checkOnly && !options.decisions && isInConflict(getSaveState(boardId))) {
@@ -520,12 +523,13 @@ export function createProjectStorage({
                             dispatchSave(boardId, { type: 'reloaded' });
                             return true;
                         }
-                        if (!reconcile(boardId, disk, options.decisions)) return false;
+                        if (reader() || !reconcile(boardId, disk, options.decisions)) return false;
                         continue;
                     }
                     if (isInConflict(getSaveState(boardId))) runtime.external = null;
                     dispatchSave(boardId, { type: 'diskInSync' });
                     if (!projectHasUnsavedChanges(boardId)) return true;
+                    if (reader()) return false;
                     await runtime.recovery;
                     current = getBoardRecord(boardId);
                     if (!current?.handle) return false;
@@ -537,6 +541,7 @@ export function createProjectStorage({
                     await validateConversationPixels(payload);
                     const before = await readHandleSnapshot(current.handle);
                     if (before.fileMeta.textHash !== runtime.lastTextHash) continue;
+                    if (reader()) return false;
                     dispatchSave(boardId, { type: 'writeStarted' });
                     const written = await writeHandle(current.handle, payload);
                     const savedPayload = written?.data || payload;

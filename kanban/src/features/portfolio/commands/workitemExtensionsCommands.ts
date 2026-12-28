@@ -21,7 +21,6 @@ import { normalizeAttachmentList } from '@/domain/attachments';
 import type { Attachment } from '@/domain/types';
 import { allowedWorkflowDestinations, getWorkflow, statusCategory } from '@/domain/workflow';
 import { WorkitemError } from '@/domain/workitems';
-import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { isBoardInHistoricalPreview } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { validateCommentImagePixels } from '@/infrastructure/browser/commentImages';
 import { projectStorage } from '@/infrastructure/persistence/projectStorage';
@@ -34,6 +33,7 @@ export function createWorkitemExtensionActions(
 ) {
     const {
         getState,
+        projectActor,
         getBoardRecord,
         findPortfolioTaskSource,
         canUsePortfolioTaskMutations,
@@ -288,7 +288,7 @@ export function createWorkitemExtensionActions(
 
     async function prepareControlAttachmentWrite(boardId: string, recordId?: string): Promise<boolean> {
         const board = getBoardRecord(boardId);
-        if (!board?.handle || isBoardInHistoricalPreview(getState(), boardId) || (recordId && !controlRecords(board.data).some((item) => item.id === recordId))) {
+        if (!board?.handle || !canUsePortfolioTaskMutations(boardId) || (recordId && !controlRecords(board.data).some((item) => item.id === recordId))) {
             notifyPortfolioMutationUnavailable(boardId);
             return false;
         }
@@ -307,8 +307,7 @@ export function createWorkitemExtensionActions(
 
     async function setControlAttachments(boardId: string, recordId: string, value: Attachment[], expected: Attachment[], author: string, onApplied?: (record: ControlRecord) => void): Promise<boolean> {
         author = projectActor(boardId)?.name || author;
-        const board = getBoardRecord(boardId);
-        if (!board?.handle || isBoardInHistoricalPreview(getState(), boardId)) {
+        if (!canUsePortfolioTaskMutations(boardId)) {
             notifyPortfolioMutationUnavailable(boardId);
             return false;
         }

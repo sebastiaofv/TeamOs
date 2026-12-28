@@ -4,6 +4,7 @@ import type {
 } from '@/features/portfolio/types';
 import type { BoardData, TimelineEvent, TimelineExtension } from '@/domain/types';
 import type { AppState } from '@/features/portfolio/state/slices';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { getBoardRecord, type SelectorState } from './portfolioRowViews';
 import {
     getBoardTimelineData,
@@ -84,7 +85,7 @@ export function buildPortfolioTimelineViewModel(state: SelectorState): Portfolio
         boardId: timelineView.boardRecord.id,
         boardTitle: timelineView.boardRecord.title || timelineView.boardRecord.fileName || 'Selected Project',
         boardFileName: timelineView.boardRecord.fileName || '',
-        hasHandle: Boolean(timelineView.boardRecord.handle),
+        hasHandle: isBoardWritableForIdentity(timelineView.boardRecord, state?.projectIdentityByBoardId),
         timeline: timelineView.timeline,
         selectedIndex: timelineView.selectedIndex,
         selectedEvent: timelineView.selectedEvent,
