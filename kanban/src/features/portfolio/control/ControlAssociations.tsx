@@ -23,6 +23,6 @@ export function ControlAssociations({ boardId, data, selected, onChange, readOnl
             </li>)}</ul>
             {!records.some((record) => record.kind === kind && selected.includes(record.id)) && <p className="field-hint">{t('control.noRecords')}</p>}
         </section>)}
-        {editing && <ControlRecordDialog key={`${editing.kind}:${editing.id || 'new'}`} boardId={boardId} recordId={editing.id} kind={editing.kind} data={data} readOnly={readOnly} onClose={() => setEditing(null)} onSaved={(record: ControlRecord) => { if (!editing.id && !selected.includes(record.id)) onChange([...selected, record.id]); }} />}
+        {editing && <ControlRecordDialog key={`${editing.kind}:${editing.id || 'new'}`} boardId={boardId} recordId={editing.id} kind={editing.kind} data={data} readOnly={readOnly} onClose={() => setEditing(null)} onSaved={(record: ControlRecord) => { if (!editing.id && !selected.includes(record.id)) onChange([...selected, record.id]); }} onDeleted={(id: string) => { if (selected.includes(id)) onChange(selected.filter((item) => item !== id)); }} />}
     </section>;
 }
