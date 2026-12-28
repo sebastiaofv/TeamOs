@@ -1,3 +1,4 @@
+import { skillsSection } from './skills';
 import type { DocSection } from '../docsModel';
 
 // English documentation. Keep section and topic ids identical to pt.ts:
@@ -876,114 +877,7 @@ export const DOCS_EN: DocSection[] = [
             }
         ]
     },
-    {
-        id: 'skills',
-        title: 'AI Agent Skills',
-        topics: [
-            {
-                id: 'skills-overview',
-                title: 'What the TeamOS Skill Pack is',
-                summary: 'A standalone set of nine Agent Skills you can drop into any Project or Portfolio folder to plan, refine, triage and report with AI agents.',
-                blocks: [
-                    { kind: 'p', text: 'The **TeamOS Skill Pack** is an optional, standalone collection of nine **Agent Skills** (`SKILL.md` folders) designed for AI assistants that support the open Agent Skills standard (such as Antigravity, Codex, OpenCode, Cursor and Claude Code).' },
-                    { kind: 'p', text: 'You place the pack directly inside a **Project folder** (next to `project.json`, `history.json` and `attachments/`) or inside a parent **Portfolio folder** that holds several projects. TeamOS safely ignores extra folders such as `.agents/`, so your workspace opens and saves normally.' },
-                    { kind: 'h', text: 'What the skills can help you with' },
-                    { kind: 'list', items: [
-                        '**Plan new initiatives** — turn a rough brief or PRD into Epics, Roadmap phases, milestones, initial User Stories and Project Control records.',
-                        '**Refine the backlog** — sharpen titles, write testable Acceptance Criteria, capture Bug reproduction steps, estimate Story Points, link dependencies and split Stories into Tasks.',
-                        '**Run Agile ceremonies** — prepare velocity-informed Sprint plans, run daily standups, schedule Tasks in the [Day Planner](plan-day), and synthesize Sprint Reviews and Retrospectives.',
-                        '**Track governance and progress** — manage Risks, Decisions and Deliverables in [Project Control](views-control) and generate read-only progress reports from live state and [history](files-history).',
-                        '**Hand work off to engineering** — compile a self-contained implementation brief for a developer or coding agent and sync checklists, statuses and PR links back afterwards.'
-                    ] },
-                    { kind: 'callout', tone: 'note', title: 'Strictly standalone', text: 'The Skill Pack is never bundled into or created by the TeamOS browser app. Users who do not use AI agents see no extra files, and teams that use it can install, customize or update the pack independently.' }
-                ],
-                related: ['skills-install', 'skills-how-it-works', 'skills-reference']
-            },
-            {
-                id: 'skills-install',
-                title: 'Install and set up the Skill Pack',
-                summary: 'Drop the Skill Pack into a single Project folder or a parent Portfolio folder — no npm install needed.',
-                blocks: [
-                    { kind: 'h', text: 'Requirements' },
-                    { kind: 'list', items: [
-                        '**Node.js 22 or newer** installed on your computer (used by the bundled CLI; no `npm install` is required in your project folder).',
-                        '**TeamOS v1 project folders** containing `project.json`, `history.json` and `attachments/`. If you still have legacy `.board.json` files, open them in TeamOS with [Import Projects](files-open) first so they convert to v1 folders.'
-                    ] },
-                    { kind: 'h', text: 'Single Project folder vs. Portfolio folder' },
-                    { kind: 'terms', items: [
-                        ['Project folder', 'Install `.agents/skills/` inside one project folder when your AI agent works on that single project. All commands target it automatically.'],
-                        ['Portfolio folder', 'Install `.agents/skills/` in the parent folder that contains multiple project subfolders. Skills discover every project below it, support portfolio-wide daily check-ins and reports, and can even create brand-new project folders.']
-                    ] },
-                    { kind: 'h', text: 'How to install' },
-                    { kind: 'steps', items: [
-                        'Download `teamos-skill-pack.zip` from the `teamos-latest` GitHub Release (or use `skill-pack/` from the TeamOS repository).',
-                        'Either unzip `.agents/skills/` directly into your Project or Portfolio folder, **or** run the included installer: `node install.mjs /path/to/your-folder`.',
-                        'If you use **Claude Code**, add `--claude` (`node install.mjs /path/to/your-folder --claude`) to mirror the nine `teamos-*` skills into `.claude/skills/` as well.',
-                        'Open your AI agent in that folder and start asking in your working language (English, Português, etc.).'
-                    ] },
-                    { kind: 'callout', tone: 'tip', title: 'Safe updates and uninstall', text: 'The installer only creates, updates or removes folders prefixed with `teamos-`. Any other custom skills you keep in `.agents/skills/` or `.claude/skills/` are left untouched. Pass `--dry-run` to preview or `--uninstall` to remove only the TeamOS skills.' },
-                    { kind: 'h', text: 'Author identity and language' },
-                    { kind: 'p', text: 'Comments, Project Control edits and [functional acceptance](wi-acceptance) require an **Author Identity** matching an existing member in [Project settings](projects-people). On your first authored write, the skill asks which project member you are (or reads the `TEAMOS_AUTHOR` environment variable). If the project has no members yet, it offers to add your name first — it never creates a synthetic “AI” member.' },
-                    { kind: 'p', text: 'The skill instructions are written in English using TeamOS’s canonical domain vocabulary, while the agent detects and responds — and writes Workitems, comments and reports — in whatever language you and your project use.' }
-                ],
-                related: ['skills-overview', 'skills-how-it-works', 'projects-people', 'files-open']
-            },
-            {
-                id: 'skills-how-it-works',
-                title: 'How the skills work safely',
-                summary: 'Every read and write goes through a bundled domain CLI that enforces TeamOS invariants, journals history and protects concurrent browser edits.',
-                blocks: [
-                    { kind: 'h', text: 'Why agents never hand-edit project.json' },
-                    { kind: 'p', text: 'TeamOS files enforce strict rules: monotonic revisions, immutable identities, workflow transition graphs, acyclic blocking dependencies, and a hash-checked append-only journal in `history.json`. Editing JSON by hand with an LLM would easily break validation or lose timeline history.' },
-                    { kind: 'p', text: 'Instead, the Skill Pack ships a single zero-dependency Node.js CLI at `.agents/skills/teamos-board/scripts/teamos-cli.mjs`, compiled directly from TeamOS’s own domain modules. All nine skills call this CLI for compact JSON queries and validated mutations.' },
-                    { kind: 'h', text: 'Safe coexistence with an open browser window' },
-                    { kind: 'list', items: [
-                        '**Full validation before writing** — every mutation runs the same schema, hierarchy, workflow, relation and transition checks as the TeamOS app.',
-                        '**Optimistic concurrency check** — the CLI hashes `project.json` when reading and re-verifies the disk hash right before writing. If you saved an edit in the browser in the meantime, the CLI aborts with a `CONFLICT` error instead of overwriting your work.',
-                        '**Complete timeline journaling** — writes increment `meta.revision` and follow TeamOS’s `stage → project.json → commit` transaction sequence in `history.json`, so an open TeamOS tab [reloads external changes](files-external) cleanly and keeps full [timeline undo and restore](files-history).',
-                        '**Workflow and automation parity** — project-configured `On 2 (automatic)` [automations](wf-automation) run automatically; `On 1 (confirm)` automations are returned as proposals for your approval. Creating a Bug also creates a default child Task unless you opt out.'
-                    ] },
-                    { kind: 'h', text: 'Human-in-the-loop guardrails' },
-                    { kind: 'terms', items: [
-                        ['Single vs. bulk writes', 'Explicit single-item captures or edits execute directly and report the created or updated IDs. Multi-item or structural changes (splitting an Epic, bulk refinement, creating or closing a Sprint, changing Roadmap dates) preview first with `--dry-run` and wait for your confirmation.'],
-                        ['Functional Acceptance gate', 'Completing a User Story or Bug is always a human decision. Agents stop at a Testing state, verify that all child Tasks are terminal, and run `accept` only when you explicitly confirm [functional acceptance](wi-acceptance) under your Author Identity.'],
-                        ['Read-only reporting', 'The `teamos-report` skill and implementation briefs never modify any project files.']
-                    ] },
-                    { kind: 'callout', tone: 'rule', title: 'Scope boundaries in v1', text: 'The CLI supports TeamOS v1 project folders only (not legacy `.board.json` files) and supports portfolio-wide reads while keeping [cross-project transfers](projects-transfers) in the TeamOS browser interface.' }
-                ],
-                related: ['skills-install', 'skills-reference', 'files-external', 'files-saving', 'wi-acceptance', 'wf-automation']
-            },
-            {
-                id: 'skills-reference',
-                title: 'Skill catalog and usage examples',
-                summary: 'What each of the nine skills does, when to invoke it, and example prompts to try.',
-                blocks: [
-                    { kind: 'p', text: 'You can trigger any skill naturally by describing what you want, or invoke it directly by name (for example `/teamos-refine`).' },
-                    { kind: 'table', head: ['Skill', 'Mode', 'What it does', 'Example prompt'], rows: [
-                        ['`teamos-board`', 'Read / Write', 'Quick-capture Workitems, search and filter, triage blockers, move states, link relations and add comments.', '“Log a high-priority bug for the Safari checkout modal clipping and link it as blocking US-12.”'],
-                        ['`teamos-plan-project`', 'Read / Write', 'Turn a brief or PRD into a new or existing Project plan: Roadmap phases, milestones, Epics, initial Stories and Project Control records.', '“Plan a new project for our Q3 mobile app: phases, milestones, Epics, initial Stories and top risks.”'],
-                        ['`teamos-refine`', 'Read / Write', 'Sharpen rough items into build-ready Stories, Bugs and Tasks with Acceptance Criteria, Story Points, dependencies and Task breakdown.', '“Refine the top 5 backlog items, propose Story Points and split US-14 into implementation Tasks.”'],
-                        ['`teamos-sprint-plan`', 'Read / Write', 'Analyse Backlog, historical velocity, capacity, blockers and Phase dates; propose a Sprint Goal and scope, then create or start the Sprint.', '“Plan our next two-week Sprint based on recent velocity and warn me about any Phase date conflicts.”'],
-                        ['`teamos-daily`', 'Read / Write', 'Morning standup briefing across one project or the whole Portfolio (blockers, overdue work, Stories awaiting acceptance) and Day Planner time-blocking.', '“Run my morning standup across all projects and suggest Day Planner blocks for my top Tasks today.”'],
-                        ['`teamos-sprint-review`', 'Read / Write', 'Inspect Sprint outcomes, highlight unaccepted Stories, draft Review and Retrospective notes, close the Sprint and capture retro actions.', '“Prepare our Sprint 4 review and retro, check which Stories still need acceptance, and draft the notes.”'],
-                        ['`teamos-control`', 'Read / Write', 'Create, review and update Risks, Decisions and Deliverables linked to Phases and Milestones (respecting date and Deliverable gates).', '“Review open high-impact risks and log our decision to keep the Skill Pack standalone.”'],
-                        ['`teamos-report`', 'Read-only', 'Generate executive or team status reports combining live overview metrics, historical period activity, velocity trends and open risks.', '“Generate a weekly stakeholder status report covering the last 14 days.”'],
-                        ['`teamos-handoff`', 'Read / Write', 'Compile a self-contained implementation brief (Epic context, Acceptance Criteria, comments, attachments, Decisions) and sync PRs/statuses back.', '“Build an implementation brief for US-18 for a coding agent, including related Decisions and blockers.”']
-                    ] },
-                    { kind: 'h', text: 'Recommended workflow rhythm' },
-                    { kind: 'steps', items: [
-                        'Start a new initiative with **`teamos-plan-project`** to set up the Project, Roadmap, Epics and initial Risks/Deliverables.',
-                        'Groom upcoming work with **`teamos-refine`** so Planning Units have clear Acceptance Criteria, estimates and child Tasks.',
-                        'Commit each iteration with **`teamos-sprint-plan`** grounded in real historical velocity.',
-                        'Run **`teamos-daily`** each morning, use **`teamos-board`** for quick captures, and **`teamos-handoff`** when handing Stories or Bugs to developers or coding agents.',
-                        'Close each iteration with **`teamos-sprint-review`**, keep governance current with **`teamos-control`**, and share progress anytime with **`teamos-report`**.'
-                    ] },
-                    { kind: 'callout', tone: 'tip', text: 'Whenever an agent updates your project files, keep TeamOS open in your browser — changes appear automatically via file watching, and every write is recorded in the project [timeline](files-history).' }
-                ],
-                related: ['skills-overview', 'skills-how-it-works', 'agile-principles', 'plan-sprints', 'views-control']
-            }
-        ]
-    },
+    skillsSection('en'),
     {
         id: 'example',
         title: 'Complete example and FAQ',

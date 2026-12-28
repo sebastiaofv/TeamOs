@@ -51,9 +51,37 @@ function Inline({ text, onNavigate }: { text: string; onNavigate: Navigate }) {
     });
 }
 
+function Prompt({ label, text }: { label: string; text: string }) {
+    const { t } = useI18n();
+    const [feedback, setFeedback] = useState<TranslationKey | null>(null);
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setFeedback('docs.copied');
+        } catch {
+            setFeedback('docs.manualCopy');
+        }
+    };
+    return (
+        <div className="docs-prompt">
+            <div className="docs-prompt-actions">
+                <strong>{label}</strong>
+                <button type="button" className="btn" onClick={copy}>
+                    <WorkspaceIcon name="copy" size={14} />{t('docs.copyPrompt')}
+                </button>
+            </div>
+            <p>{text}</p>
+            <span role="status">{feedback && t(feedback)}</span>
+        </div>
+    );
+}
+
 function Block({ block, onNavigate }: { block: DocBlock; onNavigate: Navigate }) {
     const { t } = useI18n();
     switch (block.kind) {
+    case 'prompt': return <Prompt key={block.text} label={block.label} text={block.text} />;
+    case 'download':
+        return <p><a className="docs-link" target="_blank" rel="noreferrer" href="https://github.com/sebastiaofv/TeamOs/releases/tag/teamos-latest">{block.text}</a></p>;
     case 'p':
         return <p className="docs-p"><Inline text={block.text} onNavigate={onNavigate} /></p>;
     case 'h':
@@ -212,7 +240,7 @@ function DocsContents({ activeTopicId, onNavigate }: { activeTopicId: string; on
                             <li className={`docs-toc-section${current ? ' is-current' : ''}`} key={section.id}>
                                 <span className="docs-toc-heading" id={headingId}>
                                     <span className="docs-toc-number" aria-hidden="true">{String(number).padStart(2, '0')}</span>
-                                    <span>{section.title}</span>
+                                    <TopicLink topicId={topics[0].id} onNavigate={navigate} className="docs-section-link">{section.title}</TopicLink>
                                 </span>
                                 <ol aria-labelledby={headingId}>
                                     {topics.map((topic) => (

@@ -1,5 +1,6 @@
 import { formatErrorMessage } from '@/domain/util';
-import { parseArgv } from './resolve';
+import { parseArgv, type ParsedArgs } from './resolve';
+import { executePlan } from './plan';
 import { CliError } from './storage';
 import { runDiscover, runProjectCommand } from './commands/project';
 import { runAcceptCommand, runCommentCommand, runRelationCommand, runWorkitemCommand } from './commands/workitem';
@@ -9,16 +10,20 @@ import { runControlCommand } from './commands/control';
 import { runPlannerCommand } from './commands/planner';
 import { runReportCommand } from './commands/report';
 
-const HELP = `teamos-cli — TeamOS v1 Project & Portfolio CLI
+const HELP = `teamos-cli 2.0 — TeamOS v1 Project & Portfolio CLI
 
 Global flags:
   --root <dir>          Project Folder or Portfolio Folder (default: cwd)
   --project <ref>       Project acronym, folder name, id, or title (required in multi-project portfolios)
   --author <member>     Project member name/id for Author Identity (or TEAMOS_AUTHOR env var)
   --dry-run             Validate and preview a mutation without writing to disk
+  --apply <token>       Apply the reviewed preview against the same project state
+  --read-only           Block mutations (also TEAMOS_READ_ONLY=1)
+  --confirm-delete | --confirm-accept   Additional explicit consent at apply time
 
 Commands:
   discover
+  batch     --json '[["workitem","create","--title","Example"]]'
   project   summary | create | update
   workitem  list | get | create | update | move | delete
   relation  add | remove
@@ -28,17 +33,11 @@ Commands:
   roadmap   show | phase-create | phase-update | phase-delete | milestone-create | milestone-update | milestone-delete
   control   list | get | create | update | delete | comment
   planner   list | set | clear
-  report    overview | activity
+  report    overview | activity | health
 `;
 
-function dispatch(argv: string[]) {
-    const parsed = parseArgv(argv);
+function dispatch(parsed: ParsedArgs) {
     const [group, subcommand, ...rest] = parsed.positionals;
-
-    if (!group || group === 'help' || parsed.flags.help || parsed.flags.h) {
-        process.stdout.write(HELP);
-        return;
-    }
 
     let output: unknown;
     const subArgs = { positionals: rest, flags: parsed.flags };
@@ -90,11 +89,13 @@ function dispatch(argv: string[]) {
             throw new CliError('UNKNOWN_COMMAND', `Unknown command "${group}". Run with --help for usage.`);
     }
 
-    process.stdout.write(`${JSON.stringify(output, null, 2)}\n`);
+    return output;
 }
 
 try {
-    dispatch(process.argv.slice(2));
+    const parsed = parseArgv(process.argv.slice(2));
+    if (!parsed.positionals.length || parsed.positionals[0] === 'help' || parsed.flags.help) process.stdout.write(HELP);
+    else process.stdout.write(`${JSON.stringify(executePlan(parsed, dispatch), null, 2)}\n`);
 } catch (error) {
     const payload = error instanceof CliError
         ? { error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) } }

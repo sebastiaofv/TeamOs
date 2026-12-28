@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,8 +13,7 @@ function findSourceSkillsDir() {
     ];
     for (const candidate of candidates) {
         if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
-            const entries = fs.readdirSync(candidate).filter((name) => name.startsWith('teamos-'));
-            if (entries.length) return candidate;
+            if (fs.existsSync(path.join(candidate, 'teamos-board', 'SKILL.md'))) return fs.realpathSync(candidate);
         }
     }
     throw new Error('Could not locate teamos-* skills directory alongside install.mjs.');
@@ -41,12 +41,11 @@ Usage:
 Options:
   --claude      Also mirror/symlink teamos-* skills into <target>/.claude/skills/
   --dry-run     Print planned operations without modifying files
-  --uninstall   Remove only teamos-* skills from <target>/.agents/skills/ (and .claude/skills/)
+  --uninstall   Remove only unmodified pack skills and their mirrors
   --help        Show this message
 
 Notes:
-  Only teamos-* skill folders are created, updated, or removed. Any other skills
-  you keep in .agents/skills/ or .claude/skills/ are left untouched.
+  Updates back up customised folders under .teamos-backups/ before replacement.
 `);
 }
 
@@ -63,6 +62,21 @@ function copyDir(src, dest) {
     }
 }
 
+const marker = '.teamos-installed';
+function digest(dir) {
+    const hash = createHash('sha256');
+    for (const name of fs.readdirSync(dir).sort()) {
+        if (name === marker) continue;
+        const file = path.join(dir, name);
+        const stat = fs.lstatSync(file);
+        if (!stat.isDirectory() && !stat.isFile()) throw new Error(`Unsupported file: ${file}`);
+        hash.update(JSON.stringify([name, stat.isDirectory() ? digest(file) : createHash('sha256').update(fs.readFileSync(file)).digest('hex')]));
+    }
+    return hash.digest('hex');
+}
+
+const names = 'board control daily discover handoff health meeting plan-project prioritize refine release report sprint-plan sprint-review'.split(' ').map(s => `teamos-${s}`);
+
 function main() {
     const args = parseArgs(process.argv.slice(2));
     if (args.help || !args.target) {
@@ -71,7 +85,7 @@ function main() {
         return;
     }
 
-    const targetDir = path.resolve(args.target);
+    const targetDir = fs.realpathSync(args.target);
     if (!fs.existsSync(targetDir) || !fs.statSync(targetDir).isDirectory()) {
         throw new Error(`Target directory does not exist: ${targetDir}`);
     }
@@ -79,63 +93,69 @@ function main() {
     const agentsSkillsDir = path.join(targetDir, '.agents', 'skills');
     const claudeSkillsDir = path.join(targetDir, '.claude', 'skills');
 
-    if (args.uninstall) {
-        const removed = [];
+    const backupRoot = path.join(targetDir, '.teamos-backups');
+    const stat = file => fs.lstatSync(file, { throwIfNoEntry: false });
+    for (const dir of [backupRoot, agentsSkillsDir, claudeSkillsDir, path.dirname(agentsSkillsDir), path.dirname(claudeSkillsDir)]) {
+        if (stat(dir)?.isSymbolicLink()) throw new Error(`Refusing linked installation directory: ${dir}`);
+    }
+    const source = args.uninstall ? null : findSourceSkillsDir();
+    if (source) {
+        for (const relative of [...names.map(n => `${n}/SKILL.md`), 'teamos-board/scripts/teamos-cli.mjs']) {
+            if (!stat(path.join(source, relative))?.isFile()) throw new Error(`Incomplete Skill Pack: ${relative}`);
+        }
+    }
+    const log = (action, file) => console.log(`${args.dryRun ? '[dry-run] ' : ''}${action} ${path.relative(targetDir, file)}`);
+    for (const name of names) {
+        const primary = path.join(agentsSkillsDir, name);
+        const src = source && path.join(source, name);
         for (const base of [agentsSkillsDir, claudeSkillsDir]) {
-            if (!fs.existsSync(base)) continue;
-            for (const entry of fs.readdirSync(base)) {
-                if (!entry.startsWith('teamos-')) continue;
-                const full = path.join(base, entry);
-                removed.push(path.relative(targetDir, full));
-                if (!args.dryRun) fs.rmSync(full, { recursive: true, force: true });
-            }
-        }
-        console.log(`${args.dryRun ? '[dry-run] Would remove' : 'Removed'} ${removed.length} TeamOS skill entries from ${targetDir}`);
-        for (const item of removed) console.log(`  - ${item}`);
-        return;
-    }
-
-    const sourceSkillsDir = findSourceSkillsDir();
-    const skillNames = fs.readdirSync(sourceSkillsDir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && entry.name.startsWith('teamos-'))
-        .map((entry) => entry.name)
-        .sort();
-
-    if (!skillNames.length) throw new Error('No teamos-* skills found to install.');
-
-    const cliBundle = path.join(sourceSkillsDir, 'teamos-board', 'scripts', 'teamos-cli.mjs');
-    if (!fs.existsSync(cliBundle)) {
-        throw new Error(`Missing bundled CLI at ${cliBundle}. Run "npm run build" in skill-pack/ first.`);
-    }
-
-    const actions = [];
-    for (const name of skillNames) {
-        const src = path.join(sourceSkillsDir, name);
-        const dest = path.join(agentsSkillsDir, name);
-        actions.push(`install ${path.relative(targetDir, dest)}`);
-        if (!args.dryRun) {
-            fs.rmSync(dest, { recursive: true, force: true });
-            copyDir(src, dest);
-        }
-        if (args.claude) {
-            const claudeDest = path.join(claudeSkillsDir, name);
-            actions.push(`mirror  ${path.relative(targetDir, claudeDest)}`);
-            if (!args.dryRun) {
-                fs.mkdirSync(claudeSkillsDir, { recursive: true });
-                fs.rmSync(claudeDest, { recursive: true, force: true });
-                const relTarget = path.relative(claudeSkillsDir, dest);
-                try {
-                    fs.symlinkSync(relTarget, claudeDest, 'dir');
-                } catch {
-                    // Fallback to full copy on filesystems without symlink permissions.
-                    copyDir(src, claudeDest);
+            const mirror = base === claudeSkillsDir;
+            const dest = path.join(base, name);
+            const info = stat(dest);
+            if (mirror && !args.claude && !args.uninstall) continue;
+            if (info?.isSymbolicLink()) {
+                if (!mirror || path.resolve(base, fs.readlinkSync(dest)) !== primary) throw new Error(`Refusing unmanaged link: ${dest}`);
+                if (args.uninstall) {
+                    log('remove mirror', dest);
+                    if (!args.dryRun) fs.unlinkSync(dest);
                 }
+                continue;
             }
+            if (info && !info.isDirectory()) throw new Error(`Expected directory: ${dest}`);
+            if (src && info && fs.realpathSync(dest) === fs.realpathSync(src)) { log('keep source', dest); continue; }
+            const stamp = path.join(dest, marker);
+            const managed = info && stat(stamp)?.isFile() && fs.readFileSync(stamp, 'utf8') === digest(dest);
+            if (args.uninstall) {
+                if (!info) continue;
+                log(managed ? 'remove' : 'keep unmanaged or edited', dest);
+                if (managed && !args.dryRun) fs.rmSync(dest, { recursive: true });
+                continue;
+            }
+            if (info && !managed) log('back up', dest);
+            log(mirror ? 'mirror' : 'install', dest);
+            if (args.dryRun) continue;
+            fs.mkdirSync(base, { recursive: true });
+            const temp = path.join(base, `.${name}-${randomUUID()}`);
+            const backup = path.join(backupRoot, `${name}-${randomUUID()}`);
+            try {
+                if (mirror) {
+                    try { fs.symlinkSync(path.relative(base, primary), temp, 'dir'); }
+                    catch { copyDir(src, temp); }
+                } else copyDir(src, temp);
+                if (!stat(temp).isSymbolicLink()) fs.writeFileSync(path.join(temp, marker), digest(temp));
+                if (info) {
+                    fs.mkdirSync(backupRoot, { recursive: true });
+                    fs.renameSync(dest, backup);
+                }
+                try { fs.renameSync(temp, dest); } catch (error) {
+                    if (info) fs.renameSync(backup, dest);
+                    throw error;
+                }
+                if (managed) fs.rmSync(backup, { recursive: true });
+                else if (info) log('saved', backup);
+            } finally { fs.rmSync(temp, { recursive: true, force: true }); }
         }
     }
-
-    console.log(`${args.dryRun ? '[dry-run] Planned' : 'Installed'} ${skillNames.length} TeamOS skills into ${targetDir}:`);
-    for (const line of actions) console.log(`  - ${line}`);
 }
 
 try {

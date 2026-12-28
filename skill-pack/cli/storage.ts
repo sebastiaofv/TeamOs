@@ -75,6 +75,7 @@ export type LoadedProject = {
     attachmentsDir: string;
     projectId: string;
     projectHash: string;
+    baseRevision: number;
     storageMeta: ProjectStorageMetadata;
     data: BoardData;
     historyLoaded: boolean;
@@ -351,6 +352,7 @@ export function loadProject(dir: string, options: { withHistory?: boolean } = {}
         attachmentsDir,
         projectId,
         projectHash,
+        baseRevision: data.meta.revision || 0,
         storageMeta,
         data,
         historyLoaded: false,
@@ -490,8 +492,7 @@ export function commitMutation<T>(
 ): CommitOutput<T> {
     const before = cloneSerializable(loaded.data);
     const draft = cloneSerializable(loaded.data);
-    const existingTimeline = draft.extensions.timeline;
-    if (!loaded.historyLoaded) {
+    if (!draft.extensions.timeline) {
         draft.extensions.timeline = {
             version: 1,
             baselineEventId: loaded.storageMeta.baselineEventId,
@@ -563,7 +564,7 @@ export function commitMutation<T>(
     const newEvents: TimelineEvent[] = (draft.extensions.timeline?.events || []).slice(beforeEventCount);
     retainControlContext(draft, before, newEvents);
 
-    draft.meta.revision = (before.meta.revision || 0) + 1;
+    draft.meta.revision = loaded.baseRevision + 1;
     draft.meta.updatedAt = nowIso();
 
     assertWorkitems(draft, before);
@@ -585,23 +586,29 @@ export function commitMutation<T>(
         summary: event.summary
     }));
 
-    if (options.dryRun) {
-        if (!loaded.historyLoaded && existingTimeline) draft.extensions.timeline = existingTimeline;
-        return {
-            dryRun: true,
-            changed: true,
-            project: {
-                folder: loaded.folder,
-                title: draft.board.settings.title,
-                acronym: draft.extensions.project?.acronym || '',
-                revision: draft.meta.revision
-            },
-            result: outcome.result,
-            events: eventSummaries,
-            ...(outcome.proposals?.length ? { proposals: outcome.proposals } : {}),
-            ...(outcome.warnings?.length ? { warnings: outcome.warnings } : {})
-        };
+    // Commands share a private draft. Only the coordinator can publish a validated plan.
+    loaded.data = draft;
+    return {
+        dryRun: Boolean(options.dryRun), changed: true,
+        project: { folder: loaded.folder, title: draft.board.settings.title,
+            acronym: draft.extensions.project?.acronym || '', revision: draft.meta.revision },
+        result: outcome.result, events: eventSummaries,
+        ...(outcome.proposals?.length ? { proposals: outcome.proposals } : {}),
+        ...(outcome.warnings?.length ? { warnings: outcome.warnings } : {})
+    };
+}
+
+export function publishPlan(loaded: LoadedProject) {
+    const lock = path.join(loaded.dir, '.teamos-cli.lock');
+    try { fs.mkdirSync(lock); } catch {
+        throw new CliError('LOCKED', 'Cannot acquire the project write lock. Check permissions and other CLI sessions.');
     }
+    try { writePlan(loaded); } finally { fs.rmdirSync(lock); }
+}
+
+function writePlan(loaded: LoadedProject) {
+    const draft = loaded.data;
+    const newEvents = (draft.extensions.timeline?.events || []).filter(event => !loaded.knownEventIds.has(event.id));
 
     // Optimistic concurrency check: refuse to overwrite if disk changed since read.
     const currentDiskText = fs.readFileSync(loaded.projectFile, 'utf8');
@@ -664,35 +671,23 @@ export function commitMutation<T>(
             `${loaded.folder}/project.json changed on disk during save. Retry the command.`
         );
     }
-    fs.writeFileSync(loaded.projectFile, projectText, 'utf8');
+    const temp = path.join(loaded.dir, `.teamos-${crypto.randomUUID()}.tmp`);
+    try {
+        fs.writeFileSync(temp, projectText, { flag: 'wx', mode: fs.statSync(loaded.projectFile).mode & 0o777, flush: true });
+        if (hashTextContent(fs.readFileSync(loaded.projectFile, 'utf8')) !== loaded.projectHash) {
+            throw new CliError('CONFLICT', 'Another save occurred during staging. Preview again.');
+        }
+        fs.renameSync(temp, loaded.projectFile);
+    } finally { fs.rmSync(temp, { force: true }); }
 
     // 3. Append commit marker to history.json.
     if (changedHistory && transactionId) {
         appendHistoryEntry(loaded.historyFile, { kind: 'commit', id: transactionId });
     }
 
-    loaded.projectHash = nextProjectHash;
-    loaded.storageMeta = persistedDraft.extensions.projectStorage;
-    loaded.data = draft;
-    for (const event of newEvents) loaded.knownEventIds.add(event.id);
-    for (const [key, entry] of Object.entries(incomingArchives)) {
-        for (const item of entry.history) loaded.knownArchiveIds.add(`${key}:${item.id}`);
+    if (hashTextContent(fs.readFileSync(loaded.projectFile, 'utf8')) !== nextProjectHash) {
+        throw new CliError('VERIFY_FAILED', 'State changed after save. Inspect history before taking another action.');
     }
-
-    return {
-        dryRun: false,
-        changed: true,
-        project: {
-            folder: loaded.folder,
-            title: draft.board.settings.title,
-            acronym: draft.extensions.project?.acronym || '',
-            revision: draft.meta.revision
-        },
-        result: outcome.result,
-        events: eventSummaries,
-        ...(outcome.proposals?.length ? { proposals: outcome.proposals } : {}),
-        ...(outcome.warnings?.length ? { warnings: outcome.warnings } : {})
-    };
 }
 
 export type CreateProjectInput = {
@@ -711,7 +706,7 @@ export type CreateProjectInput = {
 export function createProjectFolder(input: CreateProjectInput) {
     const parent = path.resolve(input.parentDir);
     const folderName = input.folderName.trim();
-    if (!folderName || /[\\/<>:"|?*]/.test(folderName) || folderName === '.' || folderName === '..' || /[. ]$/.test(folderName)) {
+    if (!folderName || /[\\/<>:"|?*]/.test(folderName) || folderName.startsWith('.') || /[. ]$/.test(folderName)) {
         throw new CliError('INVALID_FOLDER', 'Invalid project folder name.');
     }
     if (!fs.existsSync(parent) || !fs.statSync(parent).isDirectory()) {
@@ -732,6 +727,7 @@ export function createProjectFolder(input: CreateProjectInput) {
 
     // Check acronym uniqueness across sibling projects in the Portfolio Folder.
     const discovered = discoverProjects(parent);
+    if (discovered.mode === 'project' || discovered.errors.length) throw new CliError('INVALID_ROOT', 'Use a portfolio with no unreadable projects to create a Project Folder.');
     const otherProjects: ProjectData[] = discovered.projects.map((project) => ({
         version: 1,
         id: project.id,
@@ -814,7 +810,8 @@ export function createProjectFolder(input: CreateProjectInput) {
     const historyText = serializeHistoryFile(project.id, timeline.baselineEventId, historyEvents, archives);
     const projectText = jsonPretty(attachmentsToHashes(toProjectFile(separated)));
 
-    fs.mkdirSync(path.join(targetDir, 'attachments'), { recursive: true });
+    fs.mkdirSync(targetDir);
+    fs.mkdirSync(path.join(targetDir, 'attachments'));
     fs.writeFileSync(path.join(targetDir, 'history.json'), historyText, 'utf8');
     fs.writeFileSync(path.join(targetDir, 'project.json'), projectText, 'utf8');
 

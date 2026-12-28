@@ -28,8 +28,10 @@ export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
         const weekFilter = getStringFlag(args.flags, 'week');
         const weekDates = weekFilter ? new Set(getPlannerWeekDates(weekFilter === 'true' ? todayLocalIsoDate() : weekFilter)) : null;
 
-        const targets = allPortfolio
-            ? discoverProjects(path.resolve(getStringFlag(args.flags, 'root') || process.cwd())).projects.map((p) => loadProject(p.path))
+        if ([dateFilter, weekFilter].some(date => date !== undefined && !parseRoadmapIsoDate(date))) throw new CliError('INVALID_DATES', 'Use YYYY-MM-DD.');
+        const discovery = allPortfolio ? discoverProjects(path.resolve(getStringFlag(args.flags, 'root') || process.cwd())) : null;
+        const targets = discovery
+            ? discovery.projects.map((p) => loadProject(p.path))
             : [resolveProject(args.flags)];
 
         const blocks = targets.flatMap((loaded) => {
@@ -57,7 +59,7 @@ export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
                 });
         }).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
 
-        return { total: blocks.length, blocks };
+        return { total: blocks.length, blocks, errors: discovery?.errors || [], legacyFiles: discovery?.legacyFiles || [] };
     }
 
     if (subcommand === 'set') {
@@ -90,6 +92,9 @@ export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
                 );
             }
             const before = getDayPlannerBlocks(draft).find((b) => b.id === id) || null;
+            if (blockId && !before) throw new CliError('BLOCK_NOT_FOUND', 'Check the block id before rescheduling.');
+            const overlap = getDayPlannerBlocks(draft).find(b => b.id !== id && b.date === date && b.start < end && start < b.end);
+            if (overlap) throw new CliError('OVERLAP', `Conflicts with ${overlap.id} (${overlap.start}–${overlap.end}).`);
             const kind = getPlannerChangeKind(before, normalized);
             const workitemSummary = { id: task.id, displayId: workitemLabel(task), title: task.title };
             if (!kind) return { unchanged: true, result: { block: normalized, workitem: workitemSummary }, events: [] };

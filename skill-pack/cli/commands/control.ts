@@ -309,7 +309,7 @@ export function runControlCommand(subcommand: string, args: ParsedArgs) {
         const dryRun = getBoolFlag(args.flags, 'dry-run');
 
         return commitMutation(loaded, (draft) => {
-            const author = args.flags.author || process.env.TEAMOS_AUTHOR ? resolveAuthor(draft, args.flags).name : undefined;
+            const author = resolveAuthor(draft, args.flags).name;
             const existing = controlRecords(draft).find((r) => r.id.toLowerCase() === id.trim().toLowerCase());
             if (!existing) throw new CliError('CONTROL_NOT_FOUND', `Project Control record "${id}" not found.`);
             const removed = deleteControlRecord(draft, existing.id);

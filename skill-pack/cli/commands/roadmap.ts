@@ -164,7 +164,7 @@ export function runRoadmapCommand(subcommand: string, args: ParsedArgs) {
                 }
             }
             recalculatePhaseDates(roadmap.phases);
-            const authorName = args.flags.author ? resolveAuthor(draft, args.flags).name : (draft.extensions.project?.members[0]?.name || 'System');
+            const authorName = resolveAuthor(draft, args.flags).name;
             const events = [{
                 kind: 'roadmap.updated',
                 entityType: 'board' as const,
@@ -268,7 +268,7 @@ export function runRoadmapCommand(subcommand: string, args: ParsedArgs) {
                     task.milestoneMode = task.parentId != null ? 'inherit' : 'none';
                 }
             }
-            const authorName = args.flags.author ? resolveAuthor(draft, args.flags).name : (draft.extensions.project?.members[0]?.name || 'System');
+            const authorName = resolveAuthor(draft, args.flags).name;
             const events = [{
                 kind: 'roadmap.updated',
                 entityType: 'board' as const,

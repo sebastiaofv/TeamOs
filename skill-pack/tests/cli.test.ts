@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,7 +32,14 @@ afterEach(() => {
     }
 });
 
-function runCli(args: string[], options: { cwd?: string; expectFail?: boolean } = {}) {
+function runCli(args: string[], options: { cwd?: string; expectFail?: boolean } = {}): ReturnType<typeof JSON.parse> {
+    const write = args[0] !== 'discover' && !['list','get','show','analytics','overview','activity','summary','health'].includes(args[1]);
+    if (write && !args.includes('--dry-run') && !args.includes('--apply')) {
+        const preview = runCli([...args, '--dry-run'], { cwd: options.cwd, expectFail: options.expectFail });
+        if (options.expectFail) return preview;
+        if (preview.required?.includes('automation-choice')) return runCli([...args, '--skip-automations'], options);
+        return runCli([...args, '--apply', preview.token, ...(preview.required || []).map((s: string) => `--${s}`)], options);
+    }
     try {
         const stdout = execFileSync(process.execPath, [cliPath, ...args], {
             cwd: options.cwd || packRoot,
@@ -47,7 +54,8 @@ function runCli(args: string[], options: { cwd?: string; expectFail?: boolean } 
             throw new Error(`CLI failed unexpectedly: ${err.stderr || err.stdout || err.message}`);
         }
         const err = error as { stderr?: string };
-        return JSON.parse(err.stderr || '{}');
+        if (!err.stderr) throw error;
+        return JSON.parse(err.stderr);
     }
 }
 
@@ -121,6 +129,99 @@ async function assertTeamOsRoundTrip(projectDir: string) {
     expect(replayed.board.tasks.length).toBe(data.board.tasks.length);
     return { data, timeline: history!.timeline };
 }
+
+describe('preview and installation safety', () => {
+    function setup() {
+        const cwd = makeTempDir('teamos-guard-');
+        runCli(['project', 'create', '--title', 'Checkout', '--members', 'Ana', '--acronym', 'CHKT'], { cwd });
+        const raw = (...args: string[]) => {
+            const r = spawnSync(process.execPath, [cliPath, ...args], { cwd, encoding: 'utf8' });
+            return JSON.parse(r.stdout || r.stderr);
+        };
+        const state = () => ['project.json', 'history.json'].map(name => fs.readFileSync(path.join(cwd, 'checkout', name), 'utf8'));
+        return { cwd, raw, state };
+    }
+
+    it('never applies an unknown switch, a read-only write, a changed plan or a stale preview', () => {
+        const { raw, state } = setup();
+        const cmd = ['workitem', 'create', '--title', 'Draft'];
+        const initial = state();
+        expect(raw(...cmd, '--dryrun').error?.code).toBe('INVALID_INPUT');
+        expect(raw(...cmd).error.code).toBe('PREVIEW_REQUIRED');
+        expect(raw(...cmd, '--read-only', '--dry-run').error.code).toBe('READ_ONLY');
+        const { token } = raw(...cmd, '--dry-run');
+        expect(raw(...cmd, '--priority', 'high', '--apply', token).error.code).toBe('CONFLICT');
+        expect(state()).toEqual(initial);
+        expect(raw(...cmd, '--apply', token).changed).toBe(true);
+        const written = state();
+        expect(raw(...cmd, '--apply', token).error.code).toBe('CONFLICT');
+        expect(state()).toEqual(written);
+    });
+
+    it('keeps the source intact when mirroring a release unpacked in place', () => {
+        const cwd = makeTempDir('teamos-release-');
+        const skills = path.join(cwd, '.agents', 'skills');
+        fs.cpSync(path.join(packRoot, 'skills'), skills, { recursive: true });
+        fs.copyFileSync(installerPath, path.join(cwd, 'install.mjs'));
+        execFileSync(process.execPath, ['install.mjs', '.', '--claude'], { cwd });
+        expect(fs.existsSync(path.join(skills, 'teamos-board', 'SKILL.md'))).toBe(true);
+        expect(fs.existsSync(path.join(cwd, '.claude/skills/teamos-board/scripts/teamos-cli.mjs'))).toBe(true);
+    });
+
+    it('validates the entire batch before one journal transaction; preserves PRs and inherited fields', async () => {
+        const { raw, state, cwd } = setup();
+        const first = ['workitem','create','--type','story','--title','Parent'];
+        const initial = state();
+        expect(raw('batch','--json',JSON.stringify([first,['workitem','update','$1','--tags','missing']]),'--dry-run').error.code).toBe('UNKNOWN_TAG');
+        expect(state()).toEqual(initial);
+        const steps = [first, ['workitem','create','--title','Child','--parent','$1','--phase','inherit'],
+            ['workitem','update','$2','--prs','https://github.com/example/demo/pull/1'],
+            ['workitem','update','$2','--prs','https://github.com/example/demo/pull/2'],
+            ['workitem','update','US-1','--acceptance-criteria','Observable outcome']];
+        const cmd = ['batch','--json',JSON.stringify(steps)];
+        const preview = raw(...cmd,'--dry-run');
+        expect(preview.changes[0].fields.acceptanceCriteria.after).toBe('Observable outcome');
+        expect(state()).toEqual(initial);
+        expect(raw(...cmd,'--apply',preview.token).verified).toBe(true);
+        expect(JSON.parse(state()[1]).transactions).toHaveLength(2);
+        expect(raw('workitem','get','TK-2').pullRequests).toHaveLength(2);
+        const { data } = await assertTeamOsRoundTrip(path.join(cwd,'checkout'));
+        expect(data.board.tasks[1].parentId).toBe(1);
+        const cmdDelete = ['workitem','delete','TK-2'];
+        const plan = raw(...cmdDelete,'--dry-run');
+        expect(raw(...cmdDelete,'--apply',plan.token).error.code).toBe('CONFIRMATION_REQUIRED');
+    });
+
+    it('decides automations before the original transition is committed', () => {
+        const { raw, cwd, state } = setup();
+        runCli(['workitem','create','--type','story','--title','Safari'], { cwd });
+        runCli(['workitem','create','--type','task','--title','Child','--parent','US-1'], { cwd });
+        runCli(['sprint','create','--title','A','--items','US-1','--start','2026-01-01','--end','2026-01-14'], { cwd });
+        runCli(['sprint','start','A'], { cwd });
+        const cmd = ['workitem','move','TK-2','--status','doing'];
+        const initial = state();
+        const preview = raw(...cmd,'--dry-run');
+        expect(raw(...cmd,'--apply',preview.token).error.code).toBe('AUTOMATION_CHOICE');
+        expect(state()).toEqual(initial);
+        runCli([...cmd,'--approve-automations'], { cwd });
+        expect(raw('workitem','get','US-1').status).toBe('doing');
+    });
+
+    it('isolates phase counts and labels missing coverage', () => {
+        const cwd = makeTempDir('teamos-coverage-');
+        fs.cpSync(exampleProjectDir, path.join(cwd, 'fixture'), { recursive: true });
+        fs.mkdirSync(path.join(cwd, 'broken'));
+        fs.writeFileSync(path.join(cwd, 'broken/project.json'), '{}');
+        const args = ['report', 'overview', '--phase', 'future'];
+        const single = runCli(args, { cwd });
+        const portfolio = runCli([...args, '--all'], { cwd });
+        expect(portfolio.projects[0].counts).toEqual(single.counts);
+        expect(portfolio.errors[0].folder).toBe('broken');
+        const early = runCli(['report', 'activity', '--start', '2025-01-01', '--end', '2025-01-31'], { cwd });
+        expect(early.period.available).toBe(false);
+        expect(early.counts.completed).toBeNull();
+    });
+});
 
 describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
     it('creates a greenfield project, enforces 4-char unique acronyms, and round-trips through TeamOS', async () => {
@@ -300,14 +401,19 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
         expect(data.board.tasks.some((t) => t.displayId === storyId)).toBe(true);
     });
 
-    it('validates all 9 SKILL.md files and installs cleanly without touching non-TeamOS skills', () => {
+    it('validates all 14 SKILL.md files and protects local customizations', () => {
         const expectedSkills = [
             'teamos-board',
             'teamos-control',
             'teamos-daily',
+            'teamos-discover',
             'teamos-handoff',
+            'teamos-health',
+            'teamos-meeting',
             'teamos-plan-project',
+            'teamos-prioritize',
             'teamos-refine',
+            'teamos-release',
             'teamos-report',
             'teamos-sprint-plan',
             'teamos-sprint-review'
@@ -329,7 +435,7 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
 
         execFileSync(process.execPath, [installerPath, target, '--claude'], { encoding: 'utf8' });
 
-        // All 9 installed in .agents/skills and mirrored in .claude/skills, custom skill untouched
+        // All installed and mirrored, custom skill untouched
         for (const name of expectedSkills) {
             expect(fs.existsSync(path.join(target, '.agents', 'skills', name, 'SKILL.md'))).toBe(true);
             expect(fs.existsSync(path.join(target, '.claude', 'skills', name, 'SKILL.md'))).toBe(true);
@@ -341,8 +447,16 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
         const helpOut = execFileSync(process.execPath, [installedCli, '--help'], { encoding: 'utf8' });
         expect(helpOut).toContain('teamos-cli');
 
-        // Uninstall removes only teamos-* and preserves custom skill
+        const custom = path.join(target, '.agents/skills/teamos-mine');
+        fs.mkdirSync(custom);
+        const local = path.join(target, '.agents/skills/teamos-refine/local.md');
+        fs.writeFileSync(local, 'local');
+        execFileSync(process.execPath, [installerPath, target, '--claude']);
+        expect(fs.readdirSync(path.join(target, '.teamos-backups')).some(name => fs.existsSync(path.join(target, '.teamos-backups', name, 'local.md')))).toBe(true);
+        fs.writeFileSync(local, 'personal');
         execFileSync(process.execPath, [installerPath, target, '--uninstall'], { encoding: 'utf8' });
+        expect(fs.existsSync(custom)).toBe(true);
+        expect(fs.readFileSync(local,'utf8')).toBe('personal');
         expect(fs.existsSync(path.join(target, '.agents', 'skills', 'teamos-board'))).toBe(false);
         expect(fs.existsSync(path.join(target, '.claude', 'skills', 'teamos-board'))).toBe(false);
         expect(fs.existsSync(path.join(customSkillDir, 'SKILL.md'))).toBe(true);

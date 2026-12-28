@@ -131,6 +131,28 @@
     color: var(--text-muted);
 }
 
+.docs-section-link { color: inherit; text-decoration: none; }
+.docs-section-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.docs-prompt {
+    padding-block: 12px;
+    border-top: 1px solid var(--border-light);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.docs-prompt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.docs-prompt p { user-select: text; }
+.docs-prompt [role="status"] { color: var(--text-secondary); font-size: 0.8125rem; }
+
 .docs-toc-section.is-current .docs-toc-heading,
 .docs-toc-section.is-current .docs-toc-number {
     color: var(--text-primary);

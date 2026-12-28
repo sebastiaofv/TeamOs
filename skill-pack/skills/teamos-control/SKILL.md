@@ -5,6 +5,12 @@ description: Manage TeamOS Project Control records — Risks, Decisions, and Del
 
 Governance and uncertainty management for TeamOS **Project Control**. Remember that pending Deliverables linked to a Phase or Milestone cap its reported completion at 99% until accepted. For CLI flags and shared guardrails, read [`../teamos-board/CLI-REFERENCE.md`](../teamos-board/CLI-REFERENCE.md).
 
+## Find emerging exposure
+
+For a review, run `report health`, `report overview`, `sprint analytics` and focused `workitem get` queries. Check approaching Milestones with unfinished scope, missing validators/owners, pending Decisions blocking multiple Stories, critical dependencies, concentrated assignments, repeated replanning and unestimated critical work. Look for actual timestamps and dependencies. A shared Phase is a lead, not proof of causation. Distinguish an observed issue from a possible future event. Compare candidate risks with existing records before suggesting a new one.
+
+For each material exposure report **evidence IDs → cause → possible event → consequence**, proposed probability and impact with reasoning, trigger, prevention, contingency, proposed owner and review date. Keep proposed review dates separate from agreed due dates. Example: an unvalidated release document may keep a Milestone at 99%; ask for a validation slot and backup reviewer. Present a short ranked list and wait for approval before recording inferred Risks or changing Decisions. Record who made a decision only from explicit evidence.
+
 ## Workflow
 
 1. **Inspect context** via `../teamos-board/scripts/teamos-cli.mjs`:

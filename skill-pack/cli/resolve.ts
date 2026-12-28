@@ -9,14 +9,15 @@ import { getWorkflow, statusCategory } from '@/domain/workflow';
 import { childrenOf, effectivePlanning, isPlanningUnit, workitemProgress, workitemType } from '@/domain/workitems';
 import { CliError, discoverProjects, loadProject, type LoadedProject } from './storage';
 
+export const draftProject = Symbol('draftProject');
 export type ParsedArgs = {
     positionals: string[];
-    flags: Record<string, string | boolean | string[]>;
+    flags: Record<string, string | boolean | string[]> & { [draftProject]?: LoadedProject };
 };
 
 export function parseArgv(argv: string[]): ParsedArgs {
     const positionals: string[] = [];
-    const flags: Record<string, string | boolean | string[]> = {};
+    const flags: ParsedArgs['flags'] = Object.create(null);
     for (let index = 0; index < argv.length; index++) {
         const token = argv[index];
         if (!token.startsWith('--')) {
@@ -29,7 +30,7 @@ export function parseArgv(argv: string[]): ParsedArgs {
         let value: string | boolean;
         if (eq >= 0) {
             value = token.slice(eq + 1);
-        } else if (index + 1 < argv.length && !argv[index + 1].startsWith('--')) {
+        } else if (!switches.has(key) && index + 1 < argv.length && !argv[index + 1].startsWith('--')) {
             value = argv[++index];
         } else {
             value = true;
@@ -45,6 +46,8 @@ export function parseArgv(argv: string[]): ParsedArgs {
     }
     return { positionals, flags };
 }
+
+export const switches = new Set(['all', 'pending', 'comments', 'history', 'unaccepted', 'blocked', 'no-child-task', 'dry-run', 'read-only', 'replace', 'today', 'approve-automations', 'skip-automations', 'confirm-delete', 'confirm-accept', 'help']);
 
 export function getStringFlag(flags: ParsedArgs['flags'], name: string): string | undefined {
     const value = flags[name];
@@ -79,6 +82,7 @@ export function resolveProject(
     flags: ParsedArgs['flags'],
     options: { withHistory?: boolean } = {}
 ): LoadedProject {
+    if (flags[draftProject]) return flags[draftProject];
     const root = path.resolve(getStringFlag(flags, 'root') || process.cwd());
     const selector = getStringFlag(flags, 'project');
     const discovered = discoverProjects(root);
@@ -104,12 +108,14 @@ export function resolveProject(
     }
 
     const needle = selector.trim().toLowerCase();
-    const match = discovered.projects.find((project) =>
+    const matches = discovered.projects.filter((project) =>
         project.acronym.toLowerCase() === needle
         || project.folder.toLowerCase() === needle
         || project.id.toLowerCase() === needle
         || project.title.toLowerCase() === needle
     );
+    if (matches.length > 1) throw new CliError('AMBIGUOUS_PROJECT', 'More than one project matches. Use a unique id or --root pointing to the project.');
+    const match = matches[0];
     if (!match) {
         throw new CliError(
             'PROJECT_NOT_FOUND',
@@ -166,6 +172,11 @@ export function resolveWorkitem(data: BoardData, ref: string): Task {
         found = data.board.tasks.find(
             (task) => task.displayId?.toLowerCase() === lower || task.permanentId?.toLowerCase() === lower
         );
+        if (!found && /^(ep|us|bg|tk)-\d+$/.test(lower)) {
+            const matches = data.board.tasks.filter(t => t.displayId?.toLowerCase().endsWith(`-${lower}`));
+            if (matches.length > 1) throw new CliError('AMBIGUOUS_WORKITEM', 'Use the full displayId.');
+            found = matches[0];
+        }
     }
     if (!found) throw new CliError('WORKITEM_NOT_FOUND', `Workitem "${ref}" not found.`);
     return found;
@@ -250,6 +261,7 @@ export function formatWorkitemSummary(data: BoardData, task: Task, dependencyBlo
         phaseId: effectivePlanning(data, task, 'phaseId') || null,
         milestoneId: effectivePlanning(data, task, 'milestoneId') || null,
         accepted: Boolean(task.acceptance),
+        ...(type === 'story' ? { hasAcceptanceCriteria: Boolean(task.acceptanceCriteria?.trim()) } : {}),
         updatedAt: task.updatedAt
     };
 }

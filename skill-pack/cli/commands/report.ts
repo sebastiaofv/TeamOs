@@ -12,7 +12,9 @@ import { allSprintAnalytics } from '@/domain/sprintAnalytics';
 import { sprintPointSummary } from '@/domain/sprintResults';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { todayLocalIsoDate } from '@/domain/util';
-import { effectivePlanning, workitemType } from '@/domain/workitems';
+import { childrenOf, effectivePlanning, isPlanningUnit, isTerminal, workitemType } from '@/domain/workitems';
+import { getDependencyBlockedTaskIds, getTaskRelations } from '@/domain/taskRelations';
+import { statusCategory } from '@/domain/workflow';
 import {
     formatWorkitemSummary,
     getBoolFlag,
@@ -24,18 +26,53 @@ import {
 import { CliError, discoverProjects, hydrateProjectHistory, loadProject } from '../storage';
 
 export function runReportCommand(subcommand: string, args: ParsedArgs) {
+    if (subcommand === 'health') {
+        const { data, folder } = resolveProject(args.flags);
+        const asOf = todayLocalIsoDate();
+        const staleDays = Number(getStringFlag(args.flags, 'stale-days') ?? 14);
+        if (!Number.isSafeInteger(staleDays) || staleDays < 1) throw new CliError('INVALID_INPUT', 'Use a positive number of days.');
+        const open = data.board.tasks.filter(t => !isTerminal(data, t));
+        const dependencies = getDependencyBlockedTaskIds(data);
+        const duplicates = new Map<string, string[]>();
+        const workitems = open.flatMap(t => {
+            const title = t.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+            const id = workitemLabel(t);
+            if (title) duplicates.set(title, [...(duplicates.get(title) || []), id]);
+            const signals = [];
+            if (t.blocked) signals.push('manual-block');
+            if (dependencies.has(t.id)) signals.push('dependency');
+            if (t.dueDate && t.dueDate < asOf) signals.push('overdue');
+            if (Date.parse(asOf) - Date.parse(t.updatedAt.slice(0, 10)) >= staleDays * 86400000) signals.push('stale');
+            if (!t.responsible) signals.push('no-owner');
+            if (isPlanningUnit(data, t) && t.storyPoints == null) signals.push('unestimated');
+            if (workitemType(t) === 'story' && !t.acceptanceCriteria?.trim()) signals.push('missing-criteria');
+            if (workitemType(t) === 'bug' && !(t.stepsToReproduce && t.actualResult && t.expectedResult)) signals.push('missing-reproduction');
+            if (['story','bug'].includes(workitemType(t)) && statusCategory(t.status, data, t) === 'testing' && !t.acceptance) {
+                signals.push(childrenOf(data,t.id).every(c => isTerminal(data,c)) ? 'awaiting-acceptance' : 'testing-with-open-children');
+            }
+            return signals.length ? [{ id, signals, responsible: t.responsible || null, due: t.dueDate || null,
+                blockedBy: dependencies.has(t.id) ? getTaskRelations(data,t.id).blockedBy.filter(b => statusCategory(b.status,data,b) !== 'completed').map(workitemLabel) : [] }] : [];
+        });
+        const control = controlRecords(data).filter(controlPending).map(r => ({ id: r.id, kind: r.kind, status: r.status,
+            overdue: Boolean(r.dueDate && r.dueDate < asOf), owner: r.owner || null,
+            ...(r.kind === 'risks' ? { exposure: riskLevel(r) } : r.kind === 'deliverables' ? { validator: r.validator || null } : { decisionMaker: r.decisionMaker || null }) }));
+        return { folder, asOf, staleDays, openCount: open.length, workitems, control,
+            possibleDuplicates: [...duplicates.values()].filter(ids => ids.length > 1) };
+    }
     if (subcommand === 'overview') {
         const asOf = getStringFlag(args.flags, 'as-of') || todayLocalIsoDate();
         if (!parseRoadmapIsoDate(asOf)) throw new CliError('INVALID_DATES', `Invalid --as-of date "${asOf}".`);
         const allPortfolio = getBoolFlag(args.flags, 'all');
 
         const buildOne = (loaded: ReturnType<typeof loadProject>, phaseRef?: string) => {
-            const data = loaded.data;
+            if (asOf < todayLocalIsoDate()) hydrateProjectHistory(loaded);
+            const data = dashboardSnapshot(loaded.data, asOf, todayLocalIsoDate())?.data;
+            if (!data) throw new CliError('NO_HISTORY', `No project snapshot available on ${asOf}.`);
             const phaseId = phaseRef ? resolvePhase(data, phaseRef).id : '';
             const tasks = dashboardTasks(data, phaseId);
             const metrics = dashboardMetrics(data, tasks, asOf);
             const phases = (data.extensions.roadmap?.phases || [])
-                .filter((p) => !p.parentId)
+                .filter((p) => phaseId ? p.id === phaseId : !p.parentId)
                 .map((p) => {
                     const desc = phaseDescendants(data.extensions.roadmap?.phases || [], p.id);
                     const phaseTasks = data.board.tasks.filter((t) => desc.has(effectivePlanning(data, t, 'phaseId')));
@@ -48,8 +85,8 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                         progress: gateControlProgress(data, 'phases', desc, rawPct.percent)
                     };
                 });
-            const milestones = (data.extensions.roadmap?.milestones || []).map((m) => {
-                const msTasks = data.board.tasks.filter((t) => effectivePlanning(data, t, 'milestoneId') === m.id);
+            const milestones = (data.extensions.roadmap?.milestones || []).filter(m => !phaseId || tasks.some(t => effectivePlanning(data, t, 'milestoneId') === m.id)).map((m) => {
+                const msTasks = tasks.filter((t) => effectivePlanning(data, t, 'milestoneId') === m.id);
                 const rawPct = planningProgress(msTasks, data);
                 return {
                     id: m.id,
@@ -59,7 +96,7 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                 };
             });
             const activeSprints = (data.extensions.roadmap?.sprints || [])
-                .filter((s) => getSprintStatus(s, asOf) === 'active')
+                .filter((s) => getSprintStatus(s, asOf) === 'active' && (!phaseId || tasks.some(t => t.sprintId === s.id)))
                 .map((s) => ({
                     id: s.id,
                     title: s.title,
@@ -68,10 +105,11 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                     goal: s.goal || '',
                     points: sprintPointSummary(data, s.id)
                 }));
-            const epics = data.board.tasks
+            const epics = tasks
                 .filter((t) => workitemType(t) === 'epic')
                 .map((e) => formatWorkitemSummary(data, e));
-            const openControl = controlRecords(data).filter(controlPending).map((r) => ({
+            const phaseIds = phaseDescendants(data.extensions.roadmap?.phases || [], phaseId);
+            const openControl = controlRecords(data).filter(controlPending).filter(r => !phaseId || r.related.phaseIds.some(id => phaseIds.has(id)) || r.related.milestoneIds.some(id => milestones.some(m => m.id === id))).map((r) => ({
                 id: r.id,
                 kind: r.kind,
                 title: r.title,
@@ -90,6 +128,8 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                     status: data.extensions.project?.status || null
                 },
                 asOf,
+                phaseId: phaseId || null,
+                sprintMetricsScope: 'whole-sprint',
                 progress: metrics.progress,
                 counts: {
                     total: metrics.tasks.length,
@@ -98,13 +138,13 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                     inProgress: metrics.inProgress.length,
                     pending: metrics.pending.length,
                     blocked: metrics.blocked.length,
-                    overdue: metrics.overdue?.length ?? 0,
+                    overdue: metrics.overdue?.length ?? null,
                     unassigned: metrics.unassigned.length
                 },
                 blockedWorkitems: metrics.blocked.map((t) => formatWorkitemSummary(data, t)),
                 overdueWorkitems: (metrics.overdue || []).map((t) => formatWorkitemSummary(data, t)),
                 activeSprints,
-                velocitySummary: sprintStats.summary,
+                velocitySummary: phaseId ? null : sprintStats.summary,
                 phases,
                 milestones,
                 epics,
@@ -115,10 +155,18 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
         if (allPortfolio) {
             const root = path.resolve(getStringFlag(args.flags, 'root') || process.cwd());
             const discovered = discoverProjects(root);
+            const errors = [...discovered.errors];
+            const projects = discovered.projects.flatMap(p => {
+                try { return [buildOne(loadProject(p.path), getStringFlag(args.flags, 'phase'))]; }
+                catch (error) {
+                    errors.push({ folder: p.folder, error: error instanceof Error ? error.message : String(error) });
+                    return [];
+                }
+            });
             return {
                 mode: 'portfolio',
                 asOf,
-                projects: discovered.projects.map((p) => buildOne(loadProject(p.path)))
+                projects, errors, legacyFiles: discovered.legacyFiles
             };
         }
 
@@ -137,7 +185,14 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
         const phaseRef = getStringFlag(args.flags, 'phase');
         const phaseId = phaseRef ? resolvePhase(data, phaseRef).id : '';
         const snap = dashboardSnapshot(data, end, todayLocalIsoDate());
-        const endData = snap?.data || data;
+        const availableFrom = data.extensions.timeline?.events[0]?.at.slice(0, 10) || null;
+        if (!snap || !availableFrom || end < availableFrom) return {
+            project: { folder: loaded.folder, title: data.board.settings.title, acronym: data.extensions.project?.acronym },
+            period: { start, end, available: false, availableFrom, coverage: 'none' },
+            counts: { storiesCreated: null, started: null, testing: null, completed: null },
+            storiesCreated: [], started: [], testing: [], completed: []
+        };
+        const endData = snap.data;
         const activity = dashboardPeriodWorkitems(data, endData, phaseId, start, end);
         const compact = (list: typeof activity.started, times?: Map<number, string>) => list.map((task) => ({
             id: task.id,
@@ -151,7 +206,7 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
         }));
         return {
             project: { folder: loaded.folder, title: data.board.settings.title, acronym: data.extensions.project?.acronym || '' },
-            period: { start, end, available: activity.available, availableFrom: activity.availableFrom },
+            period: { start, end, available: activity.available, availableFrom, coverage: start < availableFrom || end > todayLocalIsoDate() ? 'partial' : 'full' },
             counts: {
                 storiesCreated: activity.created.length,
                 started: activity.started.length,

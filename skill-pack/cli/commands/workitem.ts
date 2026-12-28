@@ -305,7 +305,8 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             let phaseId = '';
             let phaseMode: Task['phaseMode'] = parentId != null ? 'inherit' : 'explicit';
             const phaseRef = getStringFlag(args.flags, 'phase') ?? (typeof payload.phase === 'string' ? payload.phase : undefined);
-            if (phaseRef) {
+            if (phaseRef === 'inherit' && parentId == null) throw new CliError('INVALID_PHASE', 'Inheritance requires a parent.');
+            if (phaseRef && phaseRef !== 'inherit') {
                 const phase = resolvePhase(draft, phaseRef);
                 if (!isLeafPhase(draft.extensions.roadmap?.phases || [], phase.id)) {
                     throw new CliError('INVALID_PHASE', `Phase "${phase.title}" is not a leaf phase. Assign to one of its child phases.`);
@@ -317,7 +318,8 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             let milestoneId = '';
             let milestoneMode: Task['milestoneMode'] = parentId != null ? 'inherit' : 'explicit';
             const milestoneRef = getStringFlag(args.flags, 'milestone') ?? (typeof payload.milestone === 'string' ? payload.milestone : undefined);
-            if (milestoneRef) {
+            if (milestoneRef === 'inherit' && parentId == null) throw new CliError('INVALID_MILESTONE', 'Inheritance requires a parent.');
+            if (milestoneRef && milestoneRef !== 'inherit') {
                 milestoneId = resolveMilestone(draft, milestoneRef).id;
                 milestoneMode = 'explicit';
             }
@@ -604,7 +606,7 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             const prList = getListFlag(args.flags, 'prs') ?? (Array.isArray(payload.pullRequests) ? payload.pullRequests.map(String) : undefined);
             if (prList !== undefined) {
                 if (type === 'epic') throw new CliError('INVALID_FIELD', 'Epics cannot have pullRequests.');
-                task.pullRequests = prList;
+                task.pullRequests = [...new Set([...(task.pullRequests || []), ...prList])];
             }
 
             if (type === 'epic') {
@@ -742,6 +744,7 @@ export function runRelationCommand(subcommand: string, args: ParsedArgs) {
 
     if (subcommand === 'add') {
         const kind = (getStringFlag(args.flags, 'kind') || 'related') as 'related' | 'blocks' | 'blockedBy';
+        if (!['related', 'blocks', 'blockedBy'].includes(kind)) throw new CliError('INVALID_INPUT', 'Unknown relation kind.');
         const replace = getBoolFlag(args.flags, 'replace');
         return commitMutation(loaded, (draft, before) => {
             const source = resolveWorkitem(draft, sourceRef);
@@ -837,6 +840,9 @@ export function runAcceptCommand(args: ParsedArgs) {
             throw new CliError('INVALID_TYPE', `Functional Acceptance applies only to Stories and Bugs (${workitemLabel(task)} is a ${type}).`);
         }
         assertAcceptance(draft, task);
+        if (task.acceptance || statusCategory(task.status, draft, task) !== 'testing') {
+            throw new CliError('TESTING_REQUIRED', 'Only unaccepted Stories and Bugs in a Testing state can be accepted.');
+        }
 
         const workflow = getWorkflow(draft, task);
         const requestedStatus = getStringFlag(args.flags, 'status');

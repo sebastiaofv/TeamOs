@@ -5,6 +5,12 @@ description: Run a TeamOS Sprint Review and Retrospective — inspect completed 
 
 End-of-Sprint inspection, closure, and continuous-improvement workflow for TeamOS. For CLI flags and shared guardrails, read [`../teamos-board/CLI-REFERENCE.md`](../teamos-board/CLI-REFERENCE.md).
 
+## Evidence before interpretation
+
+Use the recorded roster for a closed Sprint. Compare initial commitment with work completed from that commitment, scope added or removed, and final roster. Use `sprint analytics <ref>` and `workitem get <ref> --history` for supporting transitions. Report missing baselines explicitly. Intersect project activity with Sprint membership by ID, and flag uncertain membership. Distinguish delivered value, development credit, acceptance and cancellations. For time blocked or in testing, pair evidenced entry/exit timestamps, clip intervals to the Sprint, mark open intervals and gaps. Do not infer duration from a current status.
+
+Look for recurrence across comparable Sprints. Check previous retrospective notes against actual follow-up IDs. Present facts, alternative hypotheses and one question for the team. Never attribute blame or fabricate feedback. For each agreed experiment record **change / owner by agreement / due or next review / success measure / follow-up ID**. Example: reserve a validation slot and compare pending acceptance next review. Preserve existing notes when appending.
+
 ## Workflow
 
 1. **Inspect Sprint outcomes** via `../teamos-board/scripts/teamos-cli.mjs`:
@@ -12,7 +18,7 @@ End-of-Sprint inspection, closure, and continuous-improvement workflow for TeamO
    - `sprint analytics` (all Sprints) to compare velocity, predictability, and carryover against recent Sprints.
    - `workitem list --sprint <sprint>` and `workitem list --unaccepted` to distinguish:
      - **Completed & accepted** Planning Units
-     - **Dev-complete awaiting Functional Acceptance** (Stories/Bugs in Testing whose child Tasks are all terminal — note that finishing a Sprint keeps these in the Sprint roster without carrying them over, but the user may want to accept them first!)
+     - **Awaiting Functional Acceptance**: check children. Stories with all Tasks terminal stay allocated. Bugs and childless Stories follow their own status. Cancelled Tasks do not earn completion credit. Use the actual closure preview for carry-over.
      - **Incomplete / Carry-over** Planning Units
    - `report activity --start <sprint.startDate> --end <sprint.endDate>` for period movement and scope context.
 2. **Present the Sprint Review brief:**

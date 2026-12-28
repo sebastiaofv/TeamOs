@@ -65,6 +65,7 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
 - **In-app documentation** — The book button in the top bar (or `H`) changes between the workspace and a documentation page. You can navigate in this page. When you see the page, the button shows an application icon. The workspace stays mounted while you cannot see it. Thus, the loaded projects, selection, view, filters and drafts stay the same. The documentation also operates when no project is loaded.
 
   Eleven sections give information about getting started, the Agile methodology as TeamOS applies it, projects, workitems, workflows, planning, views, files and history, productivity, AI Agent Skills, and an end-to-end example with FAQ. The methodology topic shows which items are only recommended and which rules the app makes mandatory.
+  The AI Agent Skills section includes 14 individual guides, example prompts with clipboard and manual-copy support, setup, shared preferences, privacy, troubleshooting and the CLI preview protocol in English and Portuguese. Copying a prompt never runs an agent. The [standalone pack](../skill-pack/README.md) is installed separately and requires Node 22+; the browser application never provisions it or sends project data to an agent.
 
   The page has a contents sidebar with a search field, and the sidebar shows the active topic with a mark. It also has links to related topics and previous/next navigation. It uses the same light/dark theme and EN/PT language as the app. On small screens, it collapses its contents.
 

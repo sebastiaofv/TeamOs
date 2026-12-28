@@ -1,3 +1,4 @@
+import { skillsSection } from './skills';
 import type { DocSection } from '../docsModel';
 
 // Documentação em português (pt-PT). Os ids de secções e tópicos têm de ser
@@ -876,114 +877,7 @@ export const DOCS_PT: DocSection[] = [
             }
         ]
     },
-    {
-        id: 'skills',
-        title: 'Skills de Agentes de IA',
-        topics: [
-            {
-                id: 'skills-overview',
-                title: 'O que é o Skill Pack do TeamOS',
-                summary: 'Um conjunto independente de nove Agent Skills para colocar em qualquer pasta de Projeto ou Portfólio e gerir o trabalho com agentes de IA.',
-                blocks: [
-                    { kind: 'p', text: 'O **Skill Pack do TeamOS** é uma coleção opcional e independente de nove **Agent Skills** (pastas com `SKILL.md`) compatíveis com o padrão aberto Agent Skills (como Antigravity, Codex, OpenCode, Cursor e Claude Code).' },
-                    { kind: 'p', text: 'Pode colocá-lo diretamente dentro de uma **pasta de Projeto** (junto de `project.json`, `history.json` e `attachments/`) ou numa **pasta de Portfólio** que contenha vários projetos. O TeamOS ignora em segurança pastas adicionais como `.agents/`, mantendo a abertura e gravação normais.' },
-                    { kind: 'h', text: 'Em que ajudam as skills' },
-                    { kind: 'list', items: [
-                        '**Planear novas iniciativas** — transformar uma ideia ou especificação em Epics, fases e marcos no Roadmap, User Stories iniciais e registos de Project Control.',
-                        '**Refinar o backlog** — clarificar títulos, escrever Critérios de Aceitação testáveis, preencher passos de reprodução em Bugs, estimar Story Points, ligar dependências e decompor Stories em Tasks.',
-                        '**Conduzir cerimónias Agile** — preparar Sprints com base na velocidade histórica, fazer o ponto diário, agendar Tasks no [Planeador](plan-day) e sintetizar Revisões e Retrospetivas.',
-                        '**Acompanhar governação e progresso** — gerir Riscos, Decisões e Entregáveis no [Controlo do projeto](views-control) e gerar relatórios só de leitura a partir do estado atual e do [histórico](files-history).',
-                        '**Passar trabalho para desenvolvimento** — compilar um brief completo de implementação para um developer ou agente de código e sincronizar depois checklists, estados e links de PR.'
-                    ] },
-                    { kind: 'callout', tone: 'note', title: 'Totalmente independente', text: 'O Skill Pack não é incluído nem criado pela aplicação browser do TeamOS. Quem não usa agentes de IA não vê ficheiros extra, e quem usa pode instalar, personalizar ou atualizar o pack de forma autónoma.' }
-                ],
-                related: ['skills-install', 'skills-how-it-works', 'skills-reference']
-            },
-            {
-                id: 'skills-install',
-                title: 'Instalar e configurar o Skill Pack',
-                summary: 'Coloque o Skill Pack numa pasta de Projeto ou numa pasta de Portfólio — sem precisar de npm install.',
-                blocks: [
-                    { kind: 'h', text: 'Requisitos' },
-                    { kind: 'list', items: [
-                        '**Node.js 22 ou superior** instalado no computador (usado pela CLI embutida; não é necessário executar `npm install` na pasta do projeto).',
-                        '**Pastas de projeto TeamOS v1** com `project.json`, `history.json` e `attachments/`. Se ainda tiver ficheiros antigos `.board.json`, importe-os primeiro no TeamOS através de [Abrir projetos](files-open) para os converter para v1.'
-                    ] },
-                    { kind: 'h', text: 'Pasta de Projeto vs. Pasta de Portfólio' },
-                    { kind: 'terms', items: [
-                        ['Pasta de Projeto', 'Instale `.agents/skills/` dentro de um único projeto quando o agente trabalha só nesse projeto. Todos os comandos atuam automaticamente sobre ele.'],
-                        ['Pasta de Portfólio', 'Instale `.agents/skills/` na pasta-mãe que contém várias subpastas de projetos. As skills descobrem todos os projetos, suportam pontos diários e relatórios transversais ao portfólio e podem até criar novas pastas de projeto.']
-                    ] },
-                    { kind: 'h', text: 'Como instalar' },
-                    { kind: 'steps', items: [
-                        'Descarregue `teamos-skill-pack.zip` da release `teamos-latest` no GitHub (ou use `skill-pack/` no repositório do TeamOS).',
-                        'Descompacte `.agents/skills/` diretamente na sua pasta de Projeto ou Portfólio, **ou** execute o instalador incluído: `node install.mjs /caminho/para/a-pasta`.',
-                        'Se usar **Claude Code**, acrescente `--claude` (`node install.mjs /caminho/para/a-pasta --claude`) para espelhar também as nove skills `teamos-*` em `.claude/skills/`.',
-                        'Abra o seu agente de IA nessa pasta e comece a trabalhar no seu idioma (Português, English, etc.).'
-                    ] },
-                    { kind: 'callout', tone: 'tip', title: 'Atualização e remoção seguras', text: 'O instalador apenas cria, atualiza ou remove pastas com o prefixo `teamos-`. Quaisquer outras skills personalizadas em `.agents/skills/` ou `.claude/skills/` permanecem intactas. Use `--dry-run` para pré-visualizar ou `--uninstall` para remover apenas as skills do TeamOS.' },
-                    { kind: 'h', text: 'Identidade de autor e idioma' },
-                    { kind: 'p', text: 'Comentários, alterações de Project Control e a [aceitação funcional](wi-acceptance) requerem uma **Identidade de Autor** correspondente a um membro existente nas [Definições do projeto](projects-people). Na primeira escrita com autoria, a skill pergunta qual é o seu membro (ou lê a variável `TEAMOS_AUTHOR`). Se o projeto ainda não tiver membros, propõe adicionar o seu nome — nunca cria um membro artificial “AI”.' },
-                    { kind: 'p', text: 'As instruções das skills estão escritas em inglês com o vocabulário canónico do TeamOS, mas o agente deteta e responde — e escreve workitems, comentários e relatórios — no idioma do utilizador e do projeto.' }
-                ],
-                related: ['skills-overview', 'skills-how-it-works', 'projects-people', 'files-open']
-            },
-            {
-                id: 'skills-how-it-works',
-                title: 'Como as skills funcionam em segurança',
-                summary: 'Todas as leituras e escritas passam por uma CLI de domínio embutida que aplica os invariantes do TeamOS, regista histórico e protege edições concorrentes.',
-                blocks: [
-                    { kind: 'h', text: 'Porque os agentes não editam project.json manualmente' },
-                    { kind: 'p', text: 'Os ficheiros do TeamOS aplicam regras estritas: revisões crescentes, identidades imutáveis, grafos de transições de workflow, dependências sem ciclos e um journal append-only com verificação de hash em `history.json`. Editar JSON à mão num LLM quebraria facilmente a validação ou o histórico.' },
-                    { kind: 'p', text: 'Por isso, o Skill Pack inclui uma única CLI Node.js sem dependências externas em `.agents/skills/teamos-board/scripts/teamos-cli.mjs`, compilada diretamente a partir dos módulos de domínio do TeamOS. Todas as nove skills usam esta CLI para consultas compactas em JSON e escritas validadas.' },
-                    { kind: 'h', text: 'Coexistência segura com a aplicação aberta no browser' },
-                    { kind: 'list', items: [
-                        '**Validação completa antes de gravar** — cada operação aplica as mesmas validações de esquema, hierarquia, workflow, relações e transições da aplicação.',
-                        '**Verificação otimista de concorrência** — a CLI calcula o hash de `project.json` ao ler e confirma-o novamente antes de gravar. Se tiver guardado uma alteração no browser entretanto, a CLI devolve `CONFLICT` em vez de sobrepor o seu trabalho.',
-                        '**Histórico completo e recarregamento automático** — as escritas incrementam `meta.revision` e seguem a sequência `stage → project.json → commit` em `history.json`, permitindo à aba aberta do TeamOS [recarregar alterações externas](files-external) e preservar o [histórico e restauro](files-history).',
-                        '**Paridade com automatismos e Bugs** — os [automatismos](wf-automation) configurados em `On 2 (automático)` correm automaticamente; os de `On 1 (confirmar)` são devolvidos como propostas para aprovação. Criar um Bug cria também a Task filha por omissão, salvo indicação em contrário.'
-                    ] },
-                    { kind: 'h', text: 'Regras de confirmação e controlo humano' },
-                    { kind: 'terms', items: [
-                        ['Escrita simples vs. em lote', 'Capturas ou edições pontuais explícitas executam-se diretamente e reportam os IDs alterados. Alterações em lote ou estruturais (dividir um Epic, refinar vários itens, criar ou fechar um Sprint, ajustar datas de Fases) pré-visualizam primeiro com `--dry-run` e aguardam a sua confirmação.'],
-                        ['Gate humano de Aceitação Funcional', 'Concluir uma User Story ou Bug é sempre uma decisão humana. Os agentes param num estado de Testes, verificam que todas as Tasks filhas terminaram e só executam `accept` quando confirma explicitamente a [aceitação funcional](wi-acceptance) sob a sua Identidade de Autor.'],
-                        ['Relatórios só de leitura', 'A skill `teamos-report` e a preparação de briefs de handoff nunca alteram ficheiros do projeto.']
-                    ] },
-                    { kind: 'callout', tone: 'rule', title: 'Limites de âmbito na v1', text: 'A CLI suporta apenas pastas de projeto TeamOS v1 (não ficheiros antigos `.board.json`) e permite leituras transversais ao portfólio mantendo as [transferências entre projetos](projects-transfers) na interface browser do TeamOS.' }
-                ],
-                related: ['skills-install', 'skills-reference', 'files-external', 'files-saving', 'wi-acceptance', 'wf-automation']
-            },
-            {
-                id: 'skills-reference',
-                title: 'Catálogo de skills e exemplos de utilização',
-                summary: 'O que faz cada uma das nove skills, quando a usar e exemplos práticos de pedidos.',
-                blocks: [
-                    { kind: 'p', text: 'Pode acionar qualquer skill descrevendo naturalmente o que precisa ou invocando-a diretamente pelo nome (por exemplo `/teamos-refine`).' },
-                    { kind: 'table', head: ['Skill', 'Modo', 'O que faz', 'Exemplo de pedido'], rows: [
-                        ['`teamos-board`', 'Leitura / Escrita', 'Captura rápida de Workitems, pesquisa e filtros, triagem de bloqueios, mudanças de estado, relações e comentários.', '“Regista um bug de prioridade alta para o corte do modal no Safari e liga-o como bloqueador da US-12.”'],
-                        ['`teamos-plan-project`', 'Leitura / Escrita', 'Transforma um brief ou PRD num plano estruturado (projeto novo ou existente): Fases, Marcos, Epics, Stories iniciais e registos de Project Control.', '“Planeia um novo projeto para a app mobile do Q3: fases, marcos, Epics, Stories iniciais e principais riscos.”'],
-                        ['`teamos-refine`', 'Leitura / Escrita', 'Transforma itens em rascunho em Stories, Bugs e Tasks prontos a executar, com Critérios de Aceitação, Story Points, dependências e decomposição em Tasks.', '“Refina os 5 primeiros itens do backlog, propõe Story Points e divide a US-14 em Tasks.”'],
-                        ['`teamos-sprint-plan`', 'Leitura / Escrita', 'Analisa Backlog, velocidade histórica, capacidade, bloqueios e datas de Fase; propõe Sprint Goal e âmbito, criando ou iniciando o Sprint.', '“Planeia o próximo Sprint de duas semanas com base na velocidade recente e avisa se houver conflitos com datas de Fase.”'],
-                        ['`teamos-daily`', 'Leitura / Escrita', 'Briefing diário num projeto ou em todo o Portfólio (bloqueios, atrasos, Stories a aguardar aceitação) e agendamento de Tasks no Planeador.', '“Faz o meu standup matinal em todos os projetos e sugere blocos no Planeador para as minhas Tasks de hoje.”'],
-                        ['`teamos-sprint-review`', 'Leitura / Escrita', 'Analisa resultados do Sprint, destaca Stories sem aceitação, redige Revisão e Retrospetiva, encerra o Sprint e regista ações.', '“Prepara a revisão e retrospetiva do Sprint 4, vê que Stories faltam aceitar e redige as notas.”'],
-                        ['`teamos-control`', 'Leitura / Escrita', 'Cria, revê e atualiza Riscos, Decisões e Entregáveis ligados a Fases e Marcos (respeitando datas e gates de aceitação).', '“Revê os riscos abertos de impacto alto e regista a decisão de manter o Skill Pack independente.”'],
-                        ['`teamos-report`', 'Só leitura', 'Gera relatórios executivos ou de equipa combinando progresso atual, atividade histórica por período, tendências de velocidade e riscos abertos.', '“Gera um relatório semanal de estado para stakeholders relativo aos últimos 14 dias.”'],
-                        ['`teamos-handoff`', 'Leitura / Escrita', 'Compila um brief autocontido de implementação (contexto do Epic, Critérios de Aceitação, comentários, anexos, Decisões) e sincroniza PRs e estados no regresso.', '“Prepara um brief de implementação para a US-18 para um agente de código, incluindo Decisões e bloqueios.”']
-                    ] },
-                    { kind: 'h', text: 'Ritmo de trabalho recomendado' },
-                    { kind: 'steps', items: [
-                        'Comece uma iniciativa com **`teamos-plan-project`** para estruturar Projeto, Roadmap, Epics e Riscos/Entregáveis iniciais.',
-                        'Prepare o backlog com **`teamos-refine`** para garantir Critérios de Aceitação claros, estimativas e Tasks filhas.',
-                        'Planeie cada iteração com **`teamos-sprint-plan`** apoiado na velocidade histórica real.',
-                        'Use **`teamos-daily`** todas as manhãs, **`teamos-board`** para capturas rápidas e **`teamos-handoff`** ao passar Stories ou Bugs para desenvolvimento.',
-                        'Feche a iteração com **`teamos-sprint-review`**, mantenha a governação em dia com **`teamos-control`** e partilhe pontos de situação com **`teamos-report`**.'
-                    ] },
-                    { kind: 'callout', tone: 'tip', text: 'Sempre que um agente atualiza os ficheiros do projeto, mantenha o TeamOS aberto no browser — as alterações aparecem automaticamente e cada gravação fica registada no [histórico](files-history).' }
-                ],
-                related: ['skills-overview', 'skills-how-it-works', 'agile-principles', 'plan-sprints', 'views-control']
-            }
-        ]
-    },
+    skillsSection('pt'),
     {
         id: 'example',
         title: 'Exemplo completo e dúvidas frequentes',
