@@ -53,7 +53,7 @@ export const DOCS_PT: DocSection[] = [
                     { kind: 'h', text: 'Criar um novo projeto' },
                     { kind: 'steps', items: [
                         'Clique em **+ Novo projeto** na barra superior (ou prima [[N]]).',
-                        'Preencha as definições: o **Nome do projeto** e uma **Sigla do projeto** com 1 a 4 letras são obrigatórios. A sigla é o prefixo dos IDs dos novos workitems, por exemplo `CHK-US-2`.',
+                        'Preencha as definições: o **Nome do projeto** e uma **Sigla do projeto** com exatamente 4 letras são obrigatórios. A sigla é o prefixo dos IDs dos novos workitems, por exemplo `CHCK-US-2`.',
                         'Opcionalmente, acrescente descrição, produto, membros e etiquetas. Pode alterar tudo isto mais tarde.',
                         'Clique em **Guardar**, selecione a pasta principal e autorize leitura e escrita. O TeamOS cria uma subpasta com `project.json`, `history.json` e `attachments/` e seleciona o projeto. Se o nome já existir, indique outro.'
                     ] },
@@ -258,7 +258,7 @@ export const DOCS_PT: DocSection[] = [
                     { kind: 'p', text: 'Abra as Definições do projeto no seletor de projeto junto ao logo. A janela tem quatro separadores: **Geral**, **Workflow técnico**, **Workflow funcional** e **Automatismos**. Os separadores de workflow também permitem atribuir cada tipo de workitem a um workflow. As alterações de todos os separadores formam um único rascunho e só são aplicadas quando clica em **Guardar**; Cancelar, Escape ou fechar a janela descarta-as.' },
                     { kind: 'terms', items: [
                         ['Nome do projeto', 'Obrigatório. Mudar o nome do projeto ou do ficheiro não altera a sua identidade.'],
-                        ['Sigla do projeto', '1 a 4 letras, única entre os projetos abertos. É o prefixo dos IDs dos novos workitems (EP, US, TK, BG). Os IDs existentes nunca mudam.'],
+                        ['Sigla do projeto', 'Exatamente 4 letras (A–Z), única entre os projetos abertos. É o prefixo dos IDs dos novos workitems (EP, US, TK, BG). Os IDs existentes nunca mudam.'],
                         ['Descrição', 'Texto livre: um bom lugar para o objetivo do projeto e os acordos da equipa.'],
                         ['Estado', 'Planeado, Ativo, Em pausa, Concluído ou Arquivado. Apenas informativo: nem Arquivado oculta ou bloqueia o projeto.'],
                         ['Produto', 'Agrupamento opcional; consulte [Produtos](projects-products).'],
@@ -340,7 +340,7 @@ export const DOCS_PT: DocSection[] = [
                         ['Task', '`TK`', '—', 'Técnico por omissão'],
                         ['Bug', '`BG`', 'Passos para reproduzir, Resultado esperado, Resultado observado, Ambiente / Versão', 'Funcional por omissão']
                     ] },
-                    { kind: 'p', text: 'Os IDs combinam a sigla do projeto, o tipo e um número partilhado pelo projeto, por exemplo `CHK-US-2`. Os tipos nunca mudam depois da criação e os números apagados não são reutilizados. Os IDs visíveis mantêm-se no projeto; uma transferência atribui um ID do destino, enquanto um movimento mantém a identidade permanente.' },
+                    { kind: 'p', text: 'Os IDs combinam a sigla do projeto, o tipo e um número partilhado pelo projeto, por exemplo `CHCK-US-2`. Os tipos nunca mudam depois da criação e os números apagados não são reutilizados. Os IDs visíveis mantêm-se no projeto; uma transferência atribui um ID do destino, enquanto um movimento mantém a identidade permanente.' },
                     { kind: 'callout', tone: 'rule', title: 'Regra da aplicação', text: 'Os Epics não podem ter Esforço, alocação a Sprint nem ligações de Pull Request: são planeados através das suas Stories e Tasks.' },
                     { kind: 'callout', tone: 'tip', text: 'Use “workitem” quando se refere a qualquer tipo. “Task” refere-se apenas a trabalho de execução.' }
                 ],
@@ -732,7 +732,7 @@ export const DOCS_PT: DocSection[] = [
                         ['Decisão', 'Proposta, Aprovada, Rejeitada, Substituída ou Cancelada, com decisor, data e fundamentação.'],
                         ['Entregável', 'Planeado, Em curso, Entregue, Aceite ou Cancelado, com datas prevista, de entrega e de aceitação e um validador.']
                     ] },
-                    { kind: 'p', text: 'Os registos têm IDs como `CHK-RK-1`, participantes, etiquetas, comentários e histórico, e podem ser associados a fases e marcos. Ligações antigas a workitems ficam preservadas como metadados arquivados, não como associações ativas. Filtre por Todos, Pendentes, Em atraso ou Pendente de aceitação.' },
+                    { kind: 'p', text: 'Os registos têm IDs como `CHCK-RK-1`, participantes, etiquetas, comentários e histórico, e podem ser associados a fases e marcos. Ligações antigas a workitems ficam preservadas como metadados arquivados, não como associações ativas. Filtre por Todos, Pendentes, Em atraso ou Pendente de aceitação.' },
                     { kind: 'list', items: [
                         'Riscos, Decisões e Entregáveis mantêm subseções próprias com o mesmo layout de **Tabela → Todos**. Contagens e seleção ficam à esquerda; pesquisa, ícones de Filtros, Colunas e Exportar CSV, separador e **+ Novo registo** ficam à direita.',
                         'Abra **Filtros** para estado, responsável, associações a fases/milestones e Pendentes, além dos campos de cada tipo: avaliações/nível de risco, decisor/data, ou validador/data prevista/Em atraso/Pendente de aceitação. Os filtros ativos aparecem em etiquetas removíveis.',
@@ -880,15 +880,15 @@ export const DOCS_PT: DocSection[] = [
                 title: 'Exemplo de ponta a ponta',
                 summary: 'De uma necessidade de negócio até uma User Story aceite, passo a passo.',
                 blocks: [
-                    { kind: 'p', text: 'Uma equipa desenvolve uma loja online. O negócio quer que os clientes possam **pagar com cartão**. A sigla do projeto é `SHP`; a Ana é a Product Owner, o Rui e a Marta são programadores.' },
+                    { kind: 'p', text: 'Uma equipa desenvolve uma loja online. O negócio quer que os clientes possam **pagar com cartão**. A sigla do projeto é `SHOP`; a Ana é a Product Owner, o Rui e a Marta são programadores.' },
                     { kind: 'h', text: '1. Preparar o projeto' },
                     { kind: 'p', text: 'Nas Definições do projeto, acrescente os membros Ana, Rui e Marta e as etiquetas `payments` e `frontend`. Crie no Roadmap a fase **Versão 1** e o marco **Entrada em produção**.' },
                     { kind: 'h', text: '2. Descrever o objetivo' },
-                    { kind: 'p', text: 'Crie o Epic `SHP-EP-1` **Pagamentos com cartão**, com o Objetivo “Os clientes concluem compras com cartão”, a fase Versão 1 e o marco Entrada em produção.' },
+                    { kind: 'p', text: 'Crie o Epic `SHOP-EP-1` **Pagamentos com cartão**, com o Objetivo “Os clientes concluem compras com cartão”, a fase Versão 1 e o marco Entrada em produção.' },
                     { kind: 'h', text: '3. Expressar as necessidades' },
-                    { kind: 'p', text: 'A partir do Epic, crie as Stories `SHP-US-2` **Pagar com um cartão guardado** e `SHP-US-3` **Receber o comprovativo de pagamento**. Herdam a Versão 1 e a Entrada em produção. Na US-2, escreva critérios como: “Dado um cartão guardado, quando confirmo a encomenda, então o pagamento é autorizado e a encomenda fica paga.” Defina a Ana como responsável.' },
+                    { kind: 'p', text: 'A partir do Epic, crie as Stories `SHOP-US-2` **Pagar com um cartão guardado** e `SHOP-US-3` **Receber o comprovativo de pagamento**. Herdam a Versão 1 e a Entrada em produção. Na US-2, escreva critérios como: “Dado um cartão guardado, quando confirmo a encomenda, então o pagamento é autorizado e a encomenda fica paga.” Defina a Ana como responsável.' },
                     { kind: 'h', text: '4. Planear a execução' },
-                    { kind: 'p', text: 'A partir da US-2, crie as Tasks `SHP-TK-4` Integrar o gateway de pagamento (Rui, esforço M) e `SHP-TK-5` Ecrã de seleção do cartão (Marta, esforço S). Associe a TK-5 como **bloqueada pela** TK-4, porque o ecrã precisa da API.' },
+                    { kind: 'p', text: 'A partir da US-2, crie as Tasks `SHOP-TK-4` Integrar o gateway de pagamento (Rui, esforço M) e `SHOP-TK-5` Ecrã de seleção do cartão (Marta, esforço S). Associe a TK-5 como **bloqueada pela** TK-4, porque o ecrã precisa da API.' },
                     { kind: 'h', text: '5. Planear o sprint' },
                     { kind: 'p', text: 'Em **Tabela → Backlog**, selecione a US-2 e a US-3 e escolha **Ações de sprint → Criar sprint**: **Sprint 1 - Pagamento com cartão**, duas semanas. As Tasks acompanham as suas Stories.' },
                     { kind: 'h', text: '6. Executar' },

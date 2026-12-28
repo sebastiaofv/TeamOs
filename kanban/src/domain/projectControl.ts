@@ -4,7 +4,7 @@ import { isRecord, normalizeTimestamp, nowIso } from './util';
 import { cloneSerializable } from './serializable';
 import { parseRoadmapIsoDate } from './roadmap';
 import { validateCommentInput } from './comments';
-import { ProjectDataError, getProjectData } from './projectData';
+import { isValidLegacyProjectAcronym, ProjectDataError, getProjectData } from './projectData';
 
 export type ControlErrorCode = 'invalid' | 'references' | 'authorRequired' | 'stale' | 'dates' | 'materializedDateRequired';
 export class ControlError extends Error {
@@ -126,7 +126,7 @@ export function saveControlRecord(data: BoardData, input: ControlRecord, author:
         // Unconverted files may have restored a lower counter; project folders persist the only source.
     const lastNumber = highestControlNumber(unconvertedTimeline(data)?.events || [], extension.lastNumber);
     const record = cloneSerializable(input);
-    if (!before && !/^[A-Z]{1,4}$/.test(data.extensions.project?.acronym || '')) throw new ProjectDataError('acronym');
+    if (!before && !isValidLegacyProjectAcronym(data.extensions.project?.acronym)) throw new ProjectDataError('acronym');
     record.id = before?.id || `${data.extensions.project!.acronym}-${CONTROL_TYPE_CODES[record.kind]}-${lastNumber + 1}`;
     if (before && before.kind !== record.kind) fail();
     record.title = record.title.trim();

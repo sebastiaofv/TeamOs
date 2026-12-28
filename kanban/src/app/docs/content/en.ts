@@ -53,7 +53,7 @@ export const DOCS_EN: DocSection[] = [
                     { kind: 'h', text: 'Create a new project' },
                     { kind: 'steps', items: [
                         'Click **+ New Project** in the top bar (or press [[N]]).',
-                        'Fill in the project settings: the **Project name** and a **Project Acronym** of 1 to 4 letters are required. The acronym prefixes new workitem IDs, for example `CHK-US-2`.',
+                        'Fill in the project settings: the **Project name** and a **Project Acronym** of exactly 4 letters are required. The acronym prefixes new workitem IDs, for example `CHCK-US-2`.',
                         'Optionally add a description, a product, members and tags. You can change all of this later.',
                         'Click **Save**, select a parent folder and allow read/write access. TeamOS creates a named subfolder with `project.json`, `history.json` and `attachments/`, then selects the project. If the name exists, enter another name.'
                     ] },
@@ -258,7 +258,7 @@ export const DOCS_EN: DocSection[] = [
                     { kind: 'p', text: 'Open Project settings from the project selector beside the logo. The dialog has four tabs: **General**, **Technical workflow**, **Functional workflow** and **Automations**. The workflow tabs also let you assign each workitem type to a workflow. Changes in all tabs are kept as one draft and apply only when you click **Save**; Cancel, Escape or closing the dialog discards them.' },
                     { kind: 'terms', items: [
                         ['Project name', 'Required. Renaming the project or the file does not change its identity.'],
-                        ['Project Acronym', '1 to 4 letters, unique among the open projects. It prefixes the IDs of new workitems (EP, US, TK, BG). Existing IDs never change.'],
+                        ['Project Acronym', 'Exactly 4 letters (A–Z), unique among the open projects. It prefixes the IDs of new workitems (EP, US, TK, BG). Existing IDs never change.'],
                         ['Description', 'Free text: a good place for the project\'s goal and team agreements.'],
                         ['Status', 'Planned, Active, Paused, Completed or Archived. Informative only: even Archived does not hide or lock the project.'],
                         ['Product', 'Optional grouping; see [Products](projects-products).'],
@@ -340,7 +340,7 @@ export const DOCS_EN: DocSection[] = [
                         ['Task', '`TK`', '—', 'Technical by default'],
                         ['Bug', '`BG`', 'Steps to Reproduce, Expected Result, Actual Result, Environment / Version', 'Functional by default']
                     ] },
-                    { kind: 'p', text: 'IDs combine the project acronym, the type and a number shared by the project, for example `CHK-US-2`. Types never change after creation, and deleted numbers are not reused. Display IDs stay fixed within a project; a transfer allocates a destination project ID, while a move keeps the permanent identity.' },
+                    { kind: 'p', text: 'IDs combine the project acronym, the type and a number shared by the project, for example `CHCK-US-2`. Types never change after creation, and deleted numbers are not reused. Display IDs stay fixed within a project; a transfer allocates a destination project ID, while a move keeps the permanent identity.' },
                     { kind: 'callout', tone: 'rule', title: 'App rule', text: 'Epics cannot have Effort, a Sprint allocation or Pull Request links: they are planned through their Stories and Tasks.' },
                     { kind: 'callout', tone: 'tip', text: 'Use “workitem” when you mean any type. “Task” refers only to execution work.' }
                 ],
@@ -732,7 +732,7 @@ export const DOCS_EN: DocSection[] = [
                         ['Decision', 'Proposed, Approved, Rejected, Superseded or Cancelled, with decision maker, date and rationale.'],
                         ['Deliverable', 'Planned, In progress, Delivered, Accepted or Cancelled, with due, delivered and accepted dates and a validator.']
                     ] },
-                    { kind: 'p', text: 'Records have IDs like `CHK-RK-1`, participants, tags, comments and history, and can be associated with phases and milestones. Older workitem links are retained as archived metadata, not active associations. Filter by All, Pending, Overdue or Pending acceptance.' },
+                    { kind: 'p', text: 'Records have IDs like `CHCK-RK-1`, participants, tags, comments and history, and can be associated with phases and milestones. Older workitem links are retained as archived metadata, not active associations. Filter by All, Pending, Overdue or Pending acceptance.' },
                     { kind: 'list', items: [
                         'Risks, Decisions and Deliverables keep separate subsections with the same table layout as **Table → All**. Counts and selection stay on the left; search, Filters, Columns, Export CSV, a divider and **+ New record** sit on the right.',
                         'Open the **Filters** icon for status, responsible person, phase/milestone associations and Pending, plus the fields for each type: assessments/risk level, decision maker/date, or validator/due date/Overdue/Pending acceptance. Active filters appear as removable tags.',
@@ -880,15 +880,15 @@ export const DOCS_EN: DocSection[] = [
                 title: 'End-to-end example',
                 summary: 'From a business need to an accepted User Story, step by step.',
                 blocks: [
-                    { kind: 'p', text: 'A team builds an online shop. The business wants customers to **pay by card**. The project acronym is `SHP`; Ana is the Product Owner, Rui and Marta are developers.' },
+                    { kind: 'p', text: 'A team builds an online shop. The business wants customers to **pay by card**. The project acronym is `SHOP`; Ana is the Product Owner, Rui and Marta are developers.' },
                     { kind: 'h', text: '1. Prepare the project' },
                     { kind: 'p', text: 'In Project settings, add the members Ana, Rui and Marta and the tags `payments` and `frontend`. Create the Roadmap phase **Release 1** and the milestone **Go-live**.' },
                     { kind: 'h', text: '2. Describe the objective' },
-                    { kind: 'p', text: 'Create the Epic `SHP-EP-1` **Card payments**, with Objective “Customers complete purchases by card”, the phase Release 1 and the milestone Go-live.' },
+                    { kind: 'p', text: 'Create the Epic `SHOP-EP-1` **Card payments**, with Objective “Customers complete purchases by card”, the phase Release 1 and the milestone Go-live.' },
                     { kind: 'h', text: '3. Express the needs' },
-                    { kind: 'p', text: 'From the Epic, create the Stories `SHP-US-2` **Pay with a saved card** and `SHP-US-3` **Receive a payment receipt**. They inherit Release 1 and Go-live. For US-2, write criteria such as: “Given a saved card, when I confirm the order, then the payment is authorised and the order is marked paid.” Make Ana responsible.' },
+                    { kind: 'p', text: 'From the Epic, create the Stories `SHOP-US-2` **Pay with a saved card** and `SHOP-US-3` **Receive a payment receipt**. They inherit Release 1 and Go-live. For US-2, write criteria such as: “Given a saved card, when I confirm the order, then the payment is authorised and the order is marked paid.” Make Ana responsible.' },
                     { kind: 'h', text: '4. Plan the execution' },
-                    { kind: 'p', text: 'From US-2, create Tasks `SHP-TK-4` Integrate payment gateway (Rui, effort M) and `SHP-TK-5` Card selection screen (Marta, effort S). Link TK-5 as **blocked by** TK-4 because the screen needs the API.' },
+                    { kind: 'p', text: 'From US-2, create Tasks `SHOP-TK-4` Integrate payment gateway (Rui, effort M) and `SHOP-TK-5` Card selection screen (Marta, effort S). Link TK-5 as **blocked by** TK-4 because the screen needs the API.' },
                     { kind: 'h', text: '5. Plan the sprint' },
                     { kind: 'p', text: 'In **Table → Backlog**, select US-2 and US-3 and choose **Sprint Actions → Create Sprint**: **Sprint 1 - Card checkout**, two weeks. The Tasks follow their Stories.' },
                     { kind: 'h', text: '6. Execute' },
