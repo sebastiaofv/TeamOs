@@ -6,7 +6,7 @@ import { TaskHistory } from '@/features/portfolio/task/dialogs/TaskHistory';
 const CATEGORIES = ['all', 'creation', 'fields', 'status', 'people', 'planning', 'relations'] as const;
 const FIELDS: Record<string, TranslationKey> = {
     id: 'control.id', kind: 'control.kind', title: 'control.title', description: 'control.description',
-    status: 'control.status', owner: 'task.responsible', assignees: 'task.assignees', tags: 'task.tags', probability: 'control.probability', impact: 'control.impact',
+    status: 'control.status', owner: 'task.responsible', assignees: 'task.assignees', tags: 'task.tags', attachments: 'task.attachments', probability: 'control.probability', impact: 'control.impact',
     mitigationPlan: 'control.mitigationPlan', contingencyPlan: 'control.contingencyPlan',
     decisionMaker: 'control.decisionMaker', decisionDate: 'control.decisionDate', rationale: 'control.rationale',
     validator: 'control.validator', dueDate: 'control.dueDate', deliveredDate: 'control.deliveredDate',

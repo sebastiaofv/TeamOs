@@ -709,4 +709,22 @@ describe('calculateBoardAttachmentBytes', () => {
     // is not actually 0 -- it's the estimated size of HELLO_DATA_URL (5).
     expect(calculateBoardAttachmentBytes(boardData)).toBe(5);
   });
+
+  it('includes Project Control record attachments and respects excludeControlId', () => {
+    const boardData = {
+      board: { tasks: [{ id: 1, attachments: [{ dataUrl: HELLO_DATA_URL, sizeBytes: 100 }] }] },
+      extensions: {
+        projectControl: {
+          version: 3 as const,
+          lastNumber: 2,
+          records: [
+            fromAny({ id: 'ATL-RK-1', comments: [], attachments: [{ dataUrl: HELLO_DATA_URL, sizeBytes: 200 }] }),
+            fromAny({ id: 'ATL-DC-2', comments: [], attachments: [{ dataUrl: HELLO_DATA_URL, sizeBytes: 350 }] })
+          ]
+        }
+      }
+    };
+    expect(calculateBoardAttachmentBytes(boardData)).toBe(650);
+    expect(calculateBoardAttachmentBytes(boardData, { excludeControlId: 'ATL-RK-1' })).toBe(450);
+  });
 });

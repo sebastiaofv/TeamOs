@@ -37,6 +37,10 @@ describe('project file schema', () => {
 
     it('accepts a complete record and rejects one that is malformed, incomplete or of mixed types', () => {
         expect(() => assertControlRecordFile(risk())).not.toThrow();
+        expect(() => assertControlRecordFile({ ...risk(), attachments: [] })).not.toThrow();
+        expect(() => assertControlRecordFile({ ...risk(), attachments: [{ id: 'a', name: 'doc.pdf', mime: 'application/pdf', kind: 'file', sizeBytes: 12, createdAt: '2026-01-01T00:00:00.000Z', sha256: 'a'.repeat(64) }] })).not.toThrow();
+        expect(() => assertControlRecordFile({ ...risk(), attachments: undefined })).toThrow('malformed');
+        expect(() => assertControlRecordFile({ ...risk(), attachments: [{ id: 'a', name: 'n', mime: 'm', kind: 'file', sizeBytes: 1, createdAt: '2026-01-01T00:00:00.000Z', sha256: 'bad' }] })).toThrow('malformed');
         const { mitigationPlan: _mitigationPlan, ...incomplete } = risk();
         void _mitigationPlan;
         expect(() => assertControlRecordFile(incomplete)).toThrow('malformed Project Control record TOS-RK-1');

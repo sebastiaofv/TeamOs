@@ -36,7 +36,7 @@ export const DOCS_PT: DocSection[] = [
                         ['Barra superior', 'Seletor de projeto junto ao logo, lupa para a [paleta de comandos](prod-palette), atalhos de teclado, documentação, Definições da aplicação, Importar projetos e Novo projeto. Continua disponível durante a leitura.'],
                         ['Botão de documentação', 'O livro abre a documentação e passa a mostrar um ícone de aplicação. Clique para regressar ao espaço de trabalho, mantendo o projeto, a vista e os filtros.'],
                         ['Navegação', 'Escolha Quadro, Dashboard, Tabela, Roadmap, Controlo do projeto ou Planeador por baixo da barra superior. O Calendário é um separador dentro do Planeador.'],
-                        ['Seletor de projeto', 'Abra o nome junto ao logo para escolher **Todos** ou um projeto. Expanda um produto para ver os seus projetos. As definições, a remoção e a repetição de gravação ficam neste menu; o estado de gravação também aparece junto ao nome selecionado.'],
+                        ['Seletor de projeto', 'Abra o nome junto ao logo para escolher **Todos** ou um projeto. Quando o projeto selecionado tem um produto, o cabeçalho apresenta `Projeto - Produto`. Expanda um produto para ver os seus projetos. As definições, a remoção e a repetição de gravação ficam neste menu; o estado de gravação também aparece junto ao nome selecionado.'],
                         ['Controlos da vista', 'No Board, pesquisa e Filtros e vista ficam junto de Apenas sprints ativos. Cada tabela tem pesquisa, Filtros, Colunas e Exportar CSV. O Dashboard tem período e âmbito; o Roadmap tem largura e zoom; o Planeador tem Dia, Semana e Calendário.'],
                         ['Barra do histórico', 'Ative-a nas Definições da aplicação para consultar o [histórico](files-history) do projeto selecionado.']
                     ] },
@@ -442,7 +442,7 @@ export const DOCS_PT: DocSection[] = [
                     ] },
                     { kind: 'h', text: 'Anexos' },
                     { kind: 'list', items: [
-                        'Até 10 ficheiros por workitem, 10 MiB cada. Nos projetos em pastas, os binários ficam em `attachments/` e são lidos para miniaturas, abertura ou transferência. Os ficheiros antigos continuam a incorporá-los.',
+                        'Até 10 ficheiros por workitem ou registo de Controlo do projeto, 10 MiB cada. Nos projetos em pastas, os binários ficam em `attachments/` e são lidos para miniaturas, abertura ou transferência. Os ficheiros antigos continuam a incorporá-los.',
                         'O separador Anexos lista a data de carregamento, o nome do ficheiro e quem o carregou, com **Abrir** para formatos comuns (imagens, PDF, texto, áudio, vídeo) e **Transferir** para todos.'
                     ] },
                     { kind: 'h', text: 'Pull requests' },
@@ -732,7 +732,7 @@ export const DOCS_PT: DocSection[] = [
                         ['Decisão', 'Proposta, Aprovada, Rejeitada, Substituída ou Cancelada, com decisor, data e fundamentação.'],
                         ['Entregável', 'Planeado, Em curso, Entregue, Aceite ou Cancelado, com datas prevista, de entrega e de aceitação e um validador.']
                     ] },
-                    { kind: 'p', text: 'Os registos têm IDs como `CHCK-RK-1`, participantes, etiquetas, comentários e histórico, e podem ser associados a fases e marcos. Ligações antigas a workitems ficam preservadas como metadados arquivados, não como associações ativas. Filtre por Todos, Pendentes, Em atraso ou Pendente de aceitação.' },
+                    { kind: 'p', text: 'Os registos têm IDs como `CHCK-RK-1`, participantes, etiquetas, anexos, comentários e histórico, e podem ser associados a fases e marcos. Ligações antigas a workitems ficam preservadas como metadados arquivados, não como associações ativas. Filtre por Todos, Pendentes, Em atraso ou Pendente de aceitação.' },
                     { kind: 'list', items: [
                         'Riscos, Decisões e Entregáveis mantêm subseções próprias com o mesmo layout de **Tabela → Todos**. Contagens e seleção ficam à esquerda; pesquisa, ícones de Filtros, Colunas e Exportar CSV, separador e **+ Novo registo** ficam à direita.',
                         'Abra **Filtros** para estado, responsável, associações a fases/milestones e Pendentes, além dos campos de cada tipo: avaliações/nível de risco, decisor/data, ou validador/data prevista/Em atraso/Pendente de aceitação. Os filtros ativos aparecem em etiquetas removíveis.',

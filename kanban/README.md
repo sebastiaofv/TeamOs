@@ -5,7 +5,7 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
 ## What it does
 
 - **Icons** — Lucide React supplies navigation, actions, workitem types, menus, form chevrons and modal icons through `WorkspaceIcon`. Native-select chevrons are generated from the same library during builds; use `npm run icons:generate` after changing their artwork.
-- **Workspace navigation** — The view buttons are below the header. The project selector next to the logo changes between All and one project. It also contains project settings, project removal and save retry. The magnifying glass in the header opens the command palette (Ctrl/⌘+K).
+- **Workspace navigation** — The view buttons are below the header. The project selector next to the logo changes between All and one project, and displays `Project - Product` when the selected project has a product. It also contains project settings, project removal and save retry. The magnifying glass in the header opens the command palette (Ctrl/⌘+K).
 
   Board and Table each have a set of query controls. Dashboard, Roadmap and Day Planner have controls for each view. Calendar is in Day Planner. See [US-24](test-board/teamos-development/README.md).
 - **Projects** — New Project makes a project subfolder. Import Projects opens a project folder, or the projects in the subfolders directly below it. It also converts the legacy files that are directly in the selected parent folder. The projects that are loaded stay loaded. The import ignores the projects that are loaded. If you drop legacy `.board.json` files, they open read-only.
