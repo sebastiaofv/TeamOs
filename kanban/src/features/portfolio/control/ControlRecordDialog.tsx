@@ -5,7 +5,7 @@ import { SaveButton, SaveIndicator } from '@/features/portfolio/projects/Project
 import { formatTimestamp } from '@/domain/dates';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { navigateControlTabs } from './controlTabNavigation';
-import { getProjectData } from '@/domain/projectData';
+import { getProjectData, isValidProjectAcronym, PROJECT_ACRONYM_LENGTH } from '@/domain/projectData';
 import { setTaskResponsible, removeTaskParticipant } from '@/domain/taskAssignments';
 import { AssigneeEditor } from '@/features/portfolio/task/dialogs/editor/AssigneeEditor';
 import { TagEditor } from '@/features/portfolio/task/dialogs/editor/TagEditor';
@@ -75,6 +75,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     async function save(next: ControlRecord, closeAfterSave: boolean) {
         if (busy || readonly) return;
         if (!next.title.trim() || !author.trim()) { setTab('details'); setError(t('control.invalid')); return; }
+        if (!record && !data.extensions.project?.acronym && !isValidProjectAcronym(acronym.trim().toUpperCase())) { setTab('details'); setError(t('project.error.acronym')); return; }
         if (closeAfterSave) setMode('savingToClose');
         setError('');
         rememberCommentAuthor(boardId, author);
@@ -166,7 +167,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                                 <section className="workitem-property-group"><h3>{t('control.history')}</h3>
                                     {record && <dl className="detail-list">{(['createdAt', 'updatedAt'] as const).map((key) => <div className="detail-item" key={key}><dt className="detail-label">{t(`control.${key}`)}</dt><dd className="detail-value">{formatTimestamp(record[key])}</dd></div>)}</dl>}
                                     {!readonly && <div className="form-group"><label htmlFor="control-author">{t('control.author')}</label><input id="control-author" required={tab === 'details'} disabled={busy} readOnly={Boolean(projectActor(boardId))} value={projectActor(boardId)?.name || author} onChange={(event) => setAuthor(event.target.value)} /></div>}
-                                    {!record && !data.extensions.project?.acronym && <div className="form-group"><label htmlFor="control-acronym">{t('project.acronym')}</label><input id="control-acronym" required={tab === 'details'} pattern="[A-Z]{1,4}" maxLength={4} disabled={readonly || busy} value={acronym} onChange={(event) => setAcronym(event.target.value.toUpperCase())} /><span className="field-hint">{t('project.acronymHelp')}</span></div>}
+                                    {!record && !data.extensions.project?.acronym && <div className="form-group"><label htmlFor="control-acronym">{t('project.acronym')}</label><input id="control-acronym" required={tab === 'details'} pattern="[A-Z]{4}" minLength={PROJECT_ACRONYM_LENGTH} maxLength={PROJECT_ACRONYM_LENGTH} title={t('project.error.acronym')} disabled={readonly || busy} value={acronym} onChange={(event) => setAcronym(event.target.value.toUpperCase())} /><span className="field-hint">{t('project.acronymHelp')}</span></div>}
                                 </section>
                             </aside>
                         </div>

@@ -174,7 +174,7 @@ describe('Project Control persistence and lifecycle', () => {
         appendTimelineEvent(data, { kind: 'board.control.updated', entityType: 'board', entityId: first.id, summary: 'Created', snapshot: createBoardStateSnapshot(data) });
         delete data.extensions.projectControl;
         const next = saveControlRecord(data, { ...newControlRecord('risks'), title: 'After restore' }, 'Ana');
-        expect(next.id).toBe('RES-RK-2');
+        expect(next.id).toBe('REST-RK-2');
     });
     it('replays records and comments at their actual timeline cutoff', () => {
         const data = createEmptyProjectData('Timeline'); ensureBoardTimelineBaseline(data);

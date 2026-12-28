@@ -61,7 +61,7 @@ Legend: ✅ enforced at the right boundary · ⚠️ partly enforced or enforced
 | I3 | `permanentId` is unique, immutable and set on every task | `ensurePermanentTaskIdentities` | L2 uniqueness, L3 immutability | ⚠️ immutability is checked only in-session, not when a file or merge changes it |
 | I4 | `displayId` = `ACR-{EP,US,TK,BG}-id`, fixed at creation | `applyWorkitemChange` | L2 format, L3 immutability | ⚠️ same as I3 |
 | I5 | `type` is immutable after creation | none | L3 only | ❌ outside the session: **verified**, a merge where the external side turns a Story into a Bug produces no conflict |
-| I6 | Project acronym is 1–4 letters and unique across loaded projects | prompt in `applyWorkitemChange` | `publish` → `assertUniqueProjectAcronym`, only when the acronym changes | ⚠️ two files opened with the same acronym are never rejected |
+| I6 | Project acronym is exactly 4 letters (1–4 in legacy files) and unique across loaded projects | prompt in `applyWorkitemChange`, settings and Project Control | `applyProjectSettings`, `assertPublishable` and `publish` → `assertUniqueProjectAcronym`, only when the acronym changes | ⚠️ two files opened with the same acronym are never rejected |
 | I7 | A `permanentId` lives in exactly one project, except during a pending move | `prepareProjectTransfer` | nowhere globally | ❌ plausible cross-tab race (G6) |
 
 ### Hierarchy and type rules

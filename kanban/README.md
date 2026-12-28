@@ -263,7 +263,7 @@ Optional Playwright modes are `npm run test:headed`, `npm run test:ui` and `npm 
 
 ### Workitem IDs
 
-New projects must have a **Project Acronym** of 1–4 letters. This acronym must be different from the acronyms of the other projects in the local portfolio. New workitems save IDs such as `CHK-EP-1`, `CHK-US-2`, `CHK-TK-3`, and `CHK-BG-4`. These IDs use the same project sequence. Types stay the same after creation. Display IDs stay the same in a project.
+New projects must have a **Project Acronym** of exactly 4 letters (A–Z). This acronym must be different from the acronyms of the other projects in the local portfolio. Existing saved projects with 1–3 letter acronyms remain readable and operational, while any newly entered or changed acronym must contain exactly 4 letters. New workitems save IDs such as `CHCK-EP-1`, `CHCK-US-2`, `CHCK-TK-3`, and `CHCK-BG-4`. These IDs use the same project sequence. Types stay the same after creation. Display IDs stay the same in a project.
 
 Transfers allocate a destination ID, and moves keep the permanent identity. If you change the project name or acronym, the change applies only to the items that you make after it. Deletion and history restoration do not use a number again.
 
