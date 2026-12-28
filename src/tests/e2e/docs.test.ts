@@ -116,23 +116,27 @@ test.describe('in-app documentation', () => {
     await toggle(page).click();
     for (const title of [
       'What the TeamOS Skill Pack is',
-      'Install and set up the Skill Pack',
-      'How the skills work safely',
-      'Skill catalog and usage examples'
+      'Install and set up',
+      'Skills catalog',
+      'Usage examples',
+      'Safety, privacy and support'
     ]) {
       await toc(page).getByRole('link', { name: title, exact: true }).click();
       await expect(heading(page)).toHaveText(title);
     }
+    await toc(page).getByRole('link', { name: 'Skills catalog', exact: true }).click();
+    await expect(docs(page).locator('.docs-table tbody tr')).toHaveCount(10);
+
     await toggleLanguage(page);
     const ptToc = docs(page).getByRole('navigation', { name: 'Índice' });
     await ptToc.getByRole('link', { name: 'O que é o Skill Pack do TeamOS', exact: true }).click();
     await expect(heading(page)).toHaveText('O que é o Skill Pack do TeamOS');
-    await ptToc.getByRole('link', { name: 'Catálogo de skills e exemplos de utilização', exact: true }).click();
-    await expect(heading(page)).toHaveText('Catálogo de skills e exemplos de utilização');
+    await ptToc.getByRole('link', { name: 'Catálogo de skills', exact: true }).click();
+    await expect(heading(page)).toHaveText('Catálogo de skills');
     for (const language of ['pt', 'en']) {
       if (language === 'en') await toggleLanguage(page);
       const links = page.locator('#docs-toc-skills + ol a');
-      await expect(links).toHaveCount(24);
+      await expect(links).toHaveCount(5);
       for (const link of await links.all()) {
         const title = await link.innerText();
         await link.click();
@@ -201,8 +205,8 @@ for (const style of ['classic', 'modern']) for (const mode of ['light', 'dark'])
     await page.locator('#docs-toc-skills a').click();
     await expect(heading(page)).toHaveText('What the TeamOS Skill Pack is');
     if (width === 390) await page.locator('.docs-contents-toggle').click();
-    await page.locator('#docsSearch').fill('teamos-refine');
-    await page.locator('.docs-toc-link[href="#docs-skills-refine"]').click();
+    await page.locator('#docsSearch').fill('teamos-backlog');
+    await page.locator('.docs-toc-link[href="#docs-skills-examples"]').click();
     const prompt = page.locator('.docs-prompt').first();
     await prompt.getByRole('button', { name: 'Copy prompt' }).click();
     await expect(prompt.getByRole('status')).toContainText('Copied');

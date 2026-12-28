@@ -135,6 +135,10 @@ describe('documentation mode', () => {
         expect(useAppStore.getState().docsTopicId).toBe('skills-overview');
         selectDocsTopic('skills-reference');
         expect(useAppStore.getState().docsTopicId).toBe('skills-reference');
+        selectDocsTopic('skills-examples');
+        expect(useAppStore.getState().docsTopicId).toBe('skills-examples');
+        selectDocsTopic('skills-safety');
+        expect(useAppStore.getState().docsTopicId).toBe('skills-safety');
     });
 
     it('opens the topic for the current view, or getting started without projects', () => {

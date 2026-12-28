@@ -47,7 +47,7 @@ export function parseArgv(argv: string[]): ParsedArgs {
     return { positionals, flags };
 }
 
-export const switches = new Set(['all', 'pending', 'comments', 'history', 'unaccepted', 'blocked', 'no-child-task', 'dry-run', 'read-only', 'replace', 'today', 'approve-automations', 'skip-automations', 'confirm-delete', 'confirm-accept', 'help']);
+export const switches = new Set(['all', 'pending', 'comments', 'history', 'unaccepted', 'blocked', 'open', 'overdue', 'with-deadlines', 'no-child-task', 'dry-run', 'read-only', 'replace', 'today', 'approve-automations', 'skip-automations', 'confirm-delete', 'confirm-accept', 'help']);
 
 export function getStringFlag(flags: ParsedArgs['flags'], name: string): string | undefined {
     const value = flags[name];
@@ -123,6 +123,32 @@ export function resolveProject(
         );
     }
     return loadProject(match.path, options);
+}
+
+export function resolvePortfolioTargets(
+    flags: ParsedArgs['flags'],
+    options: { withHistory?: boolean } = {}
+): {
+    mode: 'project' | 'portfolio';
+    targets: LoadedProject[];
+    errors: { folder: string; error: string }[];
+    legacyFiles: string[];
+} {
+    if (!getBoolFlag(flags, 'all')) {
+        return { mode: 'project', targets: [resolveProject(flags, options)], errors: [], legacyFiles: [] };
+    }
+    const root = path.resolve(getStringFlag(flags, 'root') || process.cwd());
+    const discovered = discoverProjects(root);
+    const errors = [...discovered.errors];
+    const targets: LoadedProject[] = [];
+    for (const project of discovered.projects) {
+        try {
+            targets.push(loadProject(project.path, options));
+        } catch (error) {
+            errors.push({ folder: project.folder, error: error instanceof Error ? error.message : String(error) });
+        }
+    }
+    return { mode: 'portfolio', targets, errors, legacyFiles: discovered.legacyFiles };
 }
 
 export function resolveAuthor(data: BoardData, flags: ParsedArgs['flags']): ProjectMember {
@@ -320,6 +346,20 @@ export function formatWorkitemDetail(loaded: LoadedProject, task: Task) {
             blockedBy: relations.blockedBy.map((item) => ({ id: item.id, displayId: workitemLabel(item), title: item.title, status: item.status })),
             related: relations.related.map((item) => ({ id: item.id, displayId: workitemLabel(item), title: item.title, status: item.status }))
         },
+        externalRelations: (data.extensions.permanentRelations?.relations || [])
+            .filter((edge) => task.permanentId && (edge.source.permanentId === task.permanentId || edge.target.permanentId === task.permanentId))
+            .map((edge) => {
+                const outgoing = edge.source.permanentId === task.permanentId;
+                const ref = outgoing ? edge.target : edge.source;
+                return {
+                    kind: edge.kind === 'related' ? 'related' : outgoing ? 'blocks' : 'blockedBy',
+                    permanentId: ref.permanentId,
+                    projectId: ref.projectId,
+                    projectTitle: ref.projectTitle,
+                    displayId: ref.displayId || `#${ref.taskId}`,
+                    title: ref.title
+                };
+            }),
         children,
         attachments,
         createdAt: task.createdAt

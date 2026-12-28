@@ -16,6 +16,7 @@ import {
     getListFlag,
     getNumberFlag,
     getStringFlag,
+    resolvePortfolioTargets,
     resolveProject,
     resolveSprint,
     resolveWorkitem,
@@ -25,36 +26,45 @@ import { CliError, commitMutation, hydrateProjectHistory } from '../storage';
 
 export function runSprintCommand(subcommand: string, args: ParsedArgs) {
     if (subcommand === 'list') {
-        const loaded = resolveProject(args.flags);
-        const data = loaded.data;
         const statusFilter = getStringFlag(args.flags, 'status')?.toLowerCase();
-        const catalog = getSprintCatalog(data);
-        const numById = new Map(catalog.entries.map((e) => [e.sprintId, e.number]));
-        const sprints = (data.extensions.roadmap?.sprints || [])
-            .filter((sprint) => !statusFilter || getSprintStatus(sprint) === statusFilter)
-            .map((sprint) => {
-                const status = getSprintStatus(sprint);
-                const points = sprintPointSummary(data, sprint.id);
-                const participation = consultSprintParticipation(data, sprint.id);
-                return {
-                    id: sprint.id,
-                    number: numById.get(sprint.id) ?? null,
-                    title: sprint.title,
-                    status,
-                    startDate: sprint.startDate || null,
-                    endDate: sprint.endDate || null,
-                    goal: sprint.goal || '',
-                    capacity: sprint.capacity ?? null,
-                    points,
-                    planningUnits: participation.planningMembers.length,
-                    totalWorkitems: participation.members.length,
-                    review: sprint.review || '',
-                    retrospective: sprint.retrospective || ''
-                };
-            });
+        const { mode, targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
+        const listFor = (loaded: (typeof targets)[number]) => {
+            const data = loaded.data;
+            const catalog = getSprintCatalog(data);
+            const numById = new Map(catalog.entries.map((e) => [e.sprintId, e.number]));
+            const projectInfo = { folder: loaded.folder, title: data.board.settings.title, acronym: data.extensions.project?.acronym || '' };
+            return (data.extensions.roadmap?.sprints || [])
+                .filter((sprint) => !statusFilter || getSprintStatus(sprint) === statusFilter)
+                .map((sprint) => {
+                    const status = getSprintStatus(sprint);
+                    const points = sprintPointSummary(data, sprint.id);
+                    const participation = consultSprintParticipation(data, sprint.id);
+                    return {
+                        ...(mode === 'portfolio' ? { project: projectInfo } : {}),
+                        id: sprint.id,
+                        number: numById.get(sprint.id) ?? null,
+                        title: sprint.title,
+                        status,
+                        startDate: sprint.startDate || null,
+                        endDate: sprint.endDate || null,
+                        goal: sprint.goal || '',
+                        capacity: sprint.capacity ?? null,
+                        points,
+                        planningUnits: participation.planningMembers.length,
+                        totalWorkitems: participation.members.length,
+                        review: sprint.review || '',
+                        retrospective: sprint.retrospective || ''
+                    };
+                });
+        };
+        if (mode === 'portfolio') {
+            const sprints = targets.flatMap(listFor);
+            return { mode: 'portfolio', total: sprints.length, sprints, errors, legacyFiles };
+        }
+        const loaded = targets[0];
         return {
-            project: { folder: loaded.folder, title: data.board.settings.title, acronym: data.extensions.project?.acronym || '' },
-            sprints
+            project: { folder: loaded.folder, title: loaded.data.board.settings.title, acronym: loaded.data.extensions.project?.acronym || '' },
+            sprints: listFor(loaded)
         };
     }
 

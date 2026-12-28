@@ -10,7 +10,8 @@ import { normalizeTask } from '@/domain/task';
 import { createWorkitemDisplayId, reservedTaskHighWaterMark, workitemLabel, workitemLabelFor } from '@/domain/taskIdentity';
 import { getDependencyBlockedTaskIds, removeTaskRelation, setTaskRelation } from '@/domain/taskRelations';
 import { buildTaskTimelineEvent } from '@/domain/timeline';
-import { nowIso } from '@/domain/util';
+import { priorityRank, taskScore } from '@/domain/scoring';
+import { nowIso, todayLocalIsoDate } from '@/domain/util';
 import { canTransition, getWorkflow, statusCategory } from '@/domain/workflow';
 import {
     applyStoryAutomation,
@@ -20,6 +21,7 @@ import {
     eligibleSprint,
     hasPendingWork,
     isPlanningUnit,
+    isTerminal,
     validParent,
     WORKITEM_TYPES,
     workitemType
@@ -37,6 +39,7 @@ import {
     resolveMemberName,
     resolveMilestone,
     resolvePhase,
+    resolvePortfolioTargets,
     resolveProject,
     resolveSprint,
     resolveStatusId,
@@ -147,11 +150,31 @@ function collectTaskEvents(draft: BoardData, before: BoardData): TimelineEventIn
     return events;
 }
 
+function resolveChecklistIndices(checklist: ChecklistItem[], selector: string, flagName: string): number[] {
+    const trimmed = selector.trim();
+    if (!trimmed) throw new CliError('INVALID_INPUT', `--${flagName} requires a 1-based index or checklist item text.`);
+    if (/^\d+(?:\s*,\s*\d+)*$/.test(trimmed)) {
+        const indices = [...new Set(trimmed.split(',').map((part) => Number(part.trim()) - 1))];
+        for (const index of indices) {
+            if (index < 0 || index >= checklist.length) {
+                throw new CliError('INVALID_INPUT', `--${flagName} index ${index + 1} is out of range (checklist has ${checklist.length} items).`);
+            }
+        }
+        return indices;
+    }
+    const needle = trimmed.toLowerCase();
+    const exact = checklist.map((item, index) => ({ item, index })).filter(({ item }) => item.text.toLowerCase() === needle);
+    if (exact.length === 1) return [exact[0].index];
+    const partial = checklist.map((item, index) => ({ item, index })).filter(({ item }) => item.text.toLowerCase().includes(needle));
+    if (partial.length === 1) return [partial[0].index];
+    if (partial.length > 1) {
+        throw new CliError('AMBIGUOUS_INPUT', `--${flagName} "${selector}" matches multiple checklist items; use a 1-based index or exact text.`);
+    }
+    throw new CliError('INVALID_INPUT', `--${flagName} "${selector}" did not match any checklist item.`);
+}
+
 export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
     if (subcommand === 'list') {
-        const loaded = resolveProject(args.flags);
-        const data = loaded.data;
-        const blockedIds = getDependencyBlockedTaskIds(data);
         const typeFilter = getStringFlag(args.flags, 'type')?.toLowerCase();
         const statusFilter = getStringFlag(args.flags, 'status')?.toLowerCase();
         const categoryFilter = getStringFlag(args.flags, 'category')?.toLowerCase();
@@ -162,51 +185,144 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
         const responsibleFilter = getStringFlag(args.flags, 'responsible')?.toLowerCase();
         const assigneeFilter = getStringFlag(args.flags, 'assignee')?.toLowerCase();
         const tagFilter = getStringFlag(args.flags, 'tag')?.toLowerCase();
+        const priorityFilter = getStringFlag(args.flags, 'priority')?.toLowerCase();
         const searchFilter = getStringFlag(args.flags, 'search')?.toLowerCase();
         const onlyBlocked = getBoolFlag(args.flags, 'blocked');
         const onlyUnaccepted = getBoolFlag(args.flags, 'unaccepted');
+        const onlyOpen = getBoolFlag(args.flags, 'open');
+        const onlyOverdue = getBoolFlag(args.flags, 'overdue');
+        const dueBefore = getStringFlag(args.flags, 'due-before');
+        const sortBy = getStringFlag(args.flags, 'sort')?.toLowerCase();
+        const limit = getNumberFlag(args.flags, 'limit');
 
-        const resolvedSprint = sprintFilter && !['backlog', 'none'].includes(sprintFilter.toLowerCase())
-            ? resolveSprint(data, sprintFilter).id : undefined;
-        const resolvedPhase = phaseFilter ? resolvePhase(data, phaseFilter).id : undefined;
-        const resolvedMilestone = milestoneFilter ? resolveMilestone(data, milestoneFilter).id : undefined;
-        const resolvedParent = parentFilter ? resolveWorkitem(data, parentFilter).id : undefined;
+        if (priorityFilter && !['high', 'medium', 'low', 'none'].includes(priorityFilter)) {
+            throw new CliError('INVALID_INPUT', `Invalid --priority "${priorityFilter}". Valid: high, medium, low, none.`);
+        }
+        if (dueBefore && !parseRoadmapIsoDate(dueBefore)) {
+            throw new CliError('INVALID_DATES', `Invalid --due-before date "${dueBefore}" (expected YYYY-MM-DD).`);
+        }
+        if (sortBy && !['priority', 'due', 'updated', 'score', 'id'].includes(sortBy)) {
+            throw new CliError('INVALID_INPUT', `Invalid --sort "${sortBy}". Valid: priority, due, updated, score, id.`);
+        }
+        if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1)) {
+            throw new CliError('INVALID_INPUT', '--limit must be a positive integer.');
+        }
 
-        const filtered = data.board.tasks.filter((task) => {
-            const type = workitemType(task);
-            const cat = statusCategory(task.status, data, task);
-            if (typeFilter && type !== typeFilter) return false;
-            if (statusFilter && task.status.toLowerCase() !== statusFilter) return false;
-            if (categoryFilter && cat !== categoryFilter) return false;
-            if (sprintFilter) {
-                const lower = sprintFilter.toLowerCase();
-                if (lower === 'backlog') {
-                    if (!isPlanningUnit(data, task) || !hasPendingWork(data, task) || eligibleSprint(data, task.sprintId)) return false;
-                } else if (lower === 'none') {
-                    if (task.sprintId) return false;
-                } else if (task.sprintId !== resolvedSprint) {
-                    return false;
+        const { mode, targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
+        if (mode === 'portfolio') {
+            if (phaseFilter || milestoneFilter || parentFilter || (sprintFilter && !['backlog', 'none'].includes(sprintFilter.toLowerCase()))) {
+                throw new CliError('INVALID_INPUT', 'With --all, project-specific --phase, --milestone, --parent, and named --sprint filters are not supported (use --sprint backlog|none or specify --project).');
+            }
+        }
+
+        const today = todayLocalIsoDate();
+        type WorkitemEntry = {
+            task: Task;
+            summary: ReturnType<typeof formatWorkitemSummary> & { project?: { folder: string; title: string; acronym: string } };
+            projectKey: string;
+        };
+
+        const entries: WorkitemEntry[] = [];
+        for (const loaded of targets) {
+            const data = loaded.data;
+            const blockedIds = getDependencyBlockedTaskIds(data);
+            const projectInfo = { folder: loaded.folder, title: data.board.settings.title, acronym: data.extensions.project?.acronym || '' };
+            const resolvedSprint = sprintFilter && !['backlog', 'none'].includes(sprintFilter.toLowerCase())
+                ? resolveSprint(data, sprintFilter).id : undefined;
+            const resolvedPhase = phaseFilter ? resolvePhase(data, phaseFilter).id : undefined;
+            const resolvedMilestone = milestoneFilter ? resolveMilestone(data, milestoneFilter).id : undefined;
+            const resolvedParent = parentFilter ? resolveWorkitem(data, parentFilter).id : undefined;
+
+            for (const task of data.board.tasks) {
+                const type = workitemType(task);
+                const cat = statusCategory(task.status, data, task);
+                if (typeFilter && type !== typeFilter) continue;
+                if (statusFilter && task.status.toLowerCase() !== statusFilter) continue;
+                if (categoryFilter && cat !== categoryFilter) continue;
+                if (onlyOpen && isTerminal(data, task)) continue;
+                if (onlyOverdue && (isTerminal(data, task) || !task.dueDate || task.dueDate >= today)) continue;
+                if (dueBefore && (!task.dueDate || task.dueDate > dueBefore)) continue;
+                if (priorityFilter) {
+                    if (priorityFilter === 'none' ? task.priority !== null : task.priority !== priorityFilter) continue;
                 }
+                if (sprintFilter) {
+                    const lower = sprintFilter.toLowerCase();
+                    if (lower === 'backlog') {
+                        if (!isPlanningUnit(data, task) || !hasPendingWork(data, task) || eligibleSprint(data, task.sprintId)) continue;
+                    } else if (lower === 'none') {
+                        if (task.sprintId) continue;
+                    } else if (task.sprintId !== resolvedSprint) {
+                        continue;
+                    }
+                }
+                if (resolvedPhase && effectivePlanning(data, task, 'phaseId') !== resolvedPhase) continue;
+                if (resolvedMilestone && effectivePlanning(data, task, 'milestoneId') !== resolvedMilestone) continue;
+                if (resolvedParent !== undefined && task.parentId !== resolvedParent) continue;
+                if (responsibleFilter && task.responsible.toLowerCase() !== responsibleFilter) continue;
+                if (assigneeFilter && !task.assignees.some((a) => a.toLowerCase() === assigneeFilter)) continue;
+                if (tagFilter && !task.tags.some((t) => t.toLowerCase() === tagFilter)) continue;
+                if (onlyBlocked && !(task.blocked || blockedIds.has(task.id))) continue;
+                if (onlyUnaccepted && !(['story', 'bug'].includes(type) && !task.acceptance && cat === 'testing')) continue;
+                if (searchFilter) {
+                    const hay = `${workitemLabel(task)} ${task.title} ${task.description} ${task.tags.join(' ')}`.toLowerCase();
+                    if (!hay.includes(searchFilter)) continue;
+                }
+                entries.push({
+                    task,
+                    summary: {
+                        ...(mode === 'portfolio' ? { project: projectInfo } : {}),
+                        ...formatWorkitemSummary(data, task, blockedIds)
+                    },
+                    projectKey: projectInfo.acronym || projectInfo.folder
+                });
             }
-            if (resolvedPhase && effectivePlanning(data, task, 'phaseId') !== resolvedPhase) return false;
-            if (resolvedMilestone && effectivePlanning(data, task, 'milestoneId') !== resolvedMilestone) return false;
-            if (resolvedParent !== undefined && task.parentId !== resolvedParent) return false;
-            if (responsibleFilter && task.responsible.toLowerCase() !== responsibleFilter) return false;
-            if (assigneeFilter && !task.assignees.some((a) => a.toLowerCase() === assigneeFilter)) return false;
-            if (tagFilter && !task.tags.some((t) => t.toLowerCase() === tagFilter)) return false;
-            if (onlyBlocked && !(task.blocked || blockedIds.has(task.id))) return false;
-            if (onlyUnaccepted && !(['story', 'bug'].includes(type) && !task.acceptance && cat === 'testing')) return false;
-            if (searchFilter) {
-                const hay = `${workitemLabel(task)} ${task.title} ${task.description} ${task.tags.join(' ')}`.toLowerCase();
-                if (!hay.includes(searchFilter)) return false;
-            }
-            return true;
-        });
+        }
 
+        if (sortBy) {
+            entries.sort((a, b) => {
+                if (sortBy === 'priority') {
+                    return priorityRank(a.task.priority) - priorityRank(b.task.priority)
+                        || (a.task.dueDate || '9999-99-99').localeCompare(b.task.dueDate || '9999-99-99')
+                        || a.task.id - b.task.id;
+                }
+                if (sortBy === 'due') {
+                    return (a.task.dueDate || '9999-99-99').localeCompare(b.task.dueDate || '9999-99-99')
+                        || priorityRank(a.task.priority) - priorityRank(b.task.priority)
+                        || a.task.id - b.task.id;
+                }
+                if (sortBy === 'updated') {
+                    return b.task.updatedAt.localeCompare(a.task.updatedAt) || a.task.id - b.task.id;
+                }
+                if (sortBy === 'score') {
+                    const sa = taskScore(a.task) ?? -1;
+                    const sb = taskScore(b.task) ?? -1;
+                    return sb - sa || priorityRank(a.task.priority) - priorityRank(b.task.priority) || a.task.id - b.task.id;
+                }
+                return a.projectKey.localeCompare(b.projectKey) || a.task.id - b.task.id;
+            });
+        }
+
+        const total = entries.length;
+        const truncated = limit !== undefined && total > limit;
+        const sliced = limit !== undefined ? entries.slice(0, limit) : entries;
+        const workitems = sliced.map((entry) => entry.summary);
+
+        if (mode === 'portfolio') {
+            return {
+                mode: 'portfolio',
+                total,
+                ...(truncated ? { returned: workitems.length, truncated: true } : {}),
+                workitems,
+                errors,
+                legacyFiles
+            };
+        }
+        const loaded = targets[0];
         return {
-            project: { folder: loaded.folder, title: data.board.settings.title, acronym: data.extensions.project?.acronym || '' },
-            total: filtered.length,
-            workitems: filtered.map((task) => formatWorkitemSummary(data, task, blockedIds))
+            project: { folder: loaded.folder, title: loaded.data.board.settings.title, acronym: loaded.data.extensions.project?.acronym || '' },
+            total,
+            ...(truncated ? { returned: workitems.length, truncated: true } : {}),
+            workitems
         };
     }
 
@@ -525,12 +641,36 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             }
 
             const assigneesInput = getListFlag(args.flags, 'assignees') ?? (Array.isArray(payload.assignees) ? payload.assignees.map(String) : undefined);
+            const addAssignees = getListFlag(args.flags, 'add-assignees');
+            const removeAssignees = getListFlag(args.flags, 'remove-assignees');
+            if (assigneesInput !== undefined && (addAssignees || removeAssignees)) {
+                throw new CliError('INVALID_INPUT', 'Use either --assignees or --add-assignees/--remove-assignees, not both.');
+            }
             const responsibleFlag = getStringFlag(args.flags, 'responsible');
             const responsibleInput = responsibleFlag !== undefined
                 ? (responsibleFlag === 'none' ? null : responsibleFlag)
                 : ('responsible' in payload ? (payload.responsible ? String(payload.responsible) : null) : undefined);
-            if (assigneesInput !== undefined || responsibleInput !== undefined) {
-                const people = resolveAssigneesAndResponsible(draft, assigneesInput, responsibleInput, task);
+            let mergedAssignees = assigneesInput;
+            if (addAssignees || removeAssignees) {
+                const current = new Map(task.assignees.map((name) => {
+                    const member = resolveMemberName(draft, name);
+                    return [member.id, member];
+                }));
+                for (const name of addAssignees || []) {
+                    const member = resolveMemberName(draft, name);
+                    current.set(member.id, member);
+                }
+                for (const name of removeAssignees || []) {
+                    const member = resolveMemberName(draft, name);
+                    if (task.responsibleId === member.id && responsibleInput === undefined) {
+                        throw new CliError('INVALID_INPUT', `Cannot remove responsible member "${member.name}" without also clearing or changing --responsible.`);
+                    }
+                    current.delete(member.id);
+                }
+                mergedAssignees = [...current.values()].map((m) => m.name);
+            }
+            if (mergedAssignees !== undefined || responsibleInput !== undefined) {
+                const people = resolveAssigneesAndResponsible(draft, mergedAssignees, responsibleInput, task);
                 task.assignees = people.assignees;
                 task.assigneeIds = people.assigneeIds;
                 task.responsible = people.responsible;
@@ -538,7 +678,24 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             }
 
             const tagsInput = getListFlag(args.flags, 'tags') ?? (Array.isArray(payload.tags) ? payload.tags.map(String) : undefined);
-            if (tagsInput !== undefined) task.tags = resolveTags(draft, tagsInput);
+            const addTags = getListFlag(args.flags, 'add-tags');
+            const removeTags = getListFlag(args.flags, 'remove-tags');
+            if (tagsInput !== undefined && (addTags || removeTags)) {
+                throw new CliError('INVALID_INPUT', 'Use either --tags or --add-tags/--remove-tags, not both.');
+            }
+            if (tagsInput !== undefined) {
+                task.tags = resolveTags(draft, tagsInput);
+            } else if (addTags || removeTags) {
+                const current = new Set(task.tags);
+                for (const tag of resolveTags(draft, addTags || [])) current.add(tag);
+                for (const raw of removeTags || []) {
+                    const key = projectNameKey(raw);
+                    for (const existing of [...current]) {
+                        if (projectNameKey(existing) === key) current.delete(existing);
+                    }
+                }
+                task.tags = [...current];
+            }
 
             if ('blocked' in args.flags || 'blocked' in payload) {
                 const blocked = 'blocked' in args.flags ? getBoolFlag(args.flags, 'blocked') : Boolean(payload.blocked);
@@ -602,7 +759,28 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
                 }
             }
 
-            if (payload.checklist !== undefined) task.checklist = parseChecklist(payload.checklist);
+            const checkFlag = getStringFlag(args.flags, 'check');
+            const uncheckFlag = getStringFlag(args.flags, 'uncheck');
+            const addCheckFlag = getStringFlag(args.flags, 'add-check');
+            if (payload.checklist !== undefined && (checkFlag || uncheckFlag || addCheckFlag)) {
+                throw new CliError('INVALID_INPUT', 'Use either --json checklist replacement or --check/--uncheck/--add-check, not both.');
+            }
+            if (payload.checklist !== undefined) {
+                task.checklist = parseChecklist(payload.checklist);
+            } else if (checkFlag || uncheckFlag || addCheckFlag) {
+                task.checklist = task.checklist.map((item) => ({ ...item }));
+                if (checkFlag) {
+                    for (const idx of resolveChecklistIndices(task.checklist, checkFlag, 'check')) task.checklist[idx].done = true;
+                }
+                if (uncheckFlag) {
+                    for (const idx of resolveChecklistIndices(task.checklist, uncheckFlag, 'uncheck')) task.checklist[idx].done = false;
+                }
+                if (addCheckFlag !== undefined) {
+                    const text = addCheckFlag.trim();
+                    if (!text) throw new CliError('INVALID_INPUT', '--add-check requires non-empty text.');
+                    task.checklist.push({ text, done: false });
+                }
+            }
             const prList = getListFlag(args.flags, 'prs') ?? (Array.isArray(payload.pullRequests) ? payload.pullRequests.map(String) : undefined);
             if (prList !== undefined) {
                 if (type === 'epic') throw new CliError('INVALID_FIELD', 'Epics cannot have pullRequests.');

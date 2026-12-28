@@ -1,30 +1,23 @@
 ---
 name: teamos-board
-description: Inspect, capture, search, triage, and update Workitems, relations, blockers, or comments in a local TeamOS project or portfolio. Use for quick captures, ad-hoc board questions, status moves, or triage when no specialized ceremony skill applies.
+description: Search, capture, update, move, comment on, accept, or manage Workitems, relations, blockers, and Project settings (members, tags, status) in a local TeamOS Project or Portfolio. Use for ad-hoc board queries, bug/task captures, duplicate checks, status transitions, QA Functional Acceptance, or quick edits when no specialized ceremony skill applies.
 ---
 
-Operational companion for day-to-day Workitem management in local TeamOS projects. For full CLI flags and shared guardrails, read [`CLI-REFERENCE.md`](CLI-REFERENCE.md).
-
-## Triage before acting
-
-Follow the shared preview protocol even for simple edits. Classify requests as lookup, capture, correction or decision. For “regista este bug”, search two distinctive terms and synonyms separately, including resolved items. `--search` matches literal text. Compare intent, actor, context and expected result across candidate details. Show plausible matches; ask whether to reopen, comment or create when uncertain. Never silently merge or create a second copy. Route mixed meeting notes to `teamos-meeting`.
-
-For stale work consult `report health`. Compare the last change with current blockers, due dates and the agreed inactivity threshold. Distinguish deliberate parking from abandoned work. Trace `blockedBy` to an actionable prerequisite. Before moving inspect downstream dependents, parent, children, Sprint and planned blocks. If a description conflicts with status or evidence, present both and request a correction. For deletion identify lost links and scheduled blocks. Preserve unrelated checklist entries, tags and assignments.
-
-Example: “The Safari dialog still clips” → find existing Safari Bugs, compare reproduction details and environment, propose a comment with the new evidence instead of duplicating an open defect. If new, show both Bug and default Task in the preview.
+Everyday operational skill for TeamOS **Workitems** and **Project** settings. Read [`CLI-REFERENCE.md`](CLI-REFERENCE.md) and [`references/safety.md`](references/safety.md) before running commands.
 
 ## Workflow
 
-1. **Discover context.** Run `node .agents/skills/teamos-board/scripts/teamos-cli.mjs discover` and, once the target Project is unambiguous, `project summary` to learn its exact workflow states, allowed transitions, members, tags, and open Sprints.
-2. **Understand the request and pick the right branch:**
-   - **Query / Triage**: Run `workitem list` with focused filters (`--sprint`, `--category`, `--blocked`, `--unaccepted`, `--responsible`, `--search`) or `workitem get <ref> --comments`. Present concise tables with `displayId`, title, status, responsible person, priority, and blockers.
-   - **Single explicit capture or edit**: Validate tags/members against `project summary`, keep Workitem titles ≤80 characters, preview and apply the requested operation. A Bug auto-creates a child Task unless the user opts out (`--no-child-task`). Always ask before removing links or deleting records.
-   - **Multi-item or structural change**: Run `--dry-run` first, show the exact list of changes (plus any `proposals` or `warnings`), wait for user approval, then commit.
-   - **Completion of a User Story or Bug**: Verify all child Tasks are terminal. Move the Story/Bug to a Testing state and ask the user whether they grant **Functional Acceptance** under their **Author Identity**. Run `accept` only after explicit confirmation.
-3. **Report the outcome.** State the exact `displayId`(s) created or updated, the new revision, any `automationsApplied`, and any `proposals` still waiting for a decision.
+1. **Discover context.** Run `discover` via `scripts/teamos-cli.mjs`. Once the target Project is clear, run `project summary` to load exact workflow states, transitions, automations, members, tags, and open Sprints.
+2. **Select the branch:**
+   - **Lookup / Query**: Run `workitem list` with focused filters (`--all`, `--open`, `--overdue`, `--priority`, `--sprint`, `--category`, `--blocked`, `--unaccepted`, `--responsible`, `--assignee`, `--search`, `--sort`, `--limit`) or `workitem get <ref> --comments --history`. Present concise tables with `displayId`, title, status, responsible person, priority, due date, and blockers (including `externalRelations`).
+   - **Capture (with duplicate check)**: Before creating a Bug or Workitem, search with two distinctive keywords/synonyms via `workitem list --search` (including completed items). Compare actor, symptom, and expected behavior across candidate details. Present plausible matches and ask whether to comment/reopen or create new. Validate tags/members against `project summary` and keep titles ≤80 chars. Note that creating a Bug also creates a default child Fix Task unless `--no-child-task` is passed.
+   - **Edit, Move, Block, Link, Comment**: Use incremental update flags (`--add-tags`/`--remove-tags`, `--add-assignees`/`--remove-assignees`, `--check`/`--uncheck`/`--add-check`, `--prs`) so existing data stays intact. Before moving a Workitem, inspect `blockedBy`, downstream `blocks`, parent, children, and Sprint. Before deleting a Workitem or removing a relation, surface lost links and Day Planner blocks and confirm (`--confirm-delete`).
+   - **QA & Functional Acceptance**: To review work ready for sign-off, run `workitem list --unaccepted` and inspect `workitem get <ref> --comments`. Verify all child Tasks are terminal and present the Acceptance Criteria (or Bug reproduction) alongside evidence. Run `accept <ref> --author <member> --confirm-accept` only after explicit user confirmation.
+   - **Project Settings**: Use `project update` (`--title`, `--product`, `--description`, `--status`, `--add-member`, `--rename-member`, `--remove-member`, `--add-tag`, `--remove-tag`). Confirm before removing unused members/tags (`--confirm-delete`).
+3. **Preview, apply, and verify.** Follow the `--dry-run` → `--apply <token>` protocol. Surface any `proposals` (`On 1 (confirm)`) or `warnings`, obtain decisions before committing, and report verified `displayId`s, new revision, `automationsApplied`, and any remaining decisions.
 
 ## Completion Criteria
 
-- Every target Workitem, member, tag, and transition was verified against the Project's live configuration (zero guessed IDs or invalid states).
-- Any returned `proposals` (`On 1 (confirm)`) or `warnings` were surfaced clearly to the user.
-- Response and written content match the project's / user's working language.
+- Every target Workitem, member, tag, and transition was verified against live `project summary` data (zero guessed IDs or states).
+- Duplicate checks ran before creating new Bugs or ambiguous Workitems, and unrelated checklists, tags, and assignees were preserved.
+- Any `proposals`, `warnings`, deletions, or Functional Acceptance gates were confirmed explicitly before `--apply`.

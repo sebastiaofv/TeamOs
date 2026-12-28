@@ -10,7 +10,7 @@ import { runControlCommand } from './commands/control';
 import { runPlannerCommand } from './commands/planner';
 import { runReportCommand } from './commands/report';
 
-const HELP = `teamos-cli 2.0 — TeamOS v1 Project & Portfolio CLI
+const HELP = `teamos-cli 2.1 — TeamOS v1 Project & Portfolio CLI
 
 Global flags:
   --root <dir>          Project Folder or Portfolio Folder (default: cwd)
@@ -33,7 +33,7 @@ Commands:
   roadmap   show | phase-create | phase-update | phase-delete | milestone-create | milestone-update | milestone-delete
   control   list | get | create | update | delete | comment
   planner   list | set | clear
-  report    overview | activity | health
+  report    overview | activity | health | history
 `;
 
 function dispatch(parsed: ParsedArgs) {
@@ -82,7 +82,7 @@ function dispatch(parsed: ParsedArgs) {
             output = runPlannerCommand(subcommand, subArgs);
             break;
         case 'report':
-            if (!subcommand) throw new CliError('INVALID_INPUT', 'report requires a subcommand: overview, activity.');
+            if (!subcommand) throw new CliError('INVALID_INPUT', 'report requires a subcommand: overview, activity, health, history.');
             output = runReportCommand(subcommand, subArgs);
             break;
         default:

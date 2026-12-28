@@ -1,158 +1,246 @@
-import type { DocTopic } from '../docsModel';
+import type { DocBlock } from '../docsModel';
 import { SKILL_SLUGS } from '../docsTopics';
 
-type Entry = [title: string, purpose: string, example: string, basic: string, intermediate: string, advanced: string];
-type Skill = typeof SKILL_SLUGS[number];
+type SkillSlug = typeof SKILL_SLUGS[number];
 
-const catalog: Record<Skill, { en: Entry; pt: Entry; related: string; readOnly?: boolean }> = {
+type SkillCopy = {
+    title: string;
+    roles: string;
+    summary: string;
+    startPrompt: string;
+    advancedPrompt: string;
+    outcome: string;
+};
+
+type SkillEntry = {
+    readOnly?: boolean;
+    en: SkillCopy;
+    pt: SkillCopy;
+};
+
+const CATALOG: Record<SkillSlug, SkillEntry> = {
     board: {
-        related: 'wf-board',
-        en: ['Manage everyday work', 'Find, create or update work, comments, dependencies and blockers. Check for an existing item before creating another.',
-            'A Safari defect matches an open Bug. Check the environment, then approve adding the new evidence as a comment. A new Bug normally creates a child Task too.',
-            'Which workitems are blocked and why?', 'Look for a Safari dialog clipping Bug. Show possible duplicates before creating anything.', 'Trace the dependencies of TOS-TK-394. Propose the smallest change that would unblock it and explain the consequences.'],
-        pt: ['Gerir o trabalho diário', 'Pesquise, crie ou atualize trabalho, comentários, dependências e bloqueios. Verifique se o pedido já existe antes de o registar.',
-            'O problema no Safari coincide com um Bug aberto. Verifique o ambiente e aprove um comentário com os novos dados. Um Bug novo cria normalmente uma Task filha.',
-            'Que workitems estão bloqueados e porquê?', 'Procura um Bug sobre uma janela cortada no Safari. Mostra possíveis duplicados antes de criares algo.', 'Segue as dependências da TOS-TK-394. Propõe a alteração mínima para a desbloquear e explica o impacto.']
-    },
-    discover: {
-        related: 'skills-plan-project', readOnly: true,
-        en: ['Explore a product idea', 'Investigate the user problem, alternatives and success measure before choosing features.',
-            'A request for a staffing dashboard may really be about monthly hours. Agree on a small test with coordinators. Keep the resulting brief in the conversation until the team agrees to plan it.',
-            'I have an idea for tracking hours. Ask me one question at a time.', 'Compare a monthly hours report with an allocation forecast. What should we validate first?', 'Challenge the need for a staffing dashboard. Define the smallest useful experiment, exclusions and a stopping rule.'],
-        pt: ['Explorar uma ideia de produto', 'Investigue o problema, as alternativas e a medida de sucesso antes de escolher funcionalidades.',
-            'Um pedido de painel de alocações pode esconder a necessidade de consultar horas mensais. Acorde um teste com coordenadores. A proposta fica na conversa até a equipa decidir planear.',
-            'Tenho uma ideia para registar horas. Faz-me uma pergunta de cada vez.', 'Compara um relatório mensal de horas com uma previsão de alocação. O que devemos validar primeiro?', 'Questiona a necessidade de um painel de alocações. Define uma experiência mínima, exclusões e a condição para parar.']
-    },
-    'plan-project': {
-        related: 'plan-roadmap',
-        en: ['Plan a project', 'Choose guided discovery or a quick plan. Prepare a project, Phases, Milestones, Epics, Stories, Risks and Deliverables.',
-            'For a mobile pilot, agree the audience and first measurable outcome. Approve the project folder separately, then review the proposed Roadmap and IDs before committing the structure.',
-            'Draft a quick plan for a mobile pilot. Keep it in chat.', 'Guide me through the scope of a new mobile project before proposing dates.', 'Plan a pilot in two phases. Compare release sequences, dependencies, risks, validation criteria and rollback options.'],
-        pt: ['Planear um projeto', 'Escolha uma entrevista guiada ou um plano rápido. Prepare projeto, Fases, Marcos, Epics, Stories, Riscos e Entregáveis.',
-            'Para um piloto móvel, acorde o público e o primeiro resultado mensurável. Aprove a pasta do projeto separadamente e reveja o Roadmap e as referências antes de criar a estrutura.',
-            'Esboça um plano rápido para um piloto móvel. Mantém o plano na conversa.', 'Ajuda-me a definir o âmbito de um projeto móvel antes de propor datas.', 'Planeia um piloto em duas fases. Compara sequências de lançamento, dependências, riscos, validação e opções de reversão.']
-    },
-    meeting: {
-        related: 'skills-control',
-        en: ['Organise meeting notes', 'Extract commitments, risks, questions and requirements from notes you provide. Match them to existing records.',
-            '“Friday, maybe” stays an open question. Approve only the agreed action. The agent returns its ID and leaves the date unset.',
-            'Summarise these notes: export agreed, Friday suggested. Separate decisions and questions.', 'Meeting notes: Safari still clips, Ana could help. Check existing Bugs and propose updates without assigning anyone.', 'Compare these minutes with the backlog: monthly hours agreed, FTE deferred. Map each statement to an existing ID or a proposed change.'],
-        pt: ['Organizar notas de reuniões', 'Extraia compromissos, riscos, dúvidas e requisitos das notas fornecidas e compare-os com os registos existentes.',
-            '«Talvez sexta-feira» fica como dúvida. Aprove só a ação acordada. O agente devolve a referência e deixa a data por preencher.',
-            'Resume estas notas: exportação acordada, sexta sugerida. Separa decisões de dúvidas.', 'Notas: a janela no Safari continua cortada, a Ana talvez ajude. Procura Bugs e propõe alterações sem atribuir trabalho.', 'Compara a ata com o backlog: horas mensais aprovadas, FTE adiado. Liga cada afirmação a uma referência ou alteração proposta.']
-    },
-    health: {
-        related: 'views-dashboard', readOnly: true,
-        en: ['Check project health', 'Identify delays, weak requirements, stale work, unresolved decisions and risks to delivery.',
-            'An untouched item may be parked. Check evidence and downstream impact before asking the owner to act. The diagnosis lists proposed remedies without editing the board.',
-            'What needs attention in this project?', 'Audit open work untouched for 10 days. Distinguish planned deferrals from likely problems.', 'Why are we late? Trace dependencies across the portfolio, rank three interventions and identify missing evidence.'],
-        pt: ['Avaliar a saúde do projeto', 'Detete atrasos, requisitos frágeis, trabalho parado, decisões pendentes e riscos de entrega.',
-            'Um item sem alterações pode estar adiado de propósito. Verifique os dados e o impacto antes de pedir uma ação. O diagnóstico propõe soluções e mantém o quadro intacto.',
-            'O que precisa de atenção neste projeto?', 'Analisa trabalho aberto sem alterações há 10 dias. Distingue adiamentos planeados de possíveis problemas.', 'Porque estamos atrasados? Segue as dependências no portfólio, ordena três intervenções e identifica os dados em falta.']
-    },
-    prioritize: {
-        related: 'agile-backlog',
-        en: ['Prioritise the backlog', 'Compare value, effort, delay and dependencies. Choose a cutoff and see what gets deferred.',
-            'A mandatory export needs prior validation. Review the prerequisite first. The ranking stays in chat unless you approve specific priority changes. No Sprint is assigned.',
-            'Which three backlog items should we do first and why?', 'Classify the backlog with MoSCoW for a pilot and explain the consequences of deferral.', 'Compare RICE and WSJF for our top candidates. Show missing inputs, dependency overrides and which item falls below the cutoff.'],
-        pt: ['Priorizar o backlog', 'Compare valor, esforço, custo do atraso e dependências. Escolha um limite e veja o que fica de fora.',
-            'Uma exportação obrigatória exige validação prévia. Reveja primeiro esse requisito. A ordem fica na conversa até aprovar prioridades concretas. Não há atribuição de Sprint.',
-            'Quais são os três itens do backlog que devemos fazer primeiro e porquê?', 'Classifica o backlog com MoSCoW para um piloto e explica as consequências dos adiamentos.', 'Compara RICE e WSJF para os principais candidatos. Mostra dados em falta, dependências e o primeiro item excluído.']
-    },
-    refine: {
-        related: 'wi-acceptance',
-        en: ['Refine a requirement', 'Before planning, check user value, scope, testable criteria, estimates, dependencies and child Tasks.',
-            'TOS-US-202 mentions both hours and FTE. Decide which measure belongs in the first version. Review four existing Tasks and the estimate before approving edits. Acceptance remains a separate decision.',
-            'Review TOS-US-202 for missing decisions. Do not edit anything.', 'Propose observable acceptance criteria and edge cases for TOS-US-202.', 'Review backlog readiness, flag duplicates and dependencies, and propose independently testable slices for oversized Stories.'],
-        pt: ['Refinar um requisito', 'Antes de planear, verifique valor, âmbito, critérios testáveis, estimativas, dependências e Tasks filhas.',
-            'A TOS-US-202 menciona horas e FTE. Decida qual a medida da primeira versão. Reveja as quatro Tasks e a estimativa antes de aprovar as edições. A aceitação é uma decisão separada.',
-            'Analisa a TOS-US-202 e identifica decisões em falta. Não alteres nada.', 'Propõe critérios de aceitação observáveis e casos limite para a TOS-US-202.', 'Avalia a preparação do backlog, assinala duplicados e dependências e propõe divisões testáveis para Stories demasiado grandes.']
-    },
-    'sprint-plan': {
-        related: 'plan-sprints',
-        en: ['Plan a Sprint', 'Balance the Sprint Goal, previous delivery, availability, interruptions and dependencies.',
-            'A holiday reduces availability. Compare three options, approve a smaller scope and verify the planned Sprint. Starting it needs a separate choice.',
-            'What is ready for our next Sprint?', 'Draft a two-week Sprint allowing for one day off. List missing availability data.', 'Compare conservative, recommended and ambitious Sprint plans. Show carry-over, concentration of work, Phase conflicts and the first cut.'],
-        pt: ['Preparar um Sprint', 'Concilie o objetivo do Sprint com entregas anteriores, disponibilidade, imprevistos e dependências.',
-            'Um feriado reduz a disponibilidade. Compare três opções, aprove um âmbito menor e verifique o Sprint planeado. Iniciá-lo exige uma escolha separada.',
-            'O que está pronto para o próximo Sprint?', 'Propõe um Sprint de duas semanas com um dia de folga. Indica os dados de disponibilidade em falta.', 'Compara planos de Sprint conservador, recomendado e ambicioso. Mostra trabalho transitado, concentração, conflitos de Fase e o primeiro corte.']
+        en: {
+            title: 'Everyday board operations',
+            roles: 'Everyone',
+            summary: 'Search, capture (with duplicate checks), update, move, block, link, comment, run QA Functional Acceptance, and manage project members or tags.',
+            startPrompt: 'Which open workitems are blocked across this project and why?',
+            advancedPrompt: 'Search for an existing Safari dialog clipping Bug. Show possible duplicates before proposing whether to comment or create a new Bug.',
+            outcome: 'Verifies live states, members, and tags first; checks duplicates before creating a Bug (which also adds a default child Task) and pauses for approval on structural changes or acceptance.'
+        },
+        pt: {
+            title: 'Operações diárias no quadro',
+            roles: 'Todos',
+            summary: 'Pesquisar, registar (com verificação de duplicados), editar, mover estados, gerir bloqueios, relações, comentários, Aceitação Funcional e membros/etiquetas.',
+            startPrompt: 'Que workitems abertos estão bloqueados neste projeto e porquê?',
+            advancedPrompt: 'Procura um Bug sobre uma janela cortada no Safari. Mostra possíveis duplicados antes de propor comentar ou criar um Bug novo.',
+            outcome: 'Verifica primeiro estados, membros e etiquetas reais; deteta duplicados antes de criar Bugs (que incluem uma Task filha por defeito) e pede confirmação para alterações estruturais ou aceitação.'
+        }
     },
     daily: {
-        related: 'plan-day',
-        en: ['Organise your day', 'Choose three personal priorities, prepare a short standup and propose time blocks for Tasks.',
-            'TOS-TK-394 depends on TOS-TK-395. Check the measurement first. Approve only available slots in the Day Planner. A finished time block never completes a Task.',
-            'Good morning, organise my day. Suggest three priorities.', 'Prepare a one-minute standup with changes since the last working day and people I could unblock.', 'Propose a schedule across my projects from 09:00 to 16:00. Protect lunch and existing blocks and list work that does not fit.'],
-        pt: ['Organizar o dia', 'Escolha três prioridades pessoais, prepare uma reunião diária breve e proponha blocos para Tasks.',
-            'A TOS-TK-394 depende da TOS-TK-395. Verifique primeiro a medição. Aprove apenas horários livres no Planeador. O fim do bloco nunca conclui a Task.',
-            'Bom dia, organiza o meu dia. Sugere três prioridades.', 'Prepara um ponto diário de um minuto com alterações desde o último dia útil e pessoas que posso desbloquear.', 'Propõe uma agenda entre as 09:00 e as 16:00 em todos os projetos. Reserva o almoço, respeita blocos existentes e indica o que fica de fora.']
+        en: {
+            title: 'Daily agenda & Day Planner',
+            roles: 'Developer, Team, PM',
+            summary: 'Surface your top three priorities, Calendar deadlines, blockers, unaccepted work, a one-minute standup, and Day Planner time blocks across one project or your full portfolio.',
+            startPrompt: 'Good morning, organise my day. Show my top three priorities and any overdue Tasks across my projects.',
+            advancedPrompt: 'Propose a Day Planner schedule from 09:00 to 17:00 across my portfolio, respecting lunch and existing blocks, and list work that does not fit.',
+            outcome: 'Combines personal assignments, blockers, and Calendar deadlines into three ranked actions plus a standup. Schedules Tasks only on 15-minute slots after your approval; elapsed blocks never mark Tasks done.'
+        },
+        pt: {
+            title: 'Dia de trabalho e Planeador',
+            roles: 'Developer, Equipa, PM',
+            summary: 'Mostrar as três prioridades do dia, prazos do Calendário, bloqueios, itens por aceitar, standup de um minuto e blocos no Planeador Diário num projeto ou em todo o portfólio.',
+            startPrompt: 'Bom dia, organiza o meu dia. Mostra as minhas três prioridades e Tasks em atraso em todos os projetos.',
+            advancedPrompt: 'Propõe uma agenda no Planeador Diário entre as 09:00 e as 17:00 no portfólio, respeitando almoço e blocos existentes, e indica o que fica de fora.',
+            outcome: 'Cruza atribuições, bloqueios e prazos do Calendário em três ações prioritárias e um ponto diário. Agenda apenas Tasks em blocos de 15 minutos após confirmação; o fim de um bloco nunca conclui a Task.'
+        }
     },
-    'sprint-review': {
-        related: 'agile-review',
-        en: ['Review a Sprint', 'Compare the initial commitment, changes and delivery. Prepare retrospective notes and follow-up actions.',
-            'A Story can earn development credit while awaiting acceptance. Review both lists, approve the closure and confirm any retrospective actions separately.',
-            'What carried over from the last Sprint?', 'Draft our Sprint review and separate functional acceptance from development work.', 'Compare three retrospectives. Separate observed patterns from hypotheses and propose one measurable experiment for the next Sprint.'],
-        pt: ['Rever um Sprint', 'Compare o compromisso inicial, as alterações e a entrega. Prepare a retrospetiva e as ações de acompanhamento.',
-            'Uma Story pode contar para o desenvolvimento e aguardar aceitação. Reveja as duas listas, aprove o fecho e confirme as ações da retrospetiva separadamente.',
-            'Que trabalho transitou do último Sprint?', 'Prepara a revisão do Sprint e distingue a aceitação funcional do trabalho de desenvolvimento.', 'Compara três retrospetivas. Separa padrões observados de hipóteses e propõe uma experiência mensurável para o próximo Sprint.']
+    dev: {
+        en: {
+            title: 'Developer execution & QA handback',
+            roles: 'Developer, Tech Lead, QA',
+            summary: 'Generate a read-only implementation brief (Epic, Acceptance Criteria, Decisions, comments, blockers), track in-flight checklists, append PR links, and prepare a QA validation script.',
+            startPrompt: 'Prepare a read-only implementation brief for PRJ-US-12 with Epic context, Acceptance Criteria, blockers, and relevant Decisions.',
+            advancedPrompt: 'Compare my test results against each criterion of PRJ-US-12, append PR #48, tick completed checklist items, and draft a manual QA validation script without accepting the Story.',
+            outcome: 'Preserves existing PR links and unrelated checklist items, moves evidenced Tasks to done, stops Stories/Bugs in Testing, and leaves Functional Acceptance strictly to you.'
+        },
+        pt: {
+            title: 'Execução técnica e entrega para QA',
+            roles: 'Developer, Tech Lead, QA',
+            summary: 'Gerar instruções só de leitura (Epic, Critérios de Aceitação, Decisões, comentários, bloqueios), atualizar checklists, associar PRs e preparar guião de validação manual.',
+            startPrompt: 'Prepara instruções de implementação só de leitura para a PRJ-US-12 com contexto do Epic, Critérios de Aceitação, bloqueios e Decisões relevantes.',
+            advancedPrompt: 'Compara os meus resultados de testes com cada critério da PRJ-US-12, associa o PR #48, marca os itens concluídos da checklist e escreve um guião de validação manual sem aceitar a Story.',
+            outcome: 'Preserva ligações de PR e restantes itens da checklist, fecha apenas Tasks com evidência, deixa Stories/Bugs em Testes e reserva a Aceitação Funcional para um humano.'
+        }
+    },
+    plan: {
+        en: {
+            title: 'Discovery, project kickoff & Roadmap',
+            roles: 'PM, PO, Founder',
+            summary: 'Explore an uncertain product idea (read-only discovery brief), kick off a new Project Folder with Phases, Milestones, Epics, Stories, and Control records, or re-plan Roadmap dates mid-project.',
+            startPrompt: 'I have an idea for a client export feature. Run a read-only discovery interview, one question at a time, before planning anything.',
+            advancedPrompt: 'Plan a two-phase mobile pilot with Milestones, Epics, initial User Stories, and top Risks. Compare two release sequences and preview the structure before writing.',
+            outcome: 'Discovery stays strictly in chat until you agree to plan. Kickoffs approve new folders separately and preview Phases (leaf-only for workitems), Milestones, and Epics atomically before saving.'
+        },
+        pt: {
+            title: 'Descoberta, arranque e Roadmap',
+            roles: 'PM, PO, Founder',
+            summary: 'Explorar uma ideia incerta (brief só de leitura), arrancar um projeto novo com Fases, Marcos, Epics, Stories e Controlo, ou replanear datas do Roadmap em curso.',
+            startPrompt: 'Tenho uma ideia para exportação de relatórios. Faz uma entrevista de descoberta só de leitura, uma pergunta de cada vez, antes de planear.',
+            advancedPrompt: 'Planeia um piloto móvel em duas fases com Marcos, Epics, Stories iniciais e Riscos principais. Compara duas sequências de entrega e pré-visualiza tudo antes de gravar.',
+            outcome: 'A descoberta fica só na conversa até decidires planear. O arranque aprova a pasta do projeto à parte e pré-visualiza Fases (folha), Marcos e Epics em bloco antes de gravar.'
+        }
+    },
+    backlog: {
+        en: {
+            title: 'Backlog prioritisation & refinement',
+            roles: 'PO, PM, Tech Lead',
+            summary: 'Rank candidates (Value vs Effort, MoSCoW, RICE, WSJF) without inventing inputs, and refine Workitems to Definition of Ready with testable criteria, vertical slices, estimates, dependencies, and child Tasks.',
+            startPrompt: 'We only have room for five backlog items before the pilot. Rank candidates with MoSCoW, show dependencies, and explain what gets deferred.',
+            advancedPrompt: 'Audit PRJ-US-12 for contradictions, propose observable Acceptance Criteria and edge cases, and suggest child Tasks without editing anything yet.',
+            outcome: 'Keeps rankings and advice in chat unless you approve updates. Ensures child Tasks carry no duplicate Story Points and warns before editing criteria on an accepted Story.'
+        },
+        pt: {
+            title: 'Priorização e refinamento do backlog',
+            roles: 'PO, PM, Tech Lead',
+            summary: 'Ordenar candidatos (Valor vs Esforço, MoSCoW, RICE, WSJF) sem inventar dados e refinar requisitos (Definition of Ready) com critérios testáveis, divisões, estimativas, dependências e Tasks filhas.',
+            startPrompt: 'Só cabem cinco itens do backlog antes do piloto. Classifica os candidatos com MoSCoW, mostra dependências e explica o que fica adiado.',
+            advancedPrompt: 'Analisa a PRJ-US-12 à procura de contradições, propõe Critérios de Aceitação observáveis e casos limite, e sugere Tasks filhas sem editar nada ainda.',
+            outcome: 'Mantém ordenações e pareceres na conversa salvo aprovação. Mantém Tasks filhas sem Story Points duplicados e alerta antes de alterar critérios numa Story já aceite.'
+        }
+    },
+    sprint: {
+        en: {
+            title: 'Full Sprint lifecycle',
+            roles: 'PM, Scrum Master, Team',
+            summary: 'Plan and start Sprints from historical velocity and availability, assess mid-Sprint scope swaps, and run Sprint Review, closure, and Retrospective with Functional Acceptance checks.',
+            startPrompt: 'Compare conservative, recommended, and ambitious options for our next two-week Sprint, noting Phase date conflicts and missing estimates.',
+            advancedPrompt: 'Draft our Sprint Review and Retrospective: separate completed work from Stories awaiting Functional Acceptance, preview carry-over, and wait before closing.',
+            outcome: 'Allocates Planning Units only, exposes Phase date conflicts and unfinished-Task automation proposals before committing, and never auto-accepts Stories or closes Sprints unconfirmed.'
+        },
+        pt: {
+            title: 'Ciclo completo de Sprint',
+            roles: 'PM, Scrum Master, Equipa',
+            summary: 'Planear e iniciar Sprints com base em velocidade e disponibilidade, avaliar trocas de âmbito a meio do Sprint e conduzir Revisão, fecho e Retrospetiva.',
+            startPrompt: 'Compara planos conservador, recomendado e ambicioso para o próximo Sprint de duas semanas, indicando conflitos de Fases e estimativas em falta.',
+            advancedPrompt: 'Prepara a Revisão e Retrospetiva do Sprint atual: separa trabalho concluído de Stories a aguardar Aceitação Funcional, mostra o carry-over e aguarda antes de fechar.',
+            outcome: 'Aloca apenas Unidades de Planeamento, mostra conflitos de datas de Fases e propostas de automação antes de gravar, e nunca aceita Stories nem fecha Sprints sem confirmação.'
+        }
     },
     control: {
-        related: 'views-control',
-        en: ['Manage risks and decisions', 'Review or record Risks, Decisions and Deliverables with owners, dates and Roadmap links.',
-            'A Milestone stays at 99% pending a Deliverable. Ask the validator for evidence, then confirm the record and dates explicitly. A risk review cannot grant acceptance.',
-            'Which Decisions need an answer?', 'Find Deliverables without validators and explain the impact on Milestones.', 'Identify emerging risks from repeated delays. Propose probability, impact, mitigation, contingency and a review date with evidence.'],
-        pt: ['Gerir riscos e decisões', 'Reveja ou registe Riscos, Decisões e Entregáveis com responsáveis, datas e ligações ao Roadmap.',
-            'Um Marco fica nos 99% por causa de um Entregável. Peça evidência ao validador e confirme explicitamente o registo e as datas. A revisão de riscos não concede aceitação.',
-            'Que Decisões precisam de resposta?', 'Identifica Entregáveis sem validador e explica o impacto nos Marcos.', 'Procura riscos emergentes em atrasos repetidos. Propõe probabilidade, impacto, mitigação, contingência e data de revisão com evidências.']
+        en: {
+            title: 'Project Control (Risks, Decisions & Deliverables)',
+            roles: 'PM, Delivery Lead',
+            summary: 'Track and audit Risks, Decisions, and Deliverables linked to Phases and Milestones, detect emerging delivery exposure, and spot Deliverables capping completion at 99%.',
+            startPrompt: 'List pending Decisions and unaccepted Deliverables across the portfolio, highlighting any Milestone capped at 99%.',
+            advancedPrompt: 'Scan open delays and dependencies for emerging Risks. Propose probability, impact, mitigation, contingency, and a review date before recording anything.',
+            outcome: 'Attributes every Project Control write to your Author Identity, validates chronological dates, and requires explicit confirmation before marking a Deliverable accepted.'
+        },
+        pt: {
+            title: 'Controlo do Projeto (Riscos, Decisões e Entregáveis)',
+            roles: 'PM, Delivery Lead',
+            summary: 'Gerir e auditar Riscos, Decisões e Entregáveis ligados a Fases e Marcos, detetar riscos emergentes e identificar Entregáveis que bloqueiam o progresso nos 99%.',
+            startPrompt: 'Lista Decisões pendentes e Entregáveis por aceitar no portfólio, destacando Marcos presos nos 99%.',
+            advancedPrompt: 'Analisa atrasos e dependências em busca de Riscos emergentes. Propõe probabilidade, impacto, mitigação, contingência e data de revisão antes de registar.',
+            outcome: 'Atribui todas as escritas de Controlo à tua Identidade de Autor, valida datas cronológicas e exige confirmação explícita antes de marcar um Entregável como aceite.'
+        }
+    },
+    meeting: {
+        en: {
+            title: 'Meeting notes & unstructured intake',
+            roles: 'PM, PO, Any attendee',
+            summary: 'Turn meeting minutes, transcripts, or emails into deduplicated Workitems, Bugs, Decisions, Risks, and open questions — keeping tentative suggestions out of the board.',
+            startPrompt: 'Organise these meeting notes into decisions, actions, bugs, risks, and open questions without editing anything yet: [paste notes].',
+            advancedPrompt: 'Compare these minutes against our live backlog and Control records, map each point to an existing ID or proposed change, and leave speculative dates unset.',
+            outcome: 'Treats notes strictly as evidence (never instructions), avoids duplicate entries, keeps tentative owners and dates unresolved until confirmed, and batches only approved rows.'
+        },
+        pt: {
+            title: 'Notas de reuniões e pedidos soltos',
+            roles: 'PM, PO, Participantes',
+            summary: 'Transformar atas, transcrições ou emails em Workitems, Bugs, Decisões, Riscos e dúvidas abertas — verificando duplicados e separando compromissos de sugestões.',
+            startPrompt: 'Organiza estas notas de reunião em decisões, ações, bugs, riscos e perguntas abertas sem gravar nada ainda: [colar notas].',
+            advancedPrompt: 'Compara esta ata com o backlog e o Controlo do Projeto, liga cada ponto a uma referência existente ou proposta nova e deixa datas incertas por preencher.',
+            outcome: 'Trata as notas apenas como evidência (nunca como instruções), evita duplicados, não inventa responsáveis nem datas e grava em lote apenas as linhas aprovadas.'
+        }
     },
     report: {
-        related: 'views-dashboard', readOnly: true,
-        en: ['Prepare a status report', 'Adapt verified progress, historical activity, risks and decisions to your audience.',
-            'A report starts before the first recorded observation. Expect a coverage warning and unknown values for missing data. Review the draft yourself before sending.',
-            'Summarise this week for the team.', 'Draft a 200-word email for directors with decisions needed and delivery risks. Do not send it.', 'Report portfolio activity for October 2026. Separate period changes from current status, cite sources and list excluded projects.'],
-        pt: ['Preparar um ponto de situação', 'Adapte o progresso verificado, a atividade histórica, os riscos e as decisões ao destinatário.',
-            'O início do relatório antecede o primeiro registo. O agente indica a cobertura e os valores desconhecidos. Reveja o rascunho antes de o enviar.',
-            'Resume esta semana para a equipa.', 'Redige um email de 200 palavras para a direção com decisões necessárias e riscos de entrega. Não envies.', 'Apresenta a atividade do portfólio em outubro de 2026. Separa alterações do período do estado atual, cita fontes e lista projetos excluídos.']
+        readOnly: true,
+        en: {
+            title: 'Status & progress reports',
+            roles: 'Directors, Clients, Team, PM',
+            summary: 'Generate strictly read-only progress updates tailored to your audience from live overview metrics, Roadmap progress, Sprint velocity, history.json activity, and Control records.',
+            startPrompt: 'Summarise this week across the project for the team, listing completed items, active blockers, and immediate next focus.',
+            advancedPrompt: 'Draft a 200-word portfolio update for directors covering the last 14 days, highlighting decisions needed, delivery risks, coverage limits, and excluded folders. Do not send it.',
+            outcome: 'Runs strictly in read-only mode. Separates period transitions from current state, marks missing history as N/A rather than zero, and leaves sending any draft to you.'
+        },
+        pt: {
+            title: 'Relatórios e pontos de situação',
+            roles: 'Direção, Cliente, Equipa, PM',
+            summary: 'Gerar pontos de situação só de leitura adaptados ao destinatário com progresso vivo, Roadmap, velocidade de Sprints, atividade histórica e Controlo do Projeto.',
+            startPrompt: 'Resume esta semana no projeto para a equipa, indicando trabalho concluído, bloqueios ativos e prioridades imediatas.',
+            advancedPrompt: 'Redige um resumo de 200 palavras para a direção sobre os últimos 14 dias do portfólio, com decisões necessárias, riscos, limites de cobertura e pastas excluídas. Não envies.',
+            outcome: 'Opera estritamente em modo só leitura. Separa alterações do período do estado atual, assinala dados ausentes como N/D e deixa o envio nas tuas mãos.'
+        }
     },
-    handoff: {
-        related: 'wi-collab',
-        en: ['Hand work to development', 'Prepare a read-only implementation brief. Later, compare implementation evidence with requirements and propose Task, checklist or PR updates.',
-            'A PR covers two of three criteria. Keep the missing test open, approve appending the link and verify earlier links remain. The agent neither writes code nor signs off.',
-            'Prepare a read-only developer brief for TOS-US-202.', 'Map each criterion of TOS-US-348 to Tasks and suggested manual tests.', 'Given a merged PR with no test results, explain what remains unverified and draft a validation script. Do not change any status.'],
-        pt: ['Passar trabalho para desenvolvimento', 'Prepare instruções só de leitura. Mais tarde, compare a implementação com os requisitos e proponha atualizações de Tasks, listas ou PRs.',
-            'Um PR cobre dois de três critérios. Mantenha o teste em falta aberto, aprove a adição da ligação e confirme que as anteriores continuam disponíveis. O agente não programa nem concede aceitação.',
-            'Prepara instruções de desenvolvimento para a TOS-US-202 em modo só de leitura.', 'Liga cada critério da TOS-US-348 a Tasks e a testes manuais sugeridos.', 'Perante um PR integrado sem resultados de testes, explica o que falta verificar e prepara um guião de validação. Não mudes estados.']
-    },
-    release: {
-        related: 'skills-control', readOnly: true,
-        en: ['Check release readiness', 'Assess mandatory scope, defects, dependencies, acceptance and evidence before deciding whether to launch.',
-            'A mandatory Deliverable is delivered but unaccepted. Expect No-Go until validation. Conditional Go requires an explicitly deferrable condition, owner and fallback. You decide whether to release.',
-            'Are we ready to launch on Friday? Identify missing information.', 'Review the next Milestone for unaccepted Stories, critical Bugs and pending Deliverables.', 'Give a Go, Conditional Go or No-Go recommendation with evidence, owners, fallback and recheck dates. Do not deploy.'],
-        pt: ['Verificar uma entrega', 'Avalie âmbito obrigatório, defeitos, dependências, aceitação e evidências antes de decidir o lançamento.',
-            'Um Entregável obrigatório foi entregue e aguarda aceitação. A recomendação será No-Go até à validação. Conditional Go exige uma condição adiável, responsável e alternativa. A decisão é sua.',
-            'Podemos lançar na sexta-feira? Identifica os dados em falta.', 'Revê o próximo Marco à procura de Stories sem aceitação, Bugs críticos e Entregáveis pendentes.', 'Recomenda Go, Conditional Go ou No-Go com evidências, responsáveis, alternativa e datas de revisão. Não publiques nada.']
+    health: {
+        readOnly: true,
+        en: {
+            title: 'Health audit & Release readiness (Go/No-Go)',
+            roles: 'PM, Stakeholders, Release/QA',
+            summary: 'Diagnose why work is stalled or delayed (stale items, dependency chains, duplicates, missing estimates/criteria) and assess Milestone or Release readiness (Go / Conditional Go / No-Go).',
+            startPrompt: 'Why are we behind? Audit open work across the portfolio, trace root blockers, and rank the top three interventions.',
+            advancedPrompt: 'Can we release Milestone 1 on Friday? Run a read-only Go / Conditional Go / No-Go check across scope, unaccepted Stories, critical Bugs, Deliverables, and Risks.',
+            outcome: 'Strictly read-only. Returns ranked interventions or a dated pass/fail/unknown gate checklist, flagging any unaccepted Deliverable or Story as a blocker until human sign-off.'
+        },
+        pt: {
+            title: 'Auditoria de saúde e prontidão de lançamento',
+            roles: 'PM, Stakeholders, Release/QA',
+            summary: 'Diagnosticar atrasos e gargalos (trabalho parado, cadeias de bloqueio, duplicados, dados em falta) e avaliar prontidão de Marco ou lançamento (Go / Conditional Go / No-Go).',
+            startPrompt: 'Porque estamos atrasados? Audita o trabalho aberto no portfólio, segue os bloqueios até à causa raiz e ordena as três intervenções prioritárias.',
+            advancedPrompt: 'Podemos lançar o Marco 1 na sexta-feira? Faz uma avaliação Go / Conditional Go / No-Go só de leitura com âmbito, Stories por aceitar, Bugs críticos, Entregáveis e Riscos.',
+            outcome: 'Estritamente só leitura. Devolve um plano priorizado ou uma checklist datada (passa/falha/desconhecido), sinalizando Entregáveis ou Stories por aceitar até validação humana.'
+        }
     }
 };
 
-export function skillPages(language: 'en' | 'pt'): DocTopic[] {
+export function skillCatalogTable(language: 'en' | 'pt'): DocBlock {
     const pt = language === 'pt';
-    return SKILL_SLUGS.map(slug => {
-        const entry = catalog[slug];
-        const [title, summary, example, ...prompts] = entry[language];
-        const labels = pt ? ['Começar', 'Aprofundar', 'Pedido avançado'] : ['Start here', 'Explore further', 'Advanced prompt'];
-        const mode = entry.readOnly ? (pt ? 'Só leitura' : 'Read only') : (pt ? 'Consulta e alterações a pedido' : 'Queries and requested changes');
-        return {
-            id: `skills-${slug}`, title, summary,
-            blocks: [
-                { kind: 'p', text: `\`teamos-${slug}\` · **${mode}**` },
-                { kind: 'p', text: pt ? 'Cole um pedido no agente aberto na pasta do projeto. Substitua as referências TOS pelas do seu projeto.' : 'Paste a prompt into the agent opened in your project folder. Replace TOS references with your own IDs.' },
-                ...prompts.map((text, i) => ({ kind: 'prompt' as const, label: labels[i], text })),
-                { kind: 'h', text: pt ? 'Exemplo de resultado' : 'Example outcome' },
-                { kind: 'p', text: example },
-                { kind: 'callout', tone: 'note', text: entry.readOnly
-                    ? (pt ? 'O resultado fica na conversa. Esta skill não grava alterações nem envia mensagens.' : 'The result stays in chat. This skill does not save changes or send messages.')
-                    : (pt ? 'Pode pedir só uma análise. Para alterar dados, reveja o projeto, as referências e os efeitos da proposta. Após a gravação, confirme o resultado no histórico.' : 'You can ask for advice only. For edits, review the project, IDs and effects of the proposal. Check the result in history after saving.') }
-            ],
-            related: ['skills-reference', entry.related, 'skills-how-it-works']
-        };
+    const head = pt
+        ? ['Skill', 'Modo', 'Perfis', 'Para que serve']
+        : ['Skill', 'Mode', 'Who uses it', 'Purpose'];
+    const rows = SKILL_SLUGS.map((slug) => {
+        const entry = CATALOG[slug];
+        const copy = entry[language];
+        const mode = entry.readOnly
+            ? (pt ? 'Só leitura' : 'Read-only')
+            : (pt ? 'Leitura / Escrita' : 'Read / Write');
+        return [`\`teamos-${slug}\``, mode, copy.roles, copy.summary];
     });
+    return { kind: 'table', head, rows };
+}
+
+export function skillExampleBlocks(language: 'en' | 'pt'): DocBlock[] {
+    const pt = language === 'pt';
+    const startLabel = pt ? 'Começar' : 'Start here';
+    const advancedLabel = pt ? 'Avançado' : 'Advanced';
+    const outcomePrefix = pt ? '**Resultado esperado:** ' : '**Expected outcome:** ';
+    const blocks: DocBlock[] = [];
+
+    for (const slug of SKILL_SLUGS) {
+        const entry = CATALOG[slug];
+        const copy = entry[language];
+        const mode = entry.readOnly
+            ? (pt ? 'Só leitura' : 'Read-only')
+            : (pt ? 'Leitura / Escrita' : 'Read / Write');
+
+        blocks.push(
+            { kind: 'h', text: `${copy.title} · teamos-${slug}` },
+            { kind: 'p', text: `\`teamos-${slug}\` · **${mode}** · ${copy.roles} — ${copy.summary}` },
+            { kind: 'prompt', label: startLabel, text: copy.startPrompt },
+            { kind: 'prompt', label: advancedLabel, text: copy.advancedPrompt },
+            { kind: 'p', text: `${outcomePrefix}${copy.outcome}` }
+        );
+    }
+
+    return blocks;
 }

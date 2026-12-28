@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import type { ProjectStatus } from '@/domain/types';
 import { controlPending, controlRecords } from '@/domain/projectControl';
-import { applyProjectSettings, PROJECT_STATUSES, projectNameKey } from '@/domain/projectData';
+import { applyProjectSettings, PROJECT_STATUSES, ProjectDataError, projectNameKey } from '@/domain/projectData';
 import { getSprintStatus } from '@/domain/roadmap';
 import { createBoardStateSnapshot } from '@/domain/serialize';
 import { getDependencyBlockedTaskIds } from '@/domain/taskRelations';
@@ -159,6 +159,29 @@ export function runProjectCommand(subcommand: string, args: ParsedArgs) {
                     project.members.push({ id: `member_${crypto.randomUUID().slice(0, 8)}`, name: trimmed });
                 }
             }
+            const renameMembers = getListFlag(args.flags, 'rename-member') || [];
+            for (const entry of renameMembers) {
+                const eq = entry.indexOf('=');
+                if (eq <= 0 || eq === entry.length - 1) {
+                    throw new CliError('INVALID_INPUT', `Invalid --rename-member "${entry}". Expected "OldName=NewName".`);
+                }
+                const from = entry.slice(0, eq).trim();
+                const to = entry.slice(eq + 1).trim();
+                if (!from || !to) throw new CliError('INVALID_INPUT', `Invalid --rename-member "${entry}". Expected "OldName=NewName".`);
+                const target = project.members.find((m) => m.id === from || projectNameKey(m.name) === projectNameKey(from));
+                if (!target) throw new CliError('UNKNOWN_MEMBER', `Cannot rename unknown member "${from}".`);
+                if (project.members.some((m) => m.id !== target.id && projectNameKey(m.name) === projectNameKey(to))) {
+                    throw new CliError('DUPLICATE_MEMBER', `A member named "${to}" already exists.`);
+                }
+                target.name = to;
+            }
+            const removeMembers = getListFlag(args.flags, 'remove-member') || [];
+            for (const rawName of removeMembers) {
+                const key = projectNameKey(rawName);
+                const idx = project.members.findIndex((m) => m.id === rawName.trim() || projectNameKey(m.name) === key);
+                if (idx < 0) throw new CliError('UNKNOWN_MEMBER', `Cannot remove unknown member "${rawName}".`);
+                project.members.splice(idx, 1);
+            }
             const addTags = getListFlag(args.flags, 'add-tag') || [];
             for (const rawTag of addTags) {
                 const tag = projectNameKey(rawTag);
@@ -166,8 +189,25 @@ export function runProjectCommand(subcommand: string, args: ParsedArgs) {
                 if (tag.length > 30) throw new CliError('INVALID_TAG', `Tag "${tag}" exceeds 30 characters.`);
                 if (!project.tags.includes(tag)) project.tags.push(tag);
             }
+            const removeTags = getListFlag(args.flags, 'remove-tag') || [];
+            for (const rawTag of removeTags) {
+                const tag = projectNameKey(rawTag);
+                const idx = project.tags.indexOf(tag);
+                if (idx < 0) throw new CliError('UNKNOWN_TAG', `Cannot remove unknown tag "${rawTag}".`);
+                project.tags.splice(idx, 1);
+            }
             const beforeJson = JSON.stringify({ name: draft.board.settings.title, project: draft.extensions.project });
-            applyProjectSettings(draft, { name, project });
+            try {
+                applyProjectSettings(draft, { name, project });
+            } catch (error) {
+                if (error instanceof ProjectDataError && error.code === 'memberInUse') {
+                    throw new CliError('MEMBER_IN_USE', 'Cannot remove a member still referenced by Workitems or Project Control records. Reassign or clear their assignments first.');
+                }
+                if (error instanceof ProjectDataError && error.code === 'tagInUse') {
+                    throw new CliError('TAG_IN_USE', 'Cannot remove a tag still referenced by Workitems or Project Control records. Remove it from those records first.');
+                }
+                throw error;
+            }
             const afterJson = JSON.stringify({ name: draft.board.settings.title, project: draft.extensions.project });
             if (beforeJson === afterJson) {
                 return { unchanged: true, result: { title: draft.board.settings.title, project: draft.extensions.project }, events: [] };

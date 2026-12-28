@@ -13,14 +13,18 @@ const phase = 'title start end objective color';
 const sprint = 'title start end goal capacity';
 const automation = 'approve-automations skip-automations';
 const queries: Record<string, string> = {
-    discover: '', 'project summary': '', 'workitem list': 'type status category sprint phase milestone parent responsible assignee tag blocked unaccepted search',
-    'workitem get': 'comments history', 'sprint list': 'status', 'sprint analytics': '', 'roadmap show': '',
-    'control list': 'kind status pending', 'control get': '', 'planner list': 'date week all',
-    'report overview': 'all phase as-of', 'report activity': 'start end phase', 'report health': 'stale-days'
+    discover: '', 'project summary': '',
+    'workitem list': 'all type status category sprint phase milestone parent responsible assignee tag priority blocked unaccepted open overdue due-before search sort limit',
+    'workitem get': 'comments history', 'sprint list': 'all status', 'sprint analytics': '', 'roadmap show': '',
+    'control list': 'all kind status pending', 'control get': '', 'planner list': 'date week all responsible assignee with-deadlines',
+    'report overview': 'all phase as-of', 'report activity': 'all start end phase', 'report health': 'all stale-days',
+    'report history': 'start end entity kind limit'
 };
 const changes: Record<string, string> = {
-    'project create': 'title description product status acronym folder members tags', 'project update': 'title description product status add-member add-tag',
-    'workitem create': `${item} type status no-child-task ${automation}`, 'workitem update': `${item} prs ${automation}`,
+    'project create': 'title description product status acronym folder members tags',
+    'project update': 'title description product status add-member remove-member rename-member add-tag remove-tag',
+    'workitem create': `${item} type status no-child-task ${automation}`,
+    'workitem update': `${item} prs add-tags remove-tags add-assignees remove-assignees check uncheck add-check ${automation}`,
     'workitem move': `status ${automation}`, 'workitem delete': '', 'relation add': 'kind target replace', 'relation remove': 'target',
     'comment add': 'text', accept: `status ${automation}`, 'sprint create': `${sprint} items`,
     'sprint update': `${sprint} review retrospective add-items remove-items`, 'sprint start': 'today', 'sprint finish': `today ${automation}`,
@@ -130,7 +134,7 @@ export function executePlan(args: ParsedArgs, invoke: (parsed: ParsedArgs) => un
         }
         step.flags[draftProject] = loaded;
         const action = command(step);
-        if (action.endsWith('delete') || action === 'planner clear' || action === 'relation remove' || step.flags.replace) required.add('confirm-delete');
+        if (action.endsWith('delete') || action === 'planner clear' || action === 'relation remove' || step.flags.replace || step.flags['remove-member'] || step.flags['remove-tag']) required.add('confirm-delete');
         const result = invoke(step) as CommitOutput<Record<string, { displayId?: string; id?: string; status?: string }>>;
         const { workitem, record, phase, milestone, sprint } = result.result;
         if (action === 'accept' || record?.status === 'accepted') required.add('confirm-accept');

@@ -75,7 +75,8 @@ function digest(dir) {
     return hash.digest('hex');
 }
 
-const names = 'board control daily discover handoff health meeting plan-project prioritize refine release report sprint-plan sprint-review'.split(' ').map(s => `teamos-${s}`);
+const names = 'backlog board control daily dev health meeting plan report sprint'.split(' ').map(s => `teamos-${s}`);
+const retired = 'discover handoff plan-project prioritize refine release sprint-plan sprint-review'.split(' ').map(s => `teamos-${s}`);
 
 function main() {
     const args = parseArgs(process.argv.slice(2));
@@ -154,6 +155,32 @@ function main() {
                 if (managed) fs.rmSync(backup, { recursive: true });
                 else if (info) log('saved', backup);
             } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+        }
+    }
+
+    for (const name of retired) {
+        const primary = path.join(agentsSkillsDir, name);
+        for (const base of [claudeSkillsDir, agentsSkillsDir]) {
+            const mirror = base === claudeSkillsDir;
+            const dest = path.join(base, name);
+            const info = stat(dest);
+            if (!info) continue;
+            if (info.isSymbolicLink()) {
+                if (mirror && path.resolve(base, fs.readlinkSync(dest)) === primary) {
+                    log('remove retired mirror', dest);
+                    if (!args.dryRun) fs.unlinkSync(dest);
+                }
+                continue;
+            }
+            if (!info.isDirectory()) continue;
+            const stamp = path.join(dest, marker);
+            const managed = stat(stamp)?.isFile() && fs.readFileSync(stamp, 'utf8') === digest(dest);
+            if (managed) {
+                log('remove retired', dest);
+                if (!args.dryRun) fs.rmSync(dest, { recursive: true });
+            } else {
+                log('keep customised retired', dest);
+            }
         }
     }
 }

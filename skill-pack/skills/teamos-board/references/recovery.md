@@ -1,12 +1,13 @@
-# Stop and recover
+# Error Recovery
 
-| Signal | Safe response |
+| Error / Signal | Action |
 |---|---|
-| Missing skills or Node | Confirm trusted installation at the opened root, Node 22+, supported discovery path and shell permissions. Restart the session. Check `--help`, then `discover` before writes. |
-| NO_PROJECTS / invalid history / legacy | Check the selected root, `discover.errors` and legacy files. Import or recover in TeamOS. Never construct missing data or repair JSON by hand. |
-| Ambiguous target / unknown author | Request the exact folder and member. Re-read summary and verify display ID and title. Membership changes require a separate decision. |
-| READ_ONLY / permission denied | Stay read-only. Report what could be inspected. Never bypass permissions. |
-| AUTOMATION_CHOICE | Review proposed effects, choose approve or skip, preview again. Never repeat a saved move. |
-| CONFLICT / VERIFY_FAILED / interrupted operation | Stop. Check the Timeline, project revision, records and comments. Resolve local edits in TeamOS, then preview only missing changes and renew consent. A failure after publication can still leave saved work. |
-| LOCKED | Wait for the other writer to finish. If a crash left `.teamos-cli.lock`, have the folder owner verify no writer is active before removing the empty lock directory. |
-| Unexpected result | Pause writes. Review history with the user. Restore via TeamOS only with specific consent and after checking any intervening edits. |
+| Missing skills or Node < 22 | Confirm Node 22+, `.agents/skills/teamos-*` in the opened root, and shell permissions. Restart the agent session and verify `--help` and `discover --read-only`. |
+| `NO_PROJECTS` / `LEGACY_ONLY` / `INVALID_HISTORY` | Verify `--root`, inspect `discover.errors` and `legacyFiles`. Convert legacy `.board.json` files in TeamOS first. Never hand-edit JSON files. |
+| `AMBIGUOUS_PROJECT` / `UNKNOWN_AUTHOR` / `UNKNOWN_MEMBER` | Ask the user for the exact project folder/acronym and existing member name. Confirm separately before adding a new member via `project update --add-member`. |
+| `READ_ONLY` / permission denied | Stay in read-only mode and report what could be inspected. |
+| `AUTOMATION_CHOICE` | Present the returned `proposals`, ask the user to approve or skip, then run a fresh `--dry-run` with `--approve-automations` or `--skip-automations`. |
+| `CONFIRMATION_REQUIRED` | Present exact deletions/removals or Functional/Deliverable acceptance details and obtain explicit consent before applying with `--confirm-delete` or `--confirm-accept`. |
+| `CONFLICT` / `VERIFY_FAILED` | Stop immediately. Re-read live state and `report history`; resolve concurrent browser edits in TeamOS before previewing only remaining changes. |
+| `LOCKED` | Wait for the active CLI writer to finish. Only if a crash left an orphaned empty `.teamos-cli.lock` directory should the folder owner verify no writer is active and remove it. |
+| `MEMBER_IN_USE` / `TAG_IN_USE` | Query Workitems (including completed/archived) and Project Control records using that member/tag and reassign or remove references first. |

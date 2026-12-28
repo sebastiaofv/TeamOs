@@ -28,6 +28,7 @@ import {
     resolveMemberName,
     resolveMilestone,
     resolvePhase,
+    resolvePortfolioTargets,
     resolveProject,
     type ParsedArgs
 } from '../resolve';
@@ -216,21 +217,35 @@ function applyControlFields(
 
 export function runControlCommand(subcommand: string, args: ParsedArgs) {
     if (subcommand === 'list') {
-        const loaded = resolveProject(args.flags);
         const kindRaw = getStringFlag(args.flags, 'kind');
         const kindFilter = kindRaw ? normalizeKind(kindRaw) : undefined;
         const statusFilter = getStringFlag(args.flags, 'status')?.toLowerCase();
         const onlyPending = getBoolFlag(args.flags, 'pending');
-        const records = controlRecords(loaded.data).filter((record) => {
-            if (kindFilter && record.kind !== kindFilter) return false;
-            if (statusFilter && record.status.toLowerCase() !== statusFilter) return false;
-            if (onlyPending && !controlPending(record)) return false;
-            return true;
-        });
+        const { mode, targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
+        const listFor = (loaded: (typeof targets)[number]) => {
+            const projectInfo = { folder: loaded.folder, title: loaded.data.board.settings.title, acronym: loaded.data.extensions.project?.acronym || '' };
+            return controlRecords(loaded.data)
+                .filter((record) => {
+                    if (kindFilter && record.kind !== kindFilter) return false;
+                    if (statusFilter && record.status.toLowerCase() !== statusFilter) return false;
+                    if (onlyPending && !controlPending(record)) return false;
+                    return true;
+                })
+                .map((record) => ({
+                    ...(mode === 'portfolio' ? { project: projectInfo } : {}),
+                    ...formatControlSummary(record)
+                }));
+        };
+        if (mode === 'portfolio') {
+            const records = targets.flatMap(listFor);
+            return { mode: 'portfolio', total: records.length, records, errors, legacyFiles };
+        }
+        const loaded = targets[0];
+        const records = listFor(loaded);
         return {
             project: { folder: loaded.folder, title: loaded.data.board.settings.title, acronym: loaded.data.extensions.project?.acronym || '' },
             total: records.length,
-            records: records.map(formatControlSummary)
+            records
         };
     }
 

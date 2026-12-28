@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type { DayPlanBlock } from '@/domain/types';
 import {
     applyPlannerBlockChange,
@@ -11,28 +10,29 @@ import {
 import { parseRoadmapIsoDate } from '@/domain/roadmap';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { todayLocalIsoDate } from '@/domain/util';
-import { workitemType } from '@/domain/workitems';
+import { isTerminal, workitemType } from '@/domain/workitems';
 import {
     getBoolFlag,
     getStringFlag,
+    resolvePortfolioTargets,
     resolveProject,
     resolveWorkitem,
     type ParsedArgs
 } from '../resolve';
-import { CliError, commitMutation, discoverProjects, loadProject } from '../storage';
+import { CliError, commitMutation } from '../storage';
 
 export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
     if (subcommand === 'list') {
-        const allPortfolio = getBoolFlag(args.flags, 'all');
         const dateFilter = getStringFlag(args.flags, 'date');
         const weekFilter = getStringFlag(args.flags, 'week');
-        const weekDates = weekFilter ? new Set(getPlannerWeekDates(weekFilter === 'true' ? todayLocalIsoDate() : weekFilter)) : null;
+        const responsibleFilter = getStringFlag(args.flags, 'responsible')?.toLowerCase();
+        const assigneeFilter = getStringFlag(args.flags, 'assignee')?.toLowerCase();
+        const withDeadlines = getBoolFlag(args.flags, 'with-deadlines');
+        const weekDateList = weekFilter ? getPlannerWeekDates(weekFilter === 'true' ? todayLocalIsoDate() : weekFilter) : null;
+        const weekDates = weekDateList ? new Set(weekDateList) : null;
 
         if ([dateFilter, weekFilter].some(date => date !== undefined && !parseRoadmapIsoDate(date))) throw new CliError('INVALID_DATES', 'Use YYYY-MM-DD.');
-        const discovery = allPortfolio ? discoverProjects(path.resolve(getStringFlag(args.flags, 'root') || process.cwd())) : null;
-        const targets = discovery
-            ? discovery.projects.map((p) => loadProject(p.path))
-            : [resolveProject(args.flags)];
+        const { targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
 
         const blocks = targets.flatMap((loaded) => {
             const taskById = new Map(loaded.data.board.tasks.map((t) => [t.id, t]));
@@ -40,6 +40,9 @@ export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
                 .filter((block) => {
                     if (dateFilter && block.date !== dateFilter) return false;
                     if (weekDates && !weekDates.has(block.date)) return false;
+                    const task = taskById.get(block.taskId);
+                    if (responsibleFilter && (task?.responsible || '').toLowerCase() !== responsibleFilter) return false;
+                    if (assigneeFilter && !(task?.assignees || []).some((a) => a.toLowerCase() === assigneeFilter)) return false;
                     return true;
                 })
                 .map((block) => {
@@ -54,12 +57,63 @@ export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
                         taskId: block.taskId,
                         displayId: task ? workitemLabel(task) : `#${block.taskId}`,
                         title: task?.title || '(missing task)',
-                        status: task?.status || null
+                        status: task?.status || null,
+                        priority: task?.priority || null,
+                        dueDate: task?.dueDate || null,
+                        responsible: task?.responsible || null,
+                        assignees: task?.assignees || []
                     };
                 });
         }).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
 
-        return { total: blocks.length, blocks, errors: discovery?.errors || [], legacyFiles: discovery?.legacyFiles || [] };
+        let deadlines: {
+            project: string;
+            projectFolder: string;
+            displayId: string;
+            title: string;
+            dueDate: string;
+            overdue: boolean;
+            status: string;
+            priority: string | null;
+            responsible: string | null;
+            assignees: string[];
+        }[] | undefined;
+
+        if (withDeadlines) {
+            const today = todayLocalIsoDate();
+            const rangeCutoff = dateFilter || (weekDateList ? weekDateList[weekDateList.length - 1] : null);
+            deadlines = targets.flatMap((loaded) => {
+                const project = loaded.data.extensions.project?.acronym || loaded.folder;
+                return loaded.data.board.tasks
+                    .filter((task) => {
+                        if (workitemType(task) !== 'task' || isTerminal(loaded.data, task) || !task.dueDate) return false;
+                        if (rangeCutoff && task.dueDate > rangeCutoff) return false;
+                        if (responsibleFilter && task.responsible.toLowerCase() !== responsibleFilter) return false;
+                        if (assigneeFilter && !task.assignees.some((a) => a.toLowerCase() === assigneeFilter)) return false;
+                        return true;
+                    })
+                    .map((task) => ({
+                        project,
+                        projectFolder: loaded.folder,
+                        displayId: workitemLabel(task),
+                        title: task.title,
+                        dueDate: task.dueDate,
+                        overdue: task.dueDate < (dateFilter || today),
+                        status: task.status,
+                        priority: task.priority,
+                        responsible: task.responsible || null,
+                        assignees: task.assignees
+                    }));
+            }).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.displayId.localeCompare(b.displayId));
+        }
+
+        return {
+            total: blocks.length,
+            blocks,
+            ...(deadlines !== undefined ? { deadlines } : {}),
+            errors,
+            legacyFiles
+        };
     }
 
     if (subcommand === 'set') {

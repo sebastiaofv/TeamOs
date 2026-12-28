@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import type { RoadmapItem } from '@/domain/types';
-import { isLeafPhase, recalculatePhaseDates } from '@/domain/phaseTree';
-import { removeDeletedControlLinks } from '@/domain/projectControl';
+import { isLeafPhase, phaseDescendants, planningProgress, recalculatePhaseDates } from '@/domain/phaseTree';
+import { gateControlProgress, removeDeletedControlLinks } from '@/domain/projectControl';
 import { createEmptyRoadmapExtension, getSprintStatus, parseRoadmapIsoDate } from '@/domain/roadmap';
 import { createBoardStateSnapshot } from '@/domain/serialize';
+import { effectivePlanning, isTerminal } from '@/domain/workitems';
 import {
     getBoolFlag,
     getStringFlag,
@@ -22,22 +23,41 @@ export function runRoadmapCommand(subcommand: string, args: ParsedArgs) {
         const roadmap = data.extensions.roadmap || createEmptyRoadmapExtension();
         return {
             project: { folder: loaded.folder, title: data.board.settings.title, acronym: data.extensions.project?.acronym || '' },
-            phases: roadmap.phases.map((p) => ({
-                id: p.id,
-                title: p.title,
-                parentId: p.parentId || null,
-                isLeaf: isLeafPhase(roadmap.phases, p.id),
-                startDate: p.startDate || null,
-                endDate: p.endDate || null,
-                objective: p.objective || '',
-                color: p.color || null
-            })),
-            milestones: roadmap.milestones.map((m) => ({
-                id: m.id,
-                title: m.title,
-                dueDate: m.dueDate || null,
-                color: m.color || null
-            })),
+            phases: roadmap.phases.map((p) => {
+                const desc = phaseDescendants(roadmap.phases, p.id);
+                const phaseTasks = data.board.tasks.filter((t) => desc.has(effectivePlanning(data, t, 'phaseId')));
+                const rawPct = planningProgress(phaseTasks, data);
+                const progress = gateControlProgress(data, 'phases', desc, rawPct.percent);
+                return {
+                    id: p.id,
+                    title: p.title,
+                    parentId: p.parentId || null,
+                    isLeaf: isLeafPhase(roadmap.phases, p.id),
+                    startDate: p.startDate || null,
+                    endDate: p.endDate || null,
+                    objective: p.objective || '',
+                    color: p.color || null,
+                    workitemCount: phaseTasks.length,
+                    openCount: phaseTasks.filter((t) => !isTerminal(data, t)).length,
+                    progress,
+                    deliverableGated: Boolean(rawPct.percent !== null && progress !== null && progress < rawPct.percent)
+                };
+            }),
+            milestones: roadmap.milestones.map((m) => {
+                const msTasks = data.board.tasks.filter((t) => effectivePlanning(data, t, 'milestoneId') === m.id);
+                const rawPct = planningProgress(msTasks, data);
+                const progress = gateControlProgress(data, 'milestones', new Set([m.id]), rawPct.percent);
+                return {
+                    id: m.id,
+                    title: m.title,
+                    dueDate: m.dueDate || null,
+                    color: m.color || null,
+                    workitemCount: msTasks.length,
+                    openCount: msTasks.filter((t) => !isTerminal(data, t)).length,
+                    progress,
+                    deliverableGated: Boolean(rawPct.percent !== null && progress !== null && progress < rawPct.percent)
+                };
+            }),
             sprints: roadmap.sprints.map((s) => ({
                 id: s.id,
                 title: s.title,

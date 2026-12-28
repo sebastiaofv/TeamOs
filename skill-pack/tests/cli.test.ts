@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 function runCli(args: string[], options: { cwd?: string; expectFail?: boolean } = {}): ReturnType<typeof JSON.parse> {
-    const write = args[0] !== 'discover' && !['list','get','show','analytics','overview','activity','summary','health'].includes(args[1]);
+    const write = args[0] !== 'discover' && !['list','get','show','analytics','overview','activity','summary','health','history'].includes(args[1]);
     if (write && !args.includes('--dry-run') && !args.includes('--apply')) {
         const preview = runCli([...args, '--dry-run'], { cwd: options.cwd, expectFail: options.expectFail });
         if (options.expectFail) return preview;
@@ -401,30 +401,158 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
         expect(data.board.tasks.some((t) => t.displayId === storyId)).toBe(true);
     });
 
-    it('validates all 14 SKILL.md files and protects local customizations', () => {
+    it('supports portfolio --all queries, developer filters, incremental updates, roadmap progress, and report history', async () => {
+        const portfolio = makeTempDir('teamos-v21-');
+        runCli(['project', 'create', '--root', portfolio, '--title', 'Alpha', '--acronym', 'ALPH', '--members', 'Ana,Bruno,Carlos', '--tags', 'feature,bug,temp']);
+        runCli(['project', 'create', '--root', portfolio, '--title', 'Beta', '--acronym', 'BETA', '--members', 'Ana,Diana']);
+        fs.mkdirSync(path.join(portfolio, 'broken'));
+        fs.writeFileSync(path.join(portfolio, 'broken/project.json'), '{}');
+
+        const alphaDir = path.join(portfolio, 'alpha');
+        const betaDir = path.join(portfolio, 'beta');
+
+        // Roadmap + deliverable 99% gate check in roadmap show
+        const phase = runCli(['roadmap', 'phase-create', '--root', alphaDir, '--title', 'Phase 1', '--start', '2026-07-01', '--end', '2026-08-31']);
+        const ms = runCli(['roadmap', 'milestone-create', '--root', alphaDir, '--title', 'Release 1', '--due', '2026-08-31']);
+        runCli([
+            'workitem', 'create', '--root', alphaDir,
+            '--type', 'task', '--title', 'Finished task',
+            '--phase', phase.result.phase.id, '--milestone', ms.result.milestone.id,
+            '--priority', 'low', '--effort', 'L', '--responsible', 'Ana', '--tags', 'feature',
+            '--due', '2026-07-10', '--json', JSON.stringify({ checklist: ['Step one', 'Step two'] })
+        ]);
+        runCli([
+            'workitem', 'create', '--root', alphaDir,
+            '--type', 'task', '--title', 'Overdue urgent task',
+            '--phase', phase.result.phase.id, '--priority', 'high', '--effort', 'XS',
+            '--responsible', 'Ana', '--due', '2025-01-15', '--tags', 'bug'
+        ]);
+        runCli([
+            'workitem', 'create', '--root', betaDir,
+            '--type', 'task', '--title', 'Beta open task',
+            '--priority', 'medium', '--effort', 'S', '--responsible', 'Ana', '--due', '2099-07-08'
+        ]);
+
+        // Incremental tags, assignees, and checklist updates on ALPH-TK-1
+        runCli(['workitem', 'update', 'ALPH-TK-1', '--root', alphaDir, '--add-tags', 'bug', '--add-assignees', 'Bruno', '--check', '1', '--add-check', 'Step three']);
+        let detail = runCli(['workitem', 'get', 'ALPH-TK-1', '--root', alphaDir]);
+        expect(detail.tags).toEqual(['feature', 'bug']);
+        expect(detail.assignees).toEqual(['Ana', 'Bruno']);
+        expect(detail.checklist).toEqual([
+            { text: 'Step one', done: true },
+            { text: 'Step two', done: false },
+            { text: 'Step three', done: false }
+        ]);
+        // Guard removing responsible without clearing --responsible
+        const remResp = runCli(['workitem', 'update', 'ALPH-TK-1', '--root', alphaDir, '--remove-assignees', 'Ana'], { expectFail: true });
+        expect(remResp.error.code).toBe('INVALID_INPUT');
+        runCli(['workitem', 'update', 'ALPH-TK-1', '--root', alphaDir, '--remove-tags', 'bug', '--remove-assignees', 'Bruno', '--uncheck', 'Step one', '--check', 'Step two']);
+        detail = runCli(['workitem', 'get', 'ALPH-TK-1', '--root', alphaDir]);
+        expect(detail.tags).toEqual(['feature']);
+        expect(detail.assignees).toEqual(['Ana']);
+        expect(detail.checklist[0].done).toBe(false);
+        expect(detail.checklist[1].done).toBe(true);
+
+        // Project member rename + unused removal + in-use rejection
+        runCli(['project', 'update', '--root', alphaDir, '--rename-member', 'Bruno=Bruno Silva', '--remove-member', 'Carlos', '--remove-tag', 'temp']);
+        const sumAfter = runCli(['project', 'summary', '--root', alphaDir]);
+        expect(sumAfter.members.map((m: { name: string }) => m.name)).toEqual(['Ana', 'Bruno Silva']);
+        expect(sumAfter.tags).not.toContain('temp');
+        const usedTag = runCli(['project', 'update', '--root', alphaDir, '--remove-tag', 'feature'], { expectFail: true });
+        expect(usedTag.error.code).toBe('TAG_IN_USE');
+
+        // Complete ALPH-TK-1 and attach an unaccepted Deliverable to verify roadmap show 99% gate
+        runCli(['workitem', 'move', 'ALPH-TK-1', '--status', 'to-do', '--root', alphaDir]);
+        runCli(['workitem', 'move', 'ALPH-TK-1', '--status', 'doing', '--root', alphaDir]);
+        runCli(['workitem', 'move', 'ALPH-TK-1', '--status', 'done', '--root', alphaDir]);
+        runCli(['control', 'create', '--root', alphaDir, '--kind', 'deliverables', '--title', 'Sign-off pack', '--author', 'Ana', '--milestones', ms.result.milestone.id]);
+        runCli(['control', 'create', '--root', betaDir, '--kind', 'risks', '--title', 'Vendor delay', '--author', 'Ana', '--probability', 'high', '--impact', 'high']);
+
+        const roadmap = runCli(['roadmap', 'show', '--root', alphaDir]);
+        expect(roadmap.milestones[0].workitemCount).toBe(1);
+        expect(roadmap.milestones[0].openCount).toBe(0);
+        expect(roadmap.milestones[0].progress).toBe(99);
+        expect(roadmap.milestones[0].deliverableGated).toBe(true);
+
+        // Portfolio --all queries + filters + sorting + limit
+        const openAll = runCli(['workitem', 'list', '--root', portfolio, '--all', '--open', '--assignee', 'Ana', '--sort', 'priority', '--limit', '1']);
+        expect(openAll.mode).toBe('portfolio');
+        expect(openAll.total).toBe(2);
+        expect(openAll.truncated).toBe(true);
+        expect(openAll.workitems).toHaveLength(1);
+        expect(openAll.workitems[0].displayId).toBe('ALPH-TK-2');
+        expect(openAll.workitems[0].project.acronym).toBe('ALPH');
+        expect(openAll.errors[0].folder).toBe('broken');
+
+        const overdue = runCli(['workitem', 'list', '--root', portfolio, '--all', '--overdue']);
+        expect(overdue.workitems.map((w: { displayId: string }) => w.displayId)).toEqual(['ALPH-TK-2']);
+
+        const controlAll = runCli(['control', 'list', '--root', portfolio, '--all', '--pending']);
+        expect(controlAll.mode).toBe('portfolio');
+        expect(controlAll.total).toBe(2);
+
+        runCli(['sprint', 'create', '--root', alphaDir, '--title', 'S1', '--start', '2026-07-06', '--end', '2026-07-17', '--items', 'ALPH-TK-2']);
+        const sprintsAll = runCli(['sprint', 'list', '--root', portfolio, '--all']);
+        expect(sprintsAll.mode).toBe('portfolio');
+        expect(sprintsAll.total).toBe(1);
+
+        const healthAll = runCli(['report', 'health', '--root', portfolio, '--all']);
+        expect(healthAll.mode).toBe('portfolio');
+        expect(healthAll.projects).toHaveLength(2);
+        expect(healthAll.errors[0].folder).toBe('broken');
+
+        const activityAll = runCli(['report', 'activity', '--root', portfolio, '--all', '--start', '2026-01-01']);
+        expect(activityAll.mode).toBe('portfolio');
+        expect(activityAll.projects).toHaveLength(2);
+
+        // Day Planner enriched blocks + --with-deadlines + --responsible
+        runCli(['planner', 'set', '--root', betaDir, '--task', 'BETA-TK-1', '--date', '2099-07-08', '--start', '09:00', '--end', '10:00']);
+        const planned = runCli(['planner', 'list', '--root', portfolio, '--all', '--date', '2099-07-08', '--responsible', 'Ana', '--with-deadlines']);
+        expect(planned.blocks).toHaveLength(1);
+        expect(planned.blocks[0].responsible).toBe('Ana');
+        expect(planned.blocks[0].dueDate).toBe('2099-07-08');
+        expect(planned.deadlines.map((d: { displayId: string }) => d.displayId)).toEqual(['ALPH-TK-2', 'BETA-TK-1']);
+        expect(planned.deadlines[0].overdue).toBe(true);
+        expect(planned.deadlines[1].overdue).toBe(false);
+
+        // report history
+        const hist = runCli(['report', 'history', '--root', alphaDir, '--limit', '5']);
+        expect(hist.returned).toBe(5);
+        expect(hist.total).toBeGreaterThan(5);
+        expect(hist.truncated).toBe(true);
+
+        await assertTeamOsRoundTrip(alphaDir);
+        await assertTeamOsRoundTrip(betaDir);
+    });
+
+    it('validates all 10 SKILL.md files, reference links, and installer upgrades/customizations', () => {
         const expectedSkills = [
+            'teamos-backlog',
             'teamos-board',
             'teamos-control',
             'teamos-daily',
-            'teamos-discover',
-            'teamos-handoff',
+            'teamos-dev',
             'teamos-health',
             'teamos-meeting',
-            'teamos-plan-project',
-            'teamos-prioritize',
-            'teamos-refine',
-            'teamos-release',
+            'teamos-plan',
             'teamos-report',
-            'teamos-sprint-plan',
-            'teamos-sprint-review'
+            'teamos-sprint'
         ];
         const skillsDir = path.join(packRoot, 'skills');
         const actualSkills = fs.readdirSync(skillsDir).filter((n) => n.startsWith('teamos-')).sort();
         expect(actualSkills).toEqual(expectedSkills);
 
         for (const name of expectedSkills) {
-            const md = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8');
+            const skillPath = path.join(skillsDir, name, 'SKILL.md');
+            const md = fs.readFileSync(skillPath, 'utf8');
             expect(md).toMatch(new RegExp(`^---\\nname: ${name}\\ndescription: .+\\n---`, 'm'));
+            expect(md).toContain('## Completion Criteria');
+            expect(md).not.toMatch(/\bTOS-(EP|US|TK|BG)-\d+\b/);
+            // Every local Markdown link in SKILL.md must point to an existing file.
+            for (const match of md.matchAll(/\]\(([^)]+\.md)\)/g)) {
+                const targetFile = path.resolve(path.dirname(skillPath), match[1]);
+                expect(fs.existsSync(targetFile), `${name}: broken link ${match[1]}`).toBe(true);
+            }
         }
 
         // Install into a temp folder that already has a custom non-TeamOS skill
@@ -447,11 +575,23 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
         const helpOut = execFileSync(process.execPath, [installedCli, '--help'], { encoding: 'utf8' });
         expect(helpOut).toContain('teamos-cli');
 
+        // Verify upgrade cleans up unmodified retired v2.0 skills while preserving customized ones
+        const retiredManaged = path.join(target, '.agents/skills/teamos-refine');
+        fs.cpSync(path.join(target, '.agents/skills/teamos-control'), retiredManaged, { recursive: true });
+        const retiredMirror = path.join(target, '.claude/skills/teamos-refine');
+        fs.symlinkSync(path.relative(path.join(target, '.claude/skills'), retiredManaged), retiredMirror, 'dir');
+        const retiredCustom = path.join(target, '.agents/skills/teamos-discover');
+        fs.mkdirSync(retiredCustom, { recursive: true });
+        fs.writeFileSync(path.join(retiredCustom, 'SKILL.md'), 'custom edited');
+
         const custom = path.join(target, '.agents/skills/teamos-mine');
         fs.mkdirSync(custom);
-        const local = path.join(target, '.agents/skills/teamos-refine/local.md');
+        const local = path.join(target, '.agents/skills/teamos-backlog/local.md');
         fs.writeFileSync(local, 'local');
         execFileSync(process.execPath, [installerPath, target, '--claude']);
+        expect(fs.existsSync(retiredManaged)).toBe(false);
+        expect(fs.existsSync(retiredMirror)).toBe(false);
+        expect(fs.existsSync(retiredCustom)).toBe(true);
         expect(fs.readdirSync(path.join(target, '.teamos-backups')).some(name => fs.existsSync(path.join(target, '.teamos-backups', name, 'local.md')))).toBe(true);
         fs.writeFileSync(local, 'personal');
         execFileSync(process.execPath, [installerPath, target, '--uninstall'], { encoding: 'utf8' });

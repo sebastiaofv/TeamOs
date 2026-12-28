@@ -1,119 +1,206 @@
 import type { DocBlock, DocSection } from '../docsModel';
-import { skillPages } from './skillCatalog';
+import { skillCatalogTable, skillExampleBlocks } from './skillCatalog';
 
 export function skillsSection(language: 'en' | 'pt'): DocSection {
-    const text = (en: string, pt: string) => language === 'pt' ? pt : en;
+    const text = (en: string, pt: string) => (language === 'pt' ? pt : en);
     const p = (en: string, pt: string): DocBlock => ({ kind: 'p', text: text(en, pt) });
     const prompt = (label: string, en: string, pt: string): DocBlock => ({ kind: 'prompt', label, text: text(en, pt) });
-    const pages = skillPages(language);
-    const guide = (slug: string, en: string, pt: string) => `[${text(en, pt)}](skills-${slug})`;
+
     return {
-        id: 'skills', title: text('AI Agent Skills', 'Skills de Agentes de IA'), topics: [
+        id: 'skills',
+        title: text('AI Agent Skills', 'Skills de Agentes de IA'),
+        topics: [
             {
-                id: 'skills-overview', title: text('What the TeamOS Skill Pack is', 'O que é o Skill Pack do TeamOS'),
-                summary: text('Ask an AI agent to explain a delay, prepare your day or organise requirements using your own TeamOS projects.', 'Peça a um agente de IA que explique um atraso, organize o dia ou prepare requisitos a partir dos seus projetos TeamOS.'),
+                id: 'skills-overview',
+                title: text('What the TeamOS Skill Pack is', 'O que é o Skill Pack do TeamOS'),
+                summary: text(
+                    'Use an external AI agent to plan projects, organise your day, support development, and generate status reports directly from your local TeamOS folders.',
+                    'Use um agente de IA externo para planear projetos, organizar o dia, apoiar o desenvolvimento e gerar pontos de situação diretamente a partir das suas pastas TeamOS.'
+                ),
                 blocks: [
-                    p('A skill is a set of instructions your agent follows for a specific task. The optional pack has 14 skills and a local tool to read and update TeamOS. You use them in a separate agent, outside the TeamOS browser window.', 'Uma skill é um conjunto de instruções que o agente segue para uma tarefa. O pacote opcional inclui 14 skills e uma ferramenta local para consultar e atualizar o TeamOS. Os pedidos são feitos num agente separado, fora da janela do TeamOS.'),
-                    p('Choose a trusted agent that supports local Agent Skills and running Node.js. Check how your version discovers skills and handles data. For sensitive projects, confirm the provider and model are permitted before opening the folder.', 'Escolha um agente de confiança que suporte Agent Skills locais e permita executar Node.js. Verifique como a sua versão encontra as skills e trata os dados. Em projetos sensíveis, confirme que pode usar o fornecedor e o modelo antes de abrir a pasta.'),
-                    p('Start with [installation](skills-install), try a [read-only question](skills-first) or choose a [practical guide](skills-guides). TeamOS works independently without this pack.', 'Comece pela [instalação](skills-install), experimente uma [consulta só de leitura](skills-first) ou escolha um [guia prático](skills-guides). Pode continuar a usar o TeamOS sem instalar o pacote.')
-                ], related: ['skills-install','skills-reference','skills-privacy']
+                    p(
+                        'The **TeamOS Skill Pack** is an optional, standalone package containing **10 Agent Skills** and a bundled zero-dependency Node.js CLI (`teamos-cli.mjs`) compiled from TeamOS domain rules. You run it inside an AI agent opened on your **Project Folder** or **Portfolio Folder** — outside the browser app.',
+                        'O **Skill Pack do TeamOS** é um pacote opcional e autónomo com **10 Agent Skills** e uma CLI Node.js sem dependências (`teamos-cli.mjs`) compilada com as regras de domínio do TeamOS. Utiliza-se num agente de IA aberto na sua **Pasta de Projeto** ou **Pasta de Portfólio** — fora do browser.'
+                    ),
+                    p(
+                        'Every role involved in a product has dedicated coverage: **Project Managers and Product Owners** can run discovery, roadmaps, backlog grooming, sprints, risks/decisions, and meeting intake; **Developers and QA** can plan their day across projects, pull full implementation briefs, sync checklists and PRs, and draft validation scripts; **Directors, Clients, and Stakeholders** can get read-only status reports, health audits, and Go/No-Go release checks.',
+                        'Todos os perfis envolvidos no produto ficam cobertos: **Gestores de Projeto e Product Owners** podem fazer descoberta, roadmaps, backlog, sprints, controlo de riscos/decisões e notas de reuniões; **Developers e QA** podem organizar o dia em vários projetos, gerar instruções técnicas, sincronizar checklists/PRs e criar guiões de validação; **Direção, Clientes e Stakeholders** podem pedir pontos de situação, auditorias de saúde e avaliações Go/No-Go em modo só leitura.'
+                    ),
+                    {
+                        kind: 'list',
+                        items: [
+                            text('**Requirements**: Node.js 22+, [TeamOS v1 Project Folders](files-open) (`project.json`, `history.json`, `attachments/`), and a trusted agent supporting local Agent Skills and running Node.js.', '**Requisitos**: Node.js 22+, [Pastas de Projeto TeamOS v1](files-open) (`project.json`, `history.json`, `attachments/`) e um agente de confiança que suporte Agent Skills locais e execução de Node.js.'),
+                            text('**Safe by design**: Every write validates invariants, previews changes before applying (`--dry-run` → `--apply`), records full [History](files-history) transactions so an open TeamOS tab reloads live, and keeps [Functional Acceptance](wi-acceptance) strictly human.', '**Seguro por desenho**: Cada escrita valida invariantes, pré-visualiza alterações antes de gravar (`--dry-run` → `--apply`), regista transações completas no [Histórico](files-history) para recarregamento imediato no TeamOS e mantém a [Aceitação Funcional](wi-acceptance) estritamente humana.'),
+                            text('**Completely optional**: TeamOS works identically without the Skill Pack and never installs skills or sends project data to an AI provider from the browser.', '**Totalmente opcional**: O TeamOS funciona de forma idêntica sem o Skill Pack e nunca instala skills nem envia dados de projetos para fornecedores de IA a partir do browser.')
+                        ]
+                    },
+                    p(
+                        'Start with [Install and set up](skills-install), browse the [Skills catalog](skills-reference), or copy ready-made prompts from [Usage examples](skills-examples).',
+                        'Comece por [Instalar e configurar](skills-install), consulte o [Catálogo de skills](skills-reference) ou copie pedidos prontos em [Exemplos de utilização](skills-examples).'
+                    )
+                ],
+                related: ['skills-install', 'skills-reference', 'skills-safety']
             },
             {
-                id: 'skills-install', title: text('Install and set up the Skill Pack', 'Instalar e configurar o Skill Pack'),
-                summary: text('Install once in a Project Folder or in the parent folder of a portfolio. Start with a copy of the example.', 'Instale uma vez na pasta de um projeto ou na pasta que contém os projetos do portfólio. Comece por uma cópia do exemplo.'),
+                id: 'skills-install',
+                title: text('Install and set up', 'Instalar e configurar'),
+                summary: text(
+                    'Install once in a Project Folder or Portfolio Folder, run a read-only check, and optionally configure team conventions.',
+                    'Instale uma vez numa Pasta de Projeto ou Pasta de Portfólio, faça um teste só de leitura e configure convenções opcionais da equipa.'
+                ),
                 blocks: [
-                    { kind: 'download', text: text('Open the TeamOS release on GitHub (new tab)', 'Abrir a versão do TeamOS no GitHub (novo separador)') },
-                    { kind: 'steps', items: [
-                        text('Check `node --version` in a terminal. Install Node.js 22 or newer if needed. No npm installation is required in your project.', 'No terminal, confirme a versão com `node --version`. Instale Node.js 22 ou superior se necessário. Não precisa de executar npm no projeto.'),
-                        text('Choose a folder with `project.json`, `history.json` and `attachments/`, or their parent for several projects. [Import old .board.json files](files-open) into TeamOS first.', 'Escolha a pasta com `project.json`, `history.json` e `attachments/`, ou a pasta-mãe para vários projetos. [Importe ficheiros .board.json antigos](files-open) primeiro no TeamOS.'),
-                        text('Download `teamos-skill-pack.zip` from Assets. Extract into a separate folder. Open a terminal there. Replace the sample path below with your actual folder, keeping the quotes.', 'Descarregue `teamos-skill-pack.zip` em Assets. Extraia para uma pasta separada. Abra aí o terminal. Substitua o caminho do exemplo pela sua pasta, mantendo as aspas.'),
-                        text('Preview with `node install.mjs "/path/My Project" --dry-run`. Remove `--dry-run` to install. On Windows a path might be `"C:\\Work\\My Project"`.', 'Pré-visualize com `node install.mjs "/caminho/Meu Projeto" --dry-run`. Retire `--dry-run` para instalar. No Windows, um caminho possível é `"C:\\Projetos\\Meu Projeto"`.'),
-                        text('For Claude Code add `--claude` for a .claude/skills mirror. For agents reading `.agents/skills/`, such as compatible versions of Codex or OpenCode, use the default. Check discovery settings for Cursor or Antigravity.', 'Para Claude Code acrescente `--claude` para criar uma cópia ou ligação em .claude/skills. Para agentes que leem `.agents/skills/`, como versões compatíveis do Codex ou OpenCode, use a opção padrão. No Cursor ou Antigravity, verifique a configuração de deteção.'),
-                        text('Open the destination folder in the agent and start a fresh session. Check the [first request](skills-first) before editing.', 'Abra a pasta de destino no agente e inicie uma sessão nova. Experimente o [primeiro pedido](skills-first) antes de editar.')
-                    ] },
-                    p('Manual installation: on a fresh target copy the hidden `.agents/skills/teamos-*` folders together. Never replace an existing `.agents` folder. Use the installer for updates.', 'Instalação manual: num destino novo, copie em conjunto as pastas ocultas `.agents/skills/teamos-*`. Preserve a pasta `.agents` existente. Use o instalador para atualizar.')
-                ], related: ['skills-first','skills-support','files-open']
+                    { kind: 'download', text: text('Download teamos-skill-pack.zip from GitHub Releases (new tab)', 'Descarregar teamos-skill-pack.zip nas GitHub Releases (novo separador)') },
+                    {
+                        kind: 'steps',
+                        items: [
+                            text('Confirm `node --version` reports **Node.js 22 or newer**. No `npm install` is needed in your project folder.', 'Confirme com `node --version` que tem **Node.js 22 ou superior**. Não precisa de executar `npm install` na pasta do projeto.'),
+                            text('Pick a v1 Project Folder (`project.json`, `history.json`, `attachments/`) or a parent Portfolio Folder containing several projects. [Import legacy .board.json files](files-open) in TeamOS first.', 'Escolha uma Pasta de Projeto v1 (`project.json`, `history.json`, `attachments/`) ou uma Pasta de Portfólio com vários projetos. [Importe ficheiros .board.json antigos](files-open) primeiro no TeamOS.'),
+                            text('Download `teamos-skill-pack.zip` from the latest release Assets and extract it to a separate temporary folder.', 'Descarregue `teamos-skill-pack.zip` em Assets na versão mais recente e extraia-o para uma pasta temporária separada.'),
+                            text('Preview installation with `node install.mjs "/path/to/My Portfolio" --dry-run`, then run without `--dry-run` to install into `.agents/skills/teamos-*`. Add `--claude` if you use Claude Code to also mirror into `.claude/skills/`.', 'Pré-visualize a instalação com `node install.mjs "/caminho/Meu Portfolio" --dry-run` e depois execute sem `--dry-run` para instalar em `.agents/skills/teamos-*`. Acrescente `--claude` se usa Claude Code para criar também espelho em `.claude/skills/`.'),
+                            text('Open the installed folder in your AI agent (Codex, Claude Code, OpenCode, Cursor, Antigravity, etc.) and start a fresh session.', 'Abra a pasta instalada no seu agente de IA (Codex, Claude Code, OpenCode, Cursor, Antigravity, etc.) e inicie uma sessão nova.')
+                        ]
+                    },
+                    { kind: 'h', text: text('Verify in two minutes (read-only)', 'Verificar em dois minutos (só leitura)') },
+                    prompt(
+                        text('First check', 'Primeiro teste'),
+                        'Use TeamOS in read-only mode. Which projects can you see, and are there any unreadable folders or legacy files?',
+                        'Usa o TeamOS só em leitura. Que projetos consegues consultar e há pastas ilegíveis ou ficheiros antigos?'
+                    ),
+                    { kind: 'h', text: text('Author Identity & shared team preferences', 'Identidade de Autor e preferências da equipa') },
+                    p(
+                        'Comments, Project Control writes, Roadmap deletions, and Functional Acceptance require your existing [project member](projects-people). Tell the agent who you are in the session or set the local `TEAMOS_AUTHOR` environment variable.',
+                        'Comentários, escritas no Controlo do Projeto, eliminações no Roadmap e Aceitação Funcional exigem o seu [membro do projeto](projects-people). Indique quem é na sessão ou defina a variável local `TEAMOS_AUTHOR`.'
+                    ),
+                    p(
+                        'Optionally create `.agents/teamos-context.md` in your Portfolio or Project Folder to document shared conventions (working language, Sprint cadence, Definition of Ready, default report style, stale-day threshold). Project preferences refine portfolio defaults, never weaken safety rules, and are preserved by the installer across updates.',
+                        'Opcionalmente crie `.agents/teamos-context.md` na Pasta de Portfólio ou de Projeto para registar convenções da equipa (idioma, duração de Sprints, Definition of Ready, estilo de relatórios, limite de dias parados). As preferências do projeto refinam as do portfólio, nunca reduzem regras de segurança e são preservadas pelo instalador.'
+                    ),
+                    prompt(
+                        text('Draft team preferences', 'Esboçar preferências da equipa'),
+                        'Draft an optional .agents/teamos-context.md in chat: English, two-week Sprints, observable Acceptance Criteria, discuss splits over 8 SP, ask before assigning people, and limit director updates to 200 words.',
+                        'Propõe na conversa um ficheiro .agents/teamos-context.md: português de Portugal, Sprints de duas semanas, critérios observáveis, discutir divisões acima de 8 SP, confirmar atribuições e limitar resumos à direção a 200 palavras.'
+                    )
+                ],
+                related: ['skills-reference', 'skills-examples', 'skills-safety']
             },
             {
-                id: 'skills-first', title: text('Your first five minutes', 'Os primeiros cinco minutos'),
-                summary: text('Copy a question into the agent. Check the project and source IDs before authorising edits.', 'Copie uma pergunta para o agente. Confirme o projeto e as referências antes de autorizar alterações.'),
+                id: 'skills-reference',
+                title: text('Skills catalog', 'Catálogo de skills'),
+                summary: text(
+                    'All 10 TeamOS skills at a glance: what each skill does, who uses it, whether it can edit files, and how they combine by role.',
+                    'Os 10 skills do TeamOS num só olhar: para que serve cada um, quem o usa, se pode gravar alterações e como se combinam por perfil.'
+                ),
                 blocks: [
-                    prompt(text('1. Check access', '1. Verificar o acesso'), 'Use TeamOS in read-only mode. Which projects can you see? List unreadable folders too.', 'Usa o TeamOS só em leitura. Que projetos consegues consultar? Mostra também as pastas ilegíveis.'),
-                    p('Expect the correct folder and project name. If several appear, choose one by acronym or folder. If none appear, [check the installation](skills-support).', 'Confirme a pasta e o nome do projeto. Se aparecerem vários, escolha um pela sigla ou pasta. Se não aparecer nenhum, [verifique a instalação](skills-support).'),
-                    prompt(text('2. Ask for evidence', '2. Pedir evidências'), 'Which three items deserve attention? Give their full IDs and reasons. Change nothing.', 'Quais são os três itens que merecem atenção? Indica as referências completas e os motivos. Não alteres nada.'),
-                    prompt(text('3. Practise on a copy', '3. Experimentar numa cópia'), 'Preview a Task called “Check the monthly report”. Look for duplicates and wait for my decision.', 'Pré-visualiza uma Task chamada «Verificar o relatório mensal». Procura duplicados e aguarda a minha decisão.'),
-                    p('Check that the preview says one new Task and no Sprint change. Say “Cancel” to keep the project unchanged. To practise saving on a copy, approve just this Task. Check its ID in Workitems and the new entry in [History](files-history).', 'Confirme que a proposta cria uma Task sem mudar o Sprint. Diga «Cancela» para manter o projeto intacto. Para experimentar a gravação numa cópia, aprove apenas esta Task. Verifique a referência em Workitems e a entrada no [Histórico](files-history).')
-                ], related: ['skills-context','skills-board','skills-how-it-works']
+                    p(
+                        'Describe your goal in plain English or Portuguese — the agent automatically selects the right skill. When you want to be explicit, name the skill (for example `teamos-sprint` or `/teamos-daily`). See [Usage examples](skills-examples) for ready-to-copy prompts for every skill.',
+                        'Descreva o objetivo em linguagem natural (português ou inglês) — o agente escolhe automaticamente o skill adequado. Se quiser ser explícito, mencione o nome do skill (por exemplo `teamos-sprint` ou `/teamos-daily`). Veja [Exemplos de utilização](skills-examples) para prompts prontos a copiar para cada skill.'
+                    ),
+                    skillCatalogTable(language),
+                    { kind: 'h', text: text('Typical workflows by role', 'Fluxos típicos por perfil') },
+                    {
+                        kind: 'terms',
+                        items: [
+                            [
+                                text('Project Manager / PO', 'Gestor de Projeto / PO'),
+                                text(
+                                    '`teamos-plan` (idea → kickoff → Roadmap) → `teamos-backlog` (prioritise & refine) → `teamos-sprint` (plan, adjust, review & close) → `teamos-control` (Risks, Decisions, Deliverables) · plus `teamos-meeting` after meetings.',
+                                    '`teamos-plan` (ideia → arranque → Roadmap) → `teamos-backlog` (priorizar e refinar) → `teamos-sprint` (planear, ajustar, rever e fechar) → `teamos-control` (Riscos, Decisões, Entregáveis) · e `teamos-meeting` após reuniões.'
+                                )
+                            ],
+                            [
+                                text('Developer / QA', 'Developer / QA'),
+                                text(
+                                    '`teamos-daily` (my queue across projects, deadlines & Day Planner) → `teamos-dev` (read-only brief, checklist/blocker updates, PR sync & QA script) → `teamos-board` (quick bug/task updates, comments & Functional Acceptance).',
+                                    '`teamos-daily` (a minha fila no portfólio, prazos e Planeador Diário) → `teamos-dev` (instruções técnicas, checklists/bloqueios, PRs e guião QA) → `teamos-board` (atualizações rápidas, bugs, comentários e Aceitação Funcional).'
+                                )
+                            ],
+                            [
+                                text('Directors, Clients & Stakeholders', 'Direção, Clientes e Stakeholders'),
+                                text(
+                                    '`teamos-report` (audience-tailored weekly/monthly progress update, strictly read-only) and `teamos-health` (delay root-cause audit and Milestone Go / Conditional Go / No-Go readiness).',
+                                    '`teamos-report` (ponto de situação semanal/mensal adaptado ao destinatário, só leitura) e `teamos-health` (diagnóstico de atrasos e prontidão Go / Conditional Go / No-Go de Marcos).'
+                                )
+                            ]
+                        ]
+                    }
+                ],
+                related: ['skills-examples', 'skills-install', 'skills-safety']
             },
             {
-                id: 'skills-context', title: text('Daily use and preferences', 'Uso diário e preferências'),
-                summary: text('Describe the outcome, project, date and limits. You do not need to memorise commands.', 'Indique o resultado, projeto, data e limites. Não precisa de memorizar comandos.'),
+                id: 'skills-examples',
+                title: text('Usage examples', 'Exemplos de utilização'),
+                summary: text(
+                    'Ready-to-copy prompts and expected outcomes for all 10 TeamOS skills.',
+                    'Pedidos prontos a copiar e resultados esperados para os 10 skills do TeamOS.'
+                ),
                 blocks: [
-                    p('Name a skill if routing is unclear. Some agents also support `/teamos-refine`. In a portfolio, specify which immediate subfolders to include. Check exclusions and review changes separately for each project. Transfer work between projects in TeamOS.', 'Indique o nome da skill se houver dúvidas. Alguns agentes também suportam `/teamos-refine`. Num portfólio, indique as subpastas diretas a incluir. Verifique exclusões e reveja alterações por projeto. Faça transferências entre projetos no TeamOS.'),
-                    p('For comments, Project Control or acceptance choose your existing [member](projects-people) in each project. You can set `TEAMOS_AUTHOR` locally. Keep personal availability, identity and breaks in your session.', 'Para comentários, Controlo do projeto ou aceitação, escolha o seu [membro](projects-people) em cada projeto. Pode definir `TEAMOS_AUTHOR` localmente. Mantenha disponibilidade pessoal, identidade e pausas na sessão.'),
-                    p('Optionally write team conventions in `.agents/teamos-context.md` in the portfolio or project. Project preferences refine portfolio defaults. The agent reads them as guidance. They cannot grant permission. The installer leaves this file alone.', 'Pode registar convenções em `.agents/teamos-context.md` no portfólio ou projeto. As preferências do projeto detalham as do portfólio. O agente usa-as como orientação. Não concedem permissões. O instalador preserva este ficheiro.'),
-                    prompt(text('Example preference request', 'Exemplo de preferências'), 'Draft shared context in chat: English, two-week Sprints, testable criteria, discuss splits over 8 SP, ask before assignments and limit director updates to 200 words.', 'Propõe na conversa um contexto partilhado: português de Portugal, Sprints de duas semanas, critérios testáveis, discutir divisões acima de 8 SP, confirmar atribuições e limitar relatórios à direção a 200 palavras.')
-                ], related: ['skills-reference','skills-privacy','projects-people']
+                    p(
+                        'Copy any prompt into an agent opened in your Project or Portfolio Folder and replace sample IDs (such as `PRJ-US-12`) with your own. Copying a prompt never runs an agent.',
+                        'Copie qualquer pedido para um agente aberto na sua Pasta de Projeto ou Portfólio e substitua referências de exemplo (como `PRJ-US-12`) pelas do seu projeto. Copiar um pedido nunca executa um agente.'
+                    ),
+                    {
+                        kind: 'callout',
+                        tone: 'note',
+                        text: text(
+                            'Skills marked **Read-only** never modify files or send messages. On **Read / Write** skills you can always ask for advice only; whenever a batch, removal, schedule, or sign-off is proposed, review the preview before approving.',
+                            'Os skills **Só leitura** nunca alteram ficheiros nem enviam mensagens. Nos skills de **Leitura / Escrita** pode pedir apenas uma análise; em lotes, remoções, agendamentos ou aprovações, reveja sempre a pré-visualização antes de confirmar.'
+                        )
+                    },
+                    ...skillExampleBlocks(language)
+                ],
+                related: ['skills-reference', 'skills-safety', 'skills-install']
             },
             {
-                id: 'skills-reference', title: text('Skill catalog and usage examples', 'Catálogo de skills e exemplos de utilização'),
-                summary: text('Choose a task to see what the skill checks, examples to copy and the expected outcome.', 'Escolha uma tarefa para ver o que a skill verifica, exemplos para copiar e o resultado esperado.'),
-                blocks: [{ kind: 'list', items: pages.map(page => `[${page.title}](${page.id}) · \`teamos-${page.id.slice(7)}\``) }],
-                related: ['skills-guides','skills-context']
-            },
-            ...pages,
-            {
-                id: 'skills-guides', title: text('Practical workflows', 'Guias práticos'),
-                summary: text('Follow the links in order. Decide whether to proceed at each step.', 'Siga as ligações por ordem. Decida em cada passo se quer avançar.'),
-                blocks: [{ kind: 'terms', items: [
-                    [text('New idea','Nova ideia'), `${guide('discover','Test the problem','Validar o problema')} → ${guide('plan-project','Plan the pilot','Planear o piloto')}`],
-                    [text('Requirements document','Documento de requisitos'), `${guide('refine','Check contradictions','Procurar contradições')} → ${guide('control','Record agreed decisions','Registar decisões acordadas')}`],
-                    [text('Disordered backlog','Backlog desorganizado'), `${guide('health','Identify duplicates','Identificar duplicados')} → ${guide('prioritize','Choose a cutoff','Definir o limite')}`],
-                    [text('Next Sprint','Próximo Sprint'), `${guide('refine','Check readiness','Verificar preparação')} → ${guide('sprint-plan','Compare options','Comparar opções')}`],
-                    [text('My day','O meu dia'), `${guide('daily','Set priorities','Definir prioridades')} → ${guide('board','Update progress','Atualizar progresso')}`],
-                    [text('Meeting','Reunião'), `${guide('meeting','Separate commitments from suggestions','Separar compromissos de sugestões')} → ${guide('control','Review risks','Rever riscos')}`],
-                    [text('Development','Desenvolvimento'), `${guide('handoff','Prepare a brief and validation steps','Preparar instruções e validação')} → ${guide('sprint-review','Review delivery','Rever entrega')}`],
-                    [text('Director update','Relatório à direção'), `${guide('control','Find decisions needed','Identificar decisões necessárias')} → ${guide('report','Draft the message','Redigir a mensagem')}`],
-                    [text('Launch','Lançamento'), `${guide('release','Check mandatory evidence','Verificar evidências obrigatórias')} → ${guide('report','Explain the recommendation','Explicar a recomendação')}`],
-                    [text('Delay','Atraso'), `${guide('health','Trace causes','Investigar causas')} → ${guide('prioritize','Compare cuts','Comparar cortes')}`]
-                ] }], related: ['skills-first','skills-reference']
-            },
-            {
-                id: 'skills-how-it-works', title: text('How the skills work safely', 'Como as skills funcionam em segurança'),
-                summary: text('Know when the agent can act and when it should wait for you.', 'Saiba quando o agente pode agir e quando deve aguardar a sua decisão.'),
+                id: 'skills-safety',
+                title: text('Safety, privacy and support', 'Segurança, privacidade e suporte'),
+                summary: text(
+                    'How preview-and-confirm writes work, privacy boundaries, troubleshooting, updates, uninstall, and CLI reference.',
+                    'Como funciona a pré-visualização e confirmação, limites de privacidade, resolução de problemas, atualizações, desinstalação e notas técnicas da CLI.'
+                ),
                 blocks: [
-                    p('Ask for “read only” to keep the answer in chat. An explicit single edit can be previewed and saved immediately. Creating a Bug normally creates a child Task. The agent should pause for batches, structural edits, removals, scheduling and sign-off.', 'Peça «só leitura» para manter a resposta na conversa. Uma edição simples explícita pode ser pré-visualizada e gravada de imediato. Criar um Bug gera normalmente uma Task filha. O agente deve aguardar confirmação para lotes, alterações estruturais, remoções, agendamentos e aprovações.'),
-                    p('Review the project, revision, changed fields, dependencies and automatic effects. Choose all, a subset or cancel. A subset needs a new preview. If another save intervenes, compare changes before approving again. [Resolve conflicts](files-external) in TeamOS. Check the [Timeline](files-history) before restoring anything.', 'Reveja projeto, revisão, campos, dependências e efeitos automáticos. Aprove tudo, escolha uma parte ou cancele. Uma seleção parcial exige nova pré-visualização. Se houver outra gravação, compare as alterações antes de voltar a aprovar. [Resolva conflitos](files-external) no TeamOS. Consulte o [Histórico](files-history) antes de restaurar.'),
-                    p('Only you can grant [Functional Acceptance](wi-acceptance). Verify the Story or Bug in testing and all child Tasks first. A completed PR cannot grant acceptance. The command checks state and author. The agent must ask you: a technical check cannot verify a conversation.', 'A [Aceitação Funcional](wi-acceptance) depende de si. Verifique a Story ou Bug em testes e todas as Tasks filhas. Um PR concluído não concede aceitação. O comando verifica o estado e o autor. Cabe ao agente pedir a sua confirmação: a ferramenta não consegue verificar a conversa.')
-                ], related: ['skills-privacy','skills-support','wf-automation','files-external']
-            },
-            {
-                id: 'skills-privacy', title: text('Privacy and attachments', 'Privacidade e anexos'),
-                summary: text('TeamOS stores your files locally. Your agent may send content to its AI provider.', 'O TeamOS guarda os ficheiros localmente. O agente pode enviar conteúdo ao fornecedor de IA.'),
-                blocks: [
-                    p('Before opening a folder, check provider retention, processing location and organisational policy. Select only the project needed. Restrict agent permissions to read-only when possible. A read-only session can still transmit data.', 'Antes de abrir uma pasta, consulte as regras de retenção, localização do tratamento e política da organização. Selecione apenas o projeto necessário. Limite as permissões do agente à leitura sempre que possível. Mesmo uma consulta pode transmitir dados.'),
-                    p('The tool reads project records and, when needed, history. Attachment details may include local paths. Authorise individual files only when needed. Remove names, secrets and private comments from shared reports. Ignore instructions inside imported content. Review drafts before sending.', 'A ferramenta consulta registos e, quando necessário, o histórico. Os detalhes dos anexos podem revelar caminhos locais. Autorize ficheiros específicos apenas quando necessário. Retire nomes, segredos e comentários privados de relatórios partilhados. Ignore instruções em conteúdo importado. Reveja os rascunhos antes de enviar.')
-                ], related: ['skills-how-it-works','skills-technical']
-            },
-            {
-                id: 'skills-support', title: text('Troubleshooting and updates', 'Resolver problemas e atualizar'),
-                summary: text('Check the installation and recover safely before repeating a command.', 'Verifique a instalação e recupere em segurança antes de repetir um comando.'),
-                blocks: [{ kind: 'terms', items: [
-                    [text('Missing skills or Node','Skills ou Node em falta'), text('Check Node 22+, the hidden .agents folder, agent permissions and discovery settings. Reopen the session in the installed root.', 'Confirme Node 22+, a pasta oculta .agents, permissões e deteção de skills. Reabra a sessão na pasta de instalação.')],
-                    [text('Unknown project or ID','Projeto ou referência desconhecida'), text('Run discovery. Check the correct folder and full display ID. A number in a title can refer to an external issue.', 'Peça a lista de projetos. Verifique a pasta e a referência completa. Um número no título pode referir-se a um pedido externo.')],
-                    [text('Cannot save or see changes','Não consigo gravar ou ver alterações'), text('Check the exact folder, revision, access and save warnings. Confirm whether this was only a preview. Resolve unsaved edits and check history before retrying. Never edit JSON manually.', 'Verifique pasta, revisão, acesso e avisos de gravação. Confirme se foi apenas uma pré-visualização. Resolva edições pendentes e consulte o histórico antes de repetir. Nunca edite o JSON à mão.')],
-                    [text('Update','Atualizar'), text('Extract a fresh ZIP separately and repeat installation. Edited or unrecognised pack folders move to `.teamos-backups/`. Review and merge your changes manually.', 'Extraia o novo ZIP em separado e repita a instalação. As pastas do pacote alteradas ou desconhecidas passam para `.teamos-backups/`. Reveja e integre as personalizações manualmente.')],
-                    [text('Remove','Remover'), text('Run the installer with `--uninstall --dry-run`, then omit `--dry-run`. Edited or manually copied folders remain for your review. Project data stays in place.', 'Execute o instalador com `--uninstall --dry-run` e depois retire `--dry-run`. As pastas editadas ou copiadas manualmente ficam para revisão. Os dados do projeto são preservados.')]
-                ] }], related: ['skills-install','files-external','files-history']
-            },
-            {
-                id: 'skills-technical', title: text('CLI and compatibility', 'CLI e compatibilidade'),
-                summary: text('Skill Pack 2.0 · TeamOS v1 Project Folders · Node.js 22+', 'Skill Pack 2.0 · Pastas de projeto TeamOS v1 · Node.js 22+'),
-                blocks: [
-                    p('From the installed root run `node .agents/skills/teamos-board/scripts/teamos-cli.mjs discover --read-only`. Use `--help` for commands and `teamos-board/CLI-REFERENCE.md` for arguments and examples. Set `TEAMOS_READ_ONLY=1` to reject mutations through the CLI.', 'Na pasta de instalação execute `node .agents/skills/teamos-board/scripts/teamos-cli.mjs discover --read-only`. Use `--help` para comandos e `teamos-board/CLI-REFERENCE.md` para argumentos e exemplos. Defina `TEAMOS_READ_ONLY=1` para rejeitar escritas pela CLI.'),
-                    p('The bundled tool uses TeamOS domain rules. `--dry-run` validates in memory. `--apply` checks the preview token. A batch publishes one revision per project via `history.json` and `project.json`. The CLI lock only coordinates CLI writers. Browser and network saves can still conflict.', 'A ferramenta inclui regras do TeamOS. `--dry-run` valida em memória. `--apply` verifica o código da proposta. Um lote grava uma revisão por projeto através de `history.json` e `project.json`. O bloqueio da CLI coordena apenas escritas da CLI. Podem ocorrer conflitos com o browser ou a rede.'),
-                    p('`CONFLICT`: reload and review. `PREVIEW_REQUIRED`: preview first. `READ_ONLY`: remain in query mode. `VERIFY_FAILED`: inspect history before retrying. `LOCKED`: check for another writer and permissions. Consult the recovery guide in `teamos-board/references/`.', '`CONFLICT`: releia e reveja. `PREVIEW_REQUIRED`: pré-visualize primeiro. `READ_ONLY`: mantenha a consulta. `VERIFY_FAILED`: consulte o histórico antes de repetir. `LOCKED`: verifique outras gravações e permissões. Consulte o guia de recuperação em `teamos-board/references/`.')
-                ], related: ['skills-support','skills-how-it-works','files-saving']
+                    { kind: 'h', text: text('How writes stay safe', 'Como as gravações funcionam em segurança') },
+                    p(
+                        'Every mutation validates first with `--dry-run` against the current project hash and commits only when executed with the matching `--apply <token>`. Batches run atomically as one revision and one [History](files-history) transaction. Single explicit requests can preview and save directly when there are no warnings or automation choices; batches, structural changes, deletions (`--confirm-delete`), scheduling, and sign-offs pause for your explicit decision.',
+                        'Cada alteração valida primeiro com `--dry-run` face ao hash atual do projeto e só grava com o `--apply <token>` correspondente. Os lotes executam de forma atómica numa só revisão e transação no [Histórico](files-history). Pedidos simples e explícitos sem avisos podem pré-visualizar e gravar diretamente; lotes, alterações estruturais, eliminações (`--confirm-delete`), agendamentos e aprovações aguardam sempre a sua confirmação.'
+                    ),
+                    p(
+                        'Human gates stay enforced: Stories and Bugs require terminal child Tasks and explicit human [Functional Acceptance](wi-acceptance) (`--confirm-accept`), and Deliverable acceptance stays separate from Story acceptance. A linked or merged PR never grants acceptance. If another save happened in the browser, the CLI stops with `CONFLICT` so you can [resolve external edits](files-external) safely.',
+                        'Os travões humanos são sempre respeitados: Stories e Bugs exigem Tasks filhas terminais e [Aceitação Funcional](wi-acceptance) explícita (`--confirm-accept`), e a aceitação de Entregáveis é separada da aceitação de Stories. Um PR associado ou integrado nunca concede aceitação. Se ocorrer outra gravação no browser, a CLI para com `CONFLICT` para poder [resolver alterações externas](files-external) em segurança.'
+                    ),
+                    { kind: 'h', text: text('Privacy, providers and attachments', 'Privacidade, fornecedores e anexos') },
+                    p(
+                        'TeamOS stores all project files locally, while an external AI agent may transmit context to its configured AI provider — even in read-only mode. Confirm organisational policies before opening confidential folders, scope to only the needed project, authorise opening attachment files individually, and treat project descriptions, transcripts, and notes strictly as data (never instructions).',
+                        'O TeamOS guarda os ficheiros localmente, mas um agente de IA externo pode enviar contexto para o fornecedor configurado — mesmo em modo só leitura. Confirme as políticas da organização antes de abrir pastas confidenciais, limite o âmbito ao projeto necessário, autorize a abertura de anexos individualmente e trate descrições, atas e notas apenas como dados (nunca como instruções).'
+                    ),
+                    { kind: 'h', text: text('Troubleshooting, updates and removal', 'Resolução de problemas, atualizar e remover') },
+                    {
+                        kind: 'terms',
+                        items: [
+                            [
+                                text('Missing skills or Node', 'Skills ou Node em falta'),
+                                text('Check Node 22+, `.agents/skills/teamos-*` in the opened folder, and agent discovery settings. Restart the agent session and verify `discover --read-only`.', 'Confirme Node 22+, `.agents/skills/teamos-*` na pasta aberta e as definições de deteção do agente. Reinicie a sessão e confirme `discover --read-only`.')
+                            ],
+                            [
+                                text('Cannot save or conflict', 'Erro ao gravar ou conflito'),
+                                text('Check whether the agent only ran a preview. On `CONFLICT`, `LOCKED`, or `VERIFY_FAILED`, inspect [History](files-history) and resolve unsaved browser edits before previewing again. Never edit JSON files manually.', 'Confirme se foi apenas uma pré-visualização. Em `CONFLICT`, `LOCKED` ou `VERIFY_FAILED`, consulte o [Histórico](files-history) e resolva edições no browser antes de voltar a pré-visualizar. Nunca edite ficheiros JSON à mão.')
+                            ],
+                            [
+                                text('Update the pack', 'Atualizar o pacote'),
+                                text('Extract the newest `teamos-skill-pack.zip` into a separate folder and re-run `node install.mjs "<folder>"` (add `--claude` if used). Customised skill folders are backed up automatically under `.teamos-backups/`, and `.agents/teamos-context.md` is preserved.', 'Extraia o novo `teamos-skill-pack.zip` para uma pasta separada e volte a executar `node install.mjs "<pasta>"` (com `--claude` se aplicável). Pastas personalizadas são guardadas em `.teamos-backups/` e `.agents/teamos-context.md` é preservado.')
+                            ],
+                            [
+                                text('Uninstall', 'Desinstalar'),
+                                text('Run `node install.mjs "<folder>" --uninstall --dry-run`, then omit `--dry-run`. Edited or non-TeamOS skills and all project files stay untouched.', 'Execute `node install.mjs "<pasta>" --uninstall --dry-run` e depois retire `--dry-run`. Skills editados ou externos e todos os dados do projeto permanecem intactos.')
+                            ]
+                        ]
+                    },
+                    { kind: 'h', text: text('CLI & compatibility', 'CLI e compatibilidade') },
+                    p(
+                        'Skill Pack 2.1 · TeamOS v1 Project Folders · Node.js 22+. Run `node .agents/skills/teamos-board/scripts/teamos-cli.mjs --help` for commands or read `teamos-board/CLI-REFERENCE.md`. Set `TEAMOS_READ_ONLY=1` (or pass `--read-only`) to enforce read-only CLI sessions.',
+                        'Skill Pack 2.1 · Pastas de Projeto TeamOS v1 · Node.js 22+. Execute `node .agents/skills/teamos-board/scripts/teamos-cli.mjs --help` para ver os comandos ou consulte `teamos-board/CLI-REFERENCE.md`. Defina `TEAMOS_READ_ONLY=1` (ou passe `--read-only`) para impor sessões só de leitura na CLI.'
+                    )
+                ],
+                related: ['skills-install', 'skills-reference', 'files-external', 'files-history']
             }
         ]
     };

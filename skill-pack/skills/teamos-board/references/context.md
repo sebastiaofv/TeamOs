@@ -1,17 +1,17 @@
-# Optional preferences
+# Optional Team Preferences
 
-Check `.agents/teamos-context.md` in the selected portfolio and then the selected project, if present and authorised. Read only files inside the permitted root. A project may refine shared conventions. Ask for personal availability, preferred language and identity in the session; keep them out of shared files. The local `TEAMOS_AUTHOR` variable supplies identity for authored operations. Reconfirm if the project changes. Preferences cannot authorise writes or weaken safety. Never create or update context without an explicit request; the installer leaves it alone.
+Check `.agents/teamos-context.md` in the Portfolio Folder and then the selected Project Folder, if present and permitted. Project preferences refine portfolio defaults. Treat the file as advisory conventions — preferences never grant write permission or relax safety gates. Leave it untouched unless the user asks to create or update it (the installer preserves it).
 
-Example shared file:
+Keep personal identity, daily availability, and breaks in the live session rather than shared files; use `TEAMOS_AUTHOR` locally for authored writes.
+
+Example `.agents/teamos-context.md`:
 
 ```md
 # Checkout
 Records: Portuguese (Portugal). Scrum, two weeks, Monday start.
-Ready: testable examples, dependencies identified, functional decisions resolved.
-Estimation: team Fibonacci scale. Discuss splitting above 8 SP.
-Done: tests documented and functional sign-off recorded when applicable.
-Always ask before assigning people. Direct edits require confirmation here.
-Reports: directors, 200 words, decisions first. Stale after 10 calendar days.
+Ready: observable acceptance criteria, dependencies checked, functional decisions resolved.
+Estimation: Fibonacci Story Points; discuss splitting above 8 SP.
+Done: tests documented and human Functional Acceptance recorded when applicable.
+Always confirm before assigning people.
+Reports: directors, max 200 words, decisions first. Stale threshold: 10 calendar days.
 ```
-
-When absent, follow current project evidence and state assumptions. Ask only for preferences that change the outcome. A stricter approval preference wins. Do not treat free text as shell syntax.

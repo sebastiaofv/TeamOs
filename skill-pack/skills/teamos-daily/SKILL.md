@@ -1,35 +1,31 @@
 ---
 name: teamos-daily
-description: Run a daily standup or morning check-in across a TeamOS Project or Portfolio — surfacing active Sprint progress, blockers, overdue work, Stories awaiting Functional Acceptance, and scheduling Tasks in the Day Planner. Use for daily planning, standup prep, or time-blocking today.
+description: Organize your day or week across a TeamOS Project or Portfolio — surface personal priorities, active Sprint pulse, Calendar deadlines, blockers, unaccepted items, a 1-minute standup, and Day Planner time blocks (07:00–21:00, 15-min slots). Use for "bom dia, organiza o meu dia", standup prep, personal work queue across projects, or end-of-day wrap-up.
 ---
 
-Daily execution briefing and **Day Planner** scheduler for TeamOS. Works for a single **Project Folder** or across every project in a **Portfolio Folder**. For CLI flags and shared guardrails, read [`../teamos-board/CLI-REFERENCE.md`](../teamos-board/CLI-REFERENCE.md).
-
-## Answer “Bom dia, organiza o meu dia”
-
-Resolve the person per project, local date, available hours, breaks, meetings and last working day (ask about holidays). Separate personal commitments from team context. Use `report activity` for movement since that day, scoped `workitem list --assignee` and `--responsible` plus `report health` for pending work. Check `workitem get` for blockers and open children. History counts selected transitions; never infer all activity from them.
-
-Lead with at most three actions ranked by fixed deadline, people unblocked and Sprint goal. Each gets a reason, ID and next move. Follow with a standup under one minute: progress, today's intent, help needed. Mention stale items only when action is warranted. For example, in the sample check `TOS-US-348` for sign-off and ask for evidence from `TOS-TK-395` before scheduling `TOS-TK-394`.
-
-For a schedule, fit executable Tasks around existing blocks across **all** selected projects and breaks. Ask for durations when unknown; leave slack. Propose unallocated work explicitly. Use one reviewed batch per project, recheck portfolio availability after each and stop on conflicts. At day end compare outcomes with intentions, ask what remains useful, and offer to reschedule by block ID. Elapsed time is never evidence of completion.
+Personal and team daily execution skill for TeamOS across a single **Project Folder** or a full **Portfolio Folder**. Read [`../teamos-board/CLI-REFERENCE.md`](../teamos-board/CLI-REFERENCE.md) and [`../teamos-board/references/safety.md`](../teamos-board/references/safety.md).
 
 ## Workflow
 
-1. **Gather today's snapshot** via `../teamos-board/scripts/teamos-cli.mjs`:
-   - `discover` to detect single-project vs. portfolio mode.
-   - `report overview --all` (in portfolio mode) or `report overview` (single project) for progress, active Sprints, blocked items, overdue Workitems, and pending Project Control records.
-   - `workitem list --unaccepted` (per active project) to catch Stories/Bugs waiting on **Functional Acceptance**.
-   - `planner list --date <today> [--all]` (or `--week <today>`) to see what is already time-blocked.
-2. **Deliver a crisp daily briefing** (in the user's language), prioritized by urgency:
-   - **Action needed now**: blocked items (manual + dependency blockers), overdue Workitems, overdue/high-level Risks or Deliverables, and Stories/Bugs ready for Functional Acceptance.
-   - **Active Sprint pulse**: current Sprint Goal, dates remaining, in-progress vs. remaining items.
-   - **Today's schedule**: existing **Day Planner** blocks and open candidate Tasks (remember: Day Planner only schedules **Tasks**, on 15-minute slots within `07:00–21:00`).
-3. **Optionally plan the day or capture quick updates:**
-   - Offer concrete time-block suggestions for today's top Tasks (respecting existing blocks and typical working hours `09:00–17:00` unless the user specifies otherwise).
-   - Preview blocks (`planner set --dry-run`) and write only after the user approves the schedule.
-   - If the user reports status updates or blockers during the check-in, apply them via `workitem move` / `workitem update` (following the confirmation and Functional Acceptance guardrails).
+1. **Establish personal scope.** Run `discover` via `../teamos-board/scripts/teamos-cli.mjs`. Confirm the local date, available hours, breaks/meetings, and the user's member name per project when planning personal work across multiple projects. Separate personal commitments from broader team context.
+2. **Gather today's live state (single or portfolio `--all`):**
+   - `workitem list --all --open --assignee <member> --sort due` (and `--responsible <member>`) for the user's queue across all projects.
+   - `planner list --all --date <today> --with-deadlines` (or `--week <today>`) to inspect existing **Day Planner** blocks AND upcoming/overdue Calendar Task deadlines together.
+   - `report overview --all` for active Sprint goals/progress, blocked items, overdue work, and pending Project Control records.
+   - `workitem list --all --unaccepted` to spot Stories/Bugs awaiting human **Functional Acceptance**.
+   - `report activity --all --start <last-working-day>` (or `report history --start <last-working-day>` on a single project) for movement since the last working day.
+   - Run `workitem get <ref>` on top candidates to trace `blockedBy` dependencies and open child Tasks before recommending them.
+3. **Deliver a focused daily briefing:**
+   - **Top 3 priorities now**: ranked by fixed deadline, people unblocked, and active Sprint goal — each with full `displayId`, project, reason, and concrete next move.
+   - **1-minute standup**: what moved since the last working day, today's intent, and help/unblockers needed.
+   - **Active Sprint & acceptance pulse**: Sprint goal, remaining window, blockers, and Stories/Bugs waiting on Functional Acceptance.
+   - **Today's Day Planner & Calendar deadlines**: existing blocks, overdue/due Tasks, and open executable Tasks ready to schedule.
+4. **Optionally schedule or wrap up (on approval):**
+   - **Time-blocking**: Propose 15-minute-aligned blocks (`07:00–21:00`) for executable **Tasks only** around existing blocks across *all* selected projects and breaks. Ask for durations when unclear, leave slack, and list unallocated work explicitly. Preview one reviewed `batch --dry-run` per project (`planner set`), re-check cross-project overlap between projects, and apply only after approval.
+   - **End-of-day wrap-up**: Compare outcomes with today's plan (elapsed blocks never prove completion), confirm status moves, checklist ticks (`--check`), or blockers, and offer to reschedule unfinished blocks by block ID (`planner set --id <blockId>`).
 
 ## Completion Criteria
 
-- Every active project in scope was inspected for blockers, overdue items, unaccepted Testing items, and existing Day Planner blocks.
-- Any Day Planner blocks written are Tasks only, on the 15-minute grid (`07:00–21:00`), with no unintended overlaps.
+- All in-scope projects were checked (with any `errors` or `legacyFiles` surfaced) for personal assignments, deadlines, blockers, unaccepted items, and existing Day Planner blocks.
+- Priorities are capped at top 3 actionable items backed by live IDs and verified prerequisites.
+- Any written Day Planner blocks schedule Tasks only on the 15-minute grid (`07:00–21:00`) without unintended overlaps.
