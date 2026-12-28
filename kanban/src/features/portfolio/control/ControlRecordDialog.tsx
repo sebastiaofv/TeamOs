@@ -2,6 +2,9 @@ import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { DeleteMenu } from '@/shared/ui/DeleteMenu';
 import { useProjectHistory } from '@/features/portfolio/hooks/useProjectHistory';
 import { DateInput } from '@/shared/ui/DateInput';
+import { FormattedText } from '@/shared/ui/FormattedText';
+import { FormattedTextField } from '@/shared/ui/FormattedTextField';
+import type { ControlTextField } from './controlText';
 import { SaveButton, SaveIndicator } from '@/features/portfolio/projects/ProjectSaveStatus';
 import { formatTimestamp } from '@/domain/dates';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
@@ -67,7 +70,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     // Handle it before document listeners so closing the child preserves the parent draft.
     useLayoutEffect(() => {
         const onEscape = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape' || (event.target instanceof Element && (event.target.closest('.comment-image-viewer') || event.target.closest('.task-transfer-options')))) return;
+            if (event.key !== 'Escape' || (event.target instanceof Element && event.target.closest('.comment-image-viewer, .task-transfer-options, .rt-color-popover'))) return;
             escapeAnswersAppMessage(event);
             if (event.defaultPrevented) return;
             event.preventDefault(); event.stopPropagation();
@@ -112,11 +115,24 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     useLayoutEffect(() => {
         if (editing && !readonly) titleRef.current?.focus();
     }, [editing, readonly]);
-    const field = (key: keyof ControlRecord, type: 'text' | 'date' | 'textarea' = 'text') => {
-        const mainField = ['title', 'description', 'rationale', 'mitigationPlan', 'contingencyPlan', 'actualImpact'].includes(key);
-        if (mainField && !editing) return <section className="workitem-section" key={key}><h3>{t(`control.${key}` as TranslationKey)}</h3><p className="detail-value">{String(draft[key]) || '—'}</p></section>;
-        const props = { id: `control-${key}`, 'aria-label': t(`control.${key}` as TranslationKey), value: String(draft[key]), disabled: readonly || busy, onBlur: () => { if (!editing && !mainField && draft[key] !== record?.[key]) void save(draft, false); }, onChange: (event: { target: { value: string } }) => setDraft((current) => ({ ...current, [key]: event.target.value })) };
-        return <div className="form-group" key={key}><label htmlFor={props.id}>{t(`control.${key}` as TranslationKey)}</label>{type === 'textarea' ? <textarea {...props} rows={3} maxLength={10000} /> : type === 'date' ? <DateInput {...props} /> : <input {...props} ref={key === 'title' ? titleRef : undefined} type={type} maxLength={key === 'title' ? 200 : 500} required={key === 'title' && tab === 'details'} />}</div>;
+    const longText = (key: ControlTextField) => {
+        const label = t(`control.${key}`);
+        const id = `control-${key}`;
+        if (!editing || readonly) return <section className="workitem-section" key={key}>
+            <h3>{label}</h3>
+            <FormattedText className="detail-value" text={draft[key]} emptyText="—" />
+        </section>;
+        return <div className="form-group" key={key}>
+            <label htmlFor={id}>{label}</label>
+            <FormattedTextField id={id} label={label} value={draft[key]} disabled={busy} maxLength={10000}
+                onChange={value => setDraft(current => ({ ...current, [key]: value }))} />
+        </div>;
+    };
+    const field = (key: 'title' | 'decisionMaker' | 'validator' | Extract<keyof ControlRecord, `${string}Date`>, type: 'text' | 'date' = 'text') => {
+        const label = t(`control.${key}`);
+        if (key === 'title' && !editing) return <section className="workitem-section" key={key}><h3>{label}</h3><p className="detail-value">{draft.title || '—'}</p></section>;
+        const props = { id: `control-${key}`, 'aria-label': label, value: draft[key], disabled: readonly || busy, onBlur: () => { if (!editing && draft[key] !== record?.[key]) void save(draft, false); }, onChange: (event: { target: { value: string } }) => setDraft((current) => ({ ...current, [key]: event.target.value })) };
+        return <div className="form-group" key={key}><label htmlFor={props.id}>{label}</label>{type === 'date' ? <DateInput {...props} /> : <input {...props} ref={key === 'title' ? titleRef : undefined} type={type} maxLength={key === 'title' ? 200 : 500} required={key === 'title' && tab === 'details'} />}</div>;
     };
     function update(next: ControlRecord) {
         setDraft(next);
@@ -152,8 +168,8 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                         <div className="workitem-overview">
                             <div className="workitem-main">
                                 {field('title')}
-                                {field('description', 'textarea')}
-                                {activeKind === 'decisions' && field('rationale', 'textarea')}
+                                {longText('description')}
+                                {activeKind === 'decisions' && longText('rationale')}
                                 <ControlRelated boardId={boardId} data={data} value={draft.related} onChange={!editing || readonly || busy ? undefined : (related) => setDraft({ ...draft, related })} onNavigate={onClose} />
                             </div>
                             <aside className="workitem-sidebar" aria-label={t('workitems.properties')}>
@@ -190,7 +206,11 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                             </aside>
                         </div>
                     </div>
-                    {activeKind === 'risks' && <div role="tabpanel" id="control-panel-response" aria-labelledby="control-tab-response" hidden={tab !== 'response'} className="control-response">{field('mitigationPlan', 'textarea')}{field('contingencyPlan', 'textarea')}{field('actualImpact', 'textarea')}</div>}
+                    {activeKind === 'risks' && <div role="tabpanel" id="control-panel-response" aria-labelledby="control-tab-response" hidden={tab !== 'response'} className="control-response">
+                        {longText('mitigationPlan')}
+                        {longText('contingencyPlan')}
+                        {longText('actualImpact')}
+                    </div>}
                     {error && <p role="alert">{error}</p>}
                 </form>
                 {tab === 'attachments' && <div role="tabpanel" id="control-panel-attachments" aria-labelledby="control-tab-attachments" tabIndex={0} className="control-tab-panel"><ControlAttachments boardId={boardId} data={data} recordId={record?.id} attachments={attachmentItems} readOnly={readonly} editing={editing} author={effectiveAuthor} onAuthorChange={setAuthor} onDraftChange={(attachments) => setDraft((current) => ({ ...current, attachments }))} onSaved={(saved) => { setDraft(structuredClone(saved)); onSaved?.(saved); }} /></div>}

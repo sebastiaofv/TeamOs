@@ -1,10 +1,13 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { seedControlProject } from '../support/control';
 import {
+    confirmCsvExport,
     gotoApp,
     portfolioCard,
     readSavedBoard,
     seedPortfolioBoards,
     selectTableView,
+    showTimeline,
     toggleLanguage,
     toggleTheme,
     waitForBoardWrites
@@ -25,6 +28,121 @@ async function selectRange(textarea: Locator, start: number, end: number) {
         node.dispatchEvent(new Event('select', { bubbles: true }));
     }, { start, end });
 }
+
+test.describe('Project Control formatting (issue #130)', () => {
+    test('risk formatting survives tab changes, saving, history and read-only reopening', async ({ page }) => {
+        await seedControlProject(page);
+        const open = page.getByRole('button', { name: 'Supplier availability', exact: true });
+        await open.click();
+        const modal = page.locator('.control-modal');
+        await modal.getByRole('button', { name: 'Edit', exact: true }).click();
+        const description = modal.locator('#control-description');
+        const editor = modal.locator('[data-field-id="control-description"]');
+        await description.fill('a'.repeat(10000));
+        await selectRange(description, 0, 3);
+        await description.press('Control+b');
+        await expect(description).toHaveValue('a'.repeat(10000));
+        await description.fill('Supplier delay\n<img src=x>');
+        await selectRange(description, 0, 8);
+        await description.press('Control+b');
+        await expect(description).toHaveValue('**Supplier** delay\n<img src=x>');
+        await editor.locator('[data-format-action=bold]').click();
+        await expect(description).toHaveValue('Supplier delay\n<img src=x>');
+        await editor.locator('[data-format-action=color]').click();
+        await expect(page.locator('.rt-color-popover')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.rt-color-popover')).toBeHidden();
+        await expect(modal).toBeVisible();
+        await editor.locator('[data-format-action=color]').click();
+        await page.locator('[data-color-choice=blue]').click();
+        await editor.locator('[data-format-action=preview]').click();
+        await expect(editor.locator('.rt-color-blue')).toHaveText('Supplier');
+        await modal.locator('#control-tab-response').click();
+        await expect(modal.getByRole('toolbar')).toHaveCount(3);
+        await modal.locator('#control-mitigationPlan').fill('- Check **stock**\n- Call buyer');
+        await modal.locator('#control-contingencyPlan').fill('++Switch++');
+        await modal.locator('#control-actualImpact').fill('~~None~~');
+        await modal.locator('#control-tab-details').click();
+        await expect(editor.locator('.rt-color-blue')).toHaveText('Supplier');
+        await modal.getByRole('button', { name: 'Save', exact: true }).click();
+        await waitForBoardWrites(page);
+        const saved = await readSavedBoard(page, 'control');
+        expect(saved.extensions.projectControl.records).toContainEqual(expect.objectContaining({
+            id: 'ATL-RK-1', description: '[color:blue]Supplier[/color] delay\n<img src=x>'
+        }));
+
+        const search = page.locator('#control-risks-search');
+        await search.fill('check stock');
+        await expect(open).toBeVisible();
+        await page.locator('#tableColumns-control-risks > button').click();
+        await page.locator('[data-column-choice=description]').getByRole('button', { name: /^Show / }).click();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.control-table td[data-column=description]')).toHaveText('Supplier delay <img src=x>');
+        await page.locator('#tableExportCsv-control-risks').click();
+        const download = page.waitForEvent('download');
+        await confirmCsvExport(page, ';');
+        const csv = await (await download).createReadStream();
+        let contents = '';
+        for await (const chunk of csv) contents += chunk.toString();
+        expect(contents).toContain('Supplier delay\n<img src=x>');
+        expect(contents).not.toContain('[color:');
+        await search.clear();
+
+        const checkDetails = async () => {
+            await open.click();
+            await expect(modal.locator('.formatted-text .rt-color-blue')).toHaveText('Supplier');
+            await expect(modal.locator('.formatted-text img, .rt-editor, .modal-footer .btn-primary')).toHaveCount(0);
+            await expect(modal.locator('.formatted-text br')).toHaveCount(1);
+            await modal.locator('#control-tab-response').click();
+            await expect(modal.locator('li strong')).toHaveText('stock');
+            await expect(modal.locator('.formatted-text u')).toHaveText('Switch');
+            await expect(modal.locator('.formatted-text s')).toHaveText('None');
+        };
+        await open.click();
+        await modal.getByLabel('Status', { exact: true }).selectOption('in-mitigation');
+        await modal.locator('.modal-close').click();
+        await waitForBoardWrites(page, 2);
+        await showTimeline(page);
+        await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
+        await page.locator('.timeline-event-item[data-event-index="1"]').click();
+        await checkDetails();
+        await modal.locator('.modal-close').click();
+        await gotoApp(page);
+        await seedPortfolioBoards(page, [{ id: 'readonly', title: 'Reopened', hasHandle: false, tasks: saved.board.tasks, extensions: saved.extensions }], { selectedBoardId: 'readonly' });
+        await page.locator('[data-view-mode=control]').click();
+        await checkDetails();
+    });
+
+    for (const style of ['Classic', 'Modern'] as const) for (const mode of ['light', 'dark']) {
+        test(`new decisions and deliverables support ${style} ${mode} on desktop and phone`, async ({ page }) => {
+            await seedControlProject(page);
+            await chooseTheme(page, style);
+            if (await page.locator('html').getAttribute('data-theme') !== mode) await toggleTheme(page);
+            await page.locator('#tableCreateRecord-control-risks').click();
+            await page.locator('#control-kind').selectOption('deliverables');
+            const modal = page.locator('.control-modal');
+            await expect(modal.getByRole('toolbar')).toHaveCount(1);
+            await modal.getByRole('button', { name: 'Bold', exact: true }).click();
+            await expect(modal.locator('#control-description')).toHaveValue('****');
+            await modal.locator('.modal-close').click();
+            await page.setViewportSize({ width: 390, height: 844 });
+            await toggleLanguage(page);
+            await page.locator('#control-decisions-tab').click();
+            await page.locator('#tableCreateRecord-control-decisions').click();
+            await expect(modal.getByRole('toolbar')).toHaveCount(2);
+            await modal.locator('#control-title').fill('Decisão técnica');
+            const rationale = modal.getByLabel('Fundamentação', { exact: true });
+            await rationale.fill('Compatibilidade');
+            await rationale.selectText();
+            await modal.locator('[data-field-id=control-rationale]').getByRole('button', { name: 'Negrito' }).click();
+            await expect(rationale).toHaveValue('**Compatibilidade**');
+            expect(await modal.locator('.rt-toolbar, .modal-body').evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth))).toBe(true);
+            await modal.getByRole('button', { name: 'Guardar', exact: true }).click();
+            await page.getByRole('button', { name: 'Decisão técnica', exact: true }).click();
+            await expect(modal.locator('.formatted-text strong')).toHaveText('Compatibilidade');
+        });
+    }
+});
 
 test.describe('workitem text formatting toolbar (issue #113)', () => {
     test.beforeEach(async ({ page }) => {
