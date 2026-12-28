@@ -6,7 +6,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import type { DialogPropsByName } from '@/features/portfolio/types';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { closeDialog } from '@/app/overlays/dialogs';
-import { createProjectIdentity, PROJECT_STATUSES, projectNameKey } from '@/domain/projectData';
+import { createProjectIdentity, isValidProjectAcronym, PROJECT_ACRONYM_LENGTH, PROJECT_STATUSES, projectNameKey } from '@/domain/projectData';
 import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
 import { keepOpenOnUndoToast } from '@/shared/ui/dialogs/keepOpenOnUndoToast';
 import { escapeAnswersAppMessage } from '@/shared/ui/dialogs/escapeAnswersAppMessage';
@@ -40,6 +40,8 @@ function ProjectSettingsForm({ vm, closeRef }: { vm: DialogPropsByName['projectS
     const [memberError, setMemberError] = useState('');
     const [tag, setTag] = useState('');
     const [error, setError] = useState('');
+    const initialAcronym = vm.data.extensions.project?.acronym;
+    const keepingLegacyAcronym = Boolean(!vm.onCreate && initialAcronym && project.acronym === initialAcronym && !isValidProjectAcronym(initialAcronym));
     const controls = vm.data.extensions.projectControl?.records || [];
     const memberUsed = (id: string) => {
         const name = vm.data.extensions.project?.members.find((member) => member.id === id)?.name || '';
@@ -106,7 +108,7 @@ function ProjectSettingsForm({ vm, closeRef }: { vm: DialogPropsByName['projectS
                         </div>
                         <div className="form-group">
                             <label htmlFor="projectAcronym" className={vm.onCreate ? 'required' : undefined}>{t('project.acronym')}</label>
-                            <input id="projectAcronym" value={project.acronym || ''} maxLength={4} pattern="[A-Z]{1,4}" required={Boolean(vm.onCreate || vm.data.extensions.project?.acronym)} aria-describedby="projectAcronymHelp" onChange={(event) => { const acronym = event.target.value.toUpperCase(); setProject({ ...project, acronym: acronym || undefined }); }} />
+                            <input id="projectAcronym" value={project.acronym || ''} maxLength={PROJECT_ACRONYM_LENGTH} minLength={keepingLegacyAcronym ? undefined : PROJECT_ACRONYM_LENGTH} pattern={keepingLegacyAcronym ? '[A-Z]{1,4}' : '[A-Z]{4}'} title={t('project.error.acronym')} required={Boolean(vm.onCreate || initialAcronym)} aria-describedby="projectAcronymHelp" onChange={(event) => { const acronym = event.target.value.toUpperCase(); setProject({ ...project, acronym: acronym || undefined }); }} />
                             <p id="projectAcronymHelp">{t('project.acronymHelp')}</p>
                         </div>
                         <div className="form-group">

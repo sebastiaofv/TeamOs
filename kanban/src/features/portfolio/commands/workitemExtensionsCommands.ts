@@ -7,7 +7,7 @@ import { CommentError } from '@/domain/commentImages';
 import { buildComment, getComments, validateCommentInput, type CommentInput } from '@/domain/comments';
 import { allPermanentRelations, assertPermanentGraph, referenceFor, relationPairKey } from '@/domain/permanentRelations';
 import { controlRecords, parseProjectControl, saveControlRecord, type ControlRecord } from '@/domain/projectControl';
-import { ProjectDataError } from '@/domain/projectData';
+import { isValidProjectAcronym, ProjectDataError } from '@/domain/projectData';
 import { parsePullRequestLinks, PullRequestLinkError } from '@/domain/pullRequests';
 import { areSerializableValuesEqual, cloneSerializable } from '@/domain/serializable';
 import { createBoardStateSnapshot } from '@/domain/serialize';
@@ -205,8 +205,9 @@ export function createWorkitemExtensionActions(
             const before = controlRecords(data).find((record) => record.id === input.id);
             if (before && before.updatedAt !== input.updatedAt) throw new Error(translateCurrent('control.stale'));
             if (!input.id && !data.extensions.project?.acronym) {
-                if (!data.extensions.project || !/^[A-Z]{1,4}$/.test(acronym || '')) throw new ProjectDataError('acronym');
-                data.extensions.project.acronym = acronym;
+                const normalized = (acronym || '').trim().toUpperCase();
+                if (!data.extensions.project || !isValidProjectAcronym(normalized)) throw new ProjectDataError('acronym');
+                data.extensions.project.acronym = normalized;
             }
             const saved = saveControlRecord(data, input, author);
             savedRecord = saved;
