@@ -1,0 +1,3 @@
+# Preserve compiler output, including whitespace inside bundled string literals.
+build/dist/** -whitespace linguist-generated=true
+build/dist-standalone/** -whitespace linguist-generated=true

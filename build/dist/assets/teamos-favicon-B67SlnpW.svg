@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="300 -8 264 264">
+<style>
+  .left { fill: #062E65; }
+  .right { fill: #0866D0; }
+  .overlap { fill: #063B7A; opacity: .94; }
+  @media (prefers-color-scheme: dark) {
+    .left { fill: #B9D7FF; }
+    .right { fill: #64A8FF; }
+    .overlap { fill: #8DBFFF; }
+  }
+</style>
+<g class="left">
+  <path d="M309 165 C309 127 340 99 378 99 C417 99 448 127 448 165 V219 H414 V165 C414 145 398 130 378 130 C357 130 343 145 343 165 V219 H309 Z"/>
+  <circle cx="388.5" cy="57" r="27.5"/>
+</g>
+<g class="right">
+  <path d="M414 165 C414 127 445 99 484 99 C525 99 555 128 555 165 V219 H521 V165 C521 145 506 130 484 130 C463 130 448 145 448 165 V219 H414 Z"/>
+  <circle cx="495.5" cy="57" r="27.5"/>
+</g>
+<path class="overlap" d="M430.8 120.7 C442.3 133.6 448 147.8 448 165 V219 H414 V165 C414 146.3 420.7 130.2 430.8 120.7 Z"/>
+</svg>

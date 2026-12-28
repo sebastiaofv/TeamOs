@@ -1,12 +1,12 @@
 # TeamOS Kanban: test every change, and publish the built app from main.
 #
-# - Pull requests and pushes touching kanban/: lint, typecheck, unit tests and
+# - Pull requests and pushes touching src/ or build/: lint, typecheck, unit tests and
 #   Playwright end-to-end tests. Visual snapshot tests are skipped here: their
 #   baselines are recorded on macOS and differ pixel-for-pixel on Linux, so run
 #   them locally with `npm test`.
 # - Pushes to main (and manual runs on main): the build the tests ran against
 #   is handed to the release job, which updates the "kanban-latest" GitHub
-#   Release in place with the standalone HTML file and a zip of dist/.
+#   Release in place with the standalone HTML file and a zip of build/dist/.
 
 name: Kanban CI
 
@@ -14,11 +14,13 @@ on:
   push:
     branches: [main]
     paths:
-      - 'kanban/**'
+      - 'src/**'
+      - 'build/**'
       - '.github/workflows/kanban.yml'
   pull_request:
     paths:
-      - 'kanban/**'
+      - 'src/**'
+      - 'build/**'
       - '.github/workflows/kanban.yml'
   workflow_dispatch:
 
@@ -33,7 +35,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: kanban
+    working-directory: src
 
 env:
   # The prepare script installs git hooks; they are not needed in CI.
@@ -51,7 +53,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: kanban/package-lock.json
+          cache-dependency-path: src/package-lock.json
 
       - run: npm ci
       - run: npm run lint
@@ -77,7 +79,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      # Playwright's webServer builds dist/ and dist-standalone/ before the run.
+      # Playwright's webServer builds both distributions under build/ before the run.
       - name: End-to-end tests
         env:
           NODE_OPTIONS: --max-old-space-size=4096
@@ -89,19 +91,25 @@ jobs:
         with:
           name: playwright-report
           path: |
-            kanban/playwright-report/
-            kanban/test-results/
+            src/playwright-report/
+            src/test-results/
           retention-days: 14
 
       # Hand the tested build to the release job instead of rebuilding there.
+      - name: Verify release entry points
+        working-directory: .
+        run: |
+          test -s build/dist/index.html
+          test -s build/dist-standalone/index.html
+
       - name: Upload tested build
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kanban-build
           path: |
-            kanban/dist/
-            kanban/dist-standalone/
+            build/dist/
+            build/dist-standalone/
           if-no-files-found: error
           retention-days: 1
 
@@ -143,7 +151,7 @@ jobs:
           Built from ${GITHUB_SHA::7} on $(date -u +'%Y-%m-%d %H:%M UTC').
 
           - **teamos-kanban.html**: the whole app in one file. Download it and open it in a Chromium-based browser.
-          - **teamos-kanban-dist.zip**: the regular build (\`dist/\`) for serving from a web server.
+          - **teamos-kanban-dist.zip**: the regular build (\`build/dist/\`) for serving from a web server.
           EOF
           title="TeamOS Kanban (latest build)"
 
