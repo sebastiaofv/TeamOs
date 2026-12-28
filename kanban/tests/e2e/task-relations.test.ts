@@ -34,6 +34,8 @@ test('compact relation groups show current status and responsible first names, n
   await openTaskEditor(page, 'Blocker');
   await page.locator('#taskModal').getByLabel('Responsible', { exact: true }).selectOption('Rui Manuel Silva');
   await page.locator('#taskModalSaveBtn').click();
+  await expect(page.locator('#taskDetailModal')).toBeVisible();
+  await page.locator('#taskDetailModalCloseBtn').click();
   await portfolioCard(page, 'Blocker').hover();
   await page.keyboard.press('4');
   await expect.poll(async () => (await readSavedBoard(page, 'p1')).board.tasks[1].status).toBe('done');

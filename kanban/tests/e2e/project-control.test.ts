@@ -307,11 +307,14 @@ test('legacy projects configure their acronym when creating the first control re
     await dialog(page).getByLabel('Title', { exact: true }).fill('Legacy risk');
     await dialog(page).getByLabel('Project Acronym', { exact: true }).fill('LEG');
     await dialog(page).getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog(page)).toHaveCount(1);
+    await dialog(page).getByLabel('Project Acronym', { exact: true }).fill('LEGC');
+    await dialog(page).getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog(page)).toHaveCount(0);
     await waitForBoardWrites(page);
     const saved = await readSavedBoard(page, 'legacy');
-    expect(saved.extensions.project.acronym).toBe('LEG');
-    expect(saved.extensions.projectControl.records[0].id).toBe('LEG-RK-1');
+    expect(saved.extensions.project.acronym).toBe('LEGC');
+    expect(saved.extensions.projectControl.records[0].id).toBe('LEGC-RK-1');
 });
 
 for (const width of [1280, 390]) test(`milestones show child rows and can associate existing records at ${width}px`, async ({ page }, testInfo) => {

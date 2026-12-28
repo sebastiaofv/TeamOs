@@ -171,4 +171,21 @@ describe('buildPaletteModel', () => {
     expect(model.sections.map((section) => section.id)).toEqual(['filter', 'create']);
     expect(model.sections[1].items[0].action).toEqual({ type: 'setQuery', query: '+ zzzz' });
   });
+
+  it('finds tasks by plain words inside formatted descriptions', () => {
+    const state = createAppStore(fromAny({
+      portfolioBoards: [
+        board('web', 'Website', [
+          { id: 21, title: 'Payment rollout', status: 'to-do', description: '**Gateway** [color:blue]retry[/color] ++logic++' }
+        ])
+      ],
+      portfolioTimelineSelection: { boardId: '', eventIndex: null }
+    })).getState();
+    const model = buildPaletteModel(input({
+      query: 'gateway retry logic',
+      boards: state.portfolioBoards,
+      rows: state.portfolioTasks
+    }));
+    expect(labels(model, 'tasks')).toEqual(['Payment rollout']);
+  });
 });

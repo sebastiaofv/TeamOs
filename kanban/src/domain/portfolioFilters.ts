@@ -11,6 +11,7 @@ import { EFFORT_BUCKETS } from './constants';
 import { normalizeAssignee, normalizePortfolioBlockedFilter, taskAssignees } from './task';
 import { getDependencyBlockedTaskIds } from './taskRelations';
 import { matchesPeopleFilter } from './peopleFilters';
+import { stripTextFormatting } from './formattedText';
 
 export type PortfolioFilterName = keyof PortfolioFilters;
 
@@ -104,6 +105,6 @@ export function taskMatchesPortfolioFilters(task: Task, filters: PortfolioFilter
         if ((filters.dependencyBlocked === 'blocked') !== dependency) return false;
     }
     const search = filters.search.trim().toLowerCase();
-    return !search || [String(task.id), task.displayId || '', task.title || '', task.description || '', workitemType(task), ...(data?.board ? [parentOf(data as BoardData, task), epicOf(data as BoardData, task)].flatMap((item) => item ? [String(item.id), item.title] : []) : [])]
+    return !search || [String(task.id), task.displayId || '', task.title || '', task.description || '', stripTextFormatting(task.description || ''), workitemType(task), ...(data?.board ? [parentOf(data as BoardData, task), epicOf(data as BoardData, task)].flatMap((item) => item ? [String(item.id), item.title] : []) : [])]
         .some((value) => value.toLowerCase().includes(search));
 }
