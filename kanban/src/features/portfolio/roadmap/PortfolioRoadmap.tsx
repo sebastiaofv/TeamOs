@@ -9,6 +9,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useShallow } from 'zustand/react/shallow';
 import type { PortfolioRoadmapViewModel, RoadmapMilestoneMarker, RoadmapPlanningRow, RoadmapWorkScope, RoadmapProjectGroup } from '@/features/portfolio/types';
 import { useAppStore } from '@/features/portfolio/state/store';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
 import { buildPortfolioRoadmapView } from '@/features/portfolio/queries/portfolioRoadmapViews';
 import { formatRoadmapDateRange, getRoadmapAxisTicks, getRoadmapYearTicks, getRoadmapTimelinePlacement, getRoadmapTodayMarker } from '@/domain/roadmap';
@@ -195,7 +196,7 @@ function MilestoneDialog({ marker, view, canEdit, close }: { marker?: RoadmapMil
 
 function PortfolioRoadmapView({ view }: { view: PortfolioRoadmapViewModel }) {
     const { t, language } = useI18n();
-    const canEdit = useAppStore((state) => Boolean(state.portfolioBoards.find((board) => board.id === view.boardId)?.handle)) && !view.historical;
+    const canEdit = useAppStore((state) => isBoardWritableForIdentity(state.portfolioBoards.find((board) => board.id === view.boardId), state.projectIdentityByBoardId)) && !view.historical;
     const milestoneId = useAppStore((state) => state.portfolioRoadmapMilestoneByBoardId[view.boardId] || '');
     const setMilestoneId = (id: string) => selectRoadmapMilestone(view.boardId, id);
     const [labelWidth, setLabelWidth] = useState<number | null>(null);

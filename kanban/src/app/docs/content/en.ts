@@ -280,6 +280,9 @@ export const DOCS_EN: DocSection[] = [
                     ] },
                     { kind: 'list', items: [
                         'Member names must be unique, ignoring case and outer spaces.',
+                        'Choose your **Active User** once per session. The person button next to **New Project** switches users across all open projects. Reloading the page ends the session.',
+                        'TeamOS links matching names automatically. If you see a similar name, confirm the link only if it is your name in this project. You can also create a member or choose **Reader Mode**.',
+                        'Reader Mode lets you view the project without changing it. If the file allows edits, use **Join this project** to participate later.',
                         'Renaming a member updates all current assignments, including workitems and Project Control records.',
                         'A member assigned to workitems or Project Control records cannot be removed: replace or remove those assignments first.',
                         'Removing the responsible participant from a workitem asks for confirmation, because it also clears responsibility.'
@@ -437,7 +440,7 @@ export const DOCS_EN: DocSection[] = [
                     { kind: 'h', text: 'Comments' },
                     { kind: 'list', items: [
                         'Plain text up to 10,000 characters plus up to 10 images (PNG, JPEG or WebP, 10 MiB each). Paste screenshots directly.',
-                        'Choose your project member when opening the project; comments and attachment uploads use that identity. [[Ctrl/⌘]] + [[Enter]] publishes.',
+                        'Choose your Active User when opening your first project (or switch from the top-right header); comments and attachment uploads use your matched project member identity. [[Ctrl/⌘]] + [[Enter]] publishes.',
                         'Published comments cannot be edited or deleted in the app. Unsent drafts are kept for the session.'
                     ] },
                     { kind: 'h', text: 'Attachments' },

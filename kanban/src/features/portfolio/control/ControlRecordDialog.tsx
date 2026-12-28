@@ -5,6 +5,7 @@ import { DateInput } from '@/shared/ui/DateInput';
 import { SaveButton, SaveIndicator } from '@/features/portfolio/projects/ProjectSaveStatus';
 import { formatTimestamp } from '@/domain/dates';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { navigateControlTabs } from './controlTabNavigation';
 import { getProjectData, isValidProjectAcronym, PROJECT_ACRONYM_LENGTH } from '@/domain/projectData';
 import { setTaskResponsible, removeTaskParticipant } from '@/domain/taskAssignments';
@@ -37,7 +38,8 @@ export function ProjectControlDialog() {
     const timeline = context && getSelectedPortfolioTimelineView(state);
     const data = timeline?.isPreview && timeline.boardRecord.id === board?.id ? timeline.projectedBoard : board?.data;
     if (!context || !board || !data) return null;
-    return <ControlRecordDialog key={`${context.boardId}:${context.recordId || 'new'}`} {...context} data={data} readOnly={!board.handle || Boolean(timeline?.isPreview)} onClose={() => closeDialog('projectControl')} />;
+    const readOnly = !isBoardWritableForIdentity(board, state.projectIdentityByBoardId) || Boolean(timeline?.isPreview);
+    return <ControlRecordDialog key={`${context.boardId}:${context.recordId || 'new'}`} {...context} data={data} readOnly={readOnly} onClose={() => closeDialog('projectControl')} />;
 }
 
 export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = false, onClose, onSaved, onDeleted }: { boardId: string; recordId?: string; kind: ControlKind; data: BoardData; readOnly?: boolean; onClose: () => void; onSaved?: (record: ControlRecord) => void; onDeleted?: (recordId: string) => void }) {

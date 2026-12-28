@@ -23,15 +23,21 @@ import { projectElementOptions } from './ControlRelated';
 import { ControlBadge } from './ControlBadge';
 import { navigateControlTabs } from './controlTabNavigation';
 import { CONTROL_TABLE_COLUMNS, DEFAULT_CONTROL_COLUMNS, controlCellValue, filterControlRecords, normalizeControlColumns, sortControlRecords, type ControlColumn } from './controlTableModel';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 
 export function PortfolioControl({ hidden }: { hidden: boolean }) {
-    const state = useAppStore(useShallow((value) => ({ portfolioBoards: value.portfolioBoards, selectedPortfolioBoardId: value.selectedPortfolioBoardId, portfolioTimelineSelection: value.portfolioTimelineSelection })));
+    const state = useAppStore(useShallow((value) => ({
+        portfolioBoards: value.portfolioBoards,
+        selectedPortfolioBoardId: value.selectedPortfolioBoardId,
+        portfolioTimelineSelection: value.portfolioTimelineSelection,
+        projectIdentityByBoardId: value.projectIdentityByBoardId
+    })));
     if (hidden) return null;
     const timeline = getSelectedPortfolioTimelineView(state);
     const board = state.portfolioBoards.find(item => item.id === state.selectedPortfolioBoardId);
     const data = timeline?.isPreview ? timeline.projectedBoard : board?.data;
     if (!board || !data) return null;
-    return <ControlTable key={board.id} boardId={board.id} project={board.title || board.fileName} data={data} readOnly={!board.handle || Boolean(timeline?.isPreview)} />;
+    return <ControlTable key={board.id} boardId={board.id} project={board.title || board.fileName} data={data} readOnly={!isBoardWritableForIdentity(board, state.projectIdentityByBoardId) || Boolean(timeline?.isPreview)} />;
 }
 
 function ControlTable({ boardId, project, data, readOnly }: { boardId: string; project: string; data: BoardData; readOnly: boolean }) {

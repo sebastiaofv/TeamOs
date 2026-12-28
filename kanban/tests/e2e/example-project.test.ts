@@ -138,8 +138,8 @@ test('imports the historical example, explores native views, saves and reopens i
     await expectProjectCount(page, 0);
     await page.locator('#importProjectsBtn').click();
     await expectProjectCount(page, 1);
-    await expect(page.locator('#projectIdentityModal')).toBeVisible();
-    await identifyOpenProjects(page);
+    await expect(page.locator('#projectIdentityModal')).toHaveCount(0);
+    await expect(page.locator('#activeUserBtn')).toBeVisible();
     await selectPortfolioBoard(page, '— Desenvolvimento da Aplicação');
     await expectProjectCount(page, 1);
     await page.locator('[data-view-mode="table"]').click();

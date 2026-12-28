@@ -381,7 +381,7 @@ test('creating within a product opens settings with required name and acronym an
     await expect(dialog).toBeHidden();
     const saved = JSON.parse((await page.evaluate(() => window.__newProjectWrites || []))[0]);
     expect(saved.board.settings.title).toBe('Renovation');
-    expect(saved.extensions.project).toMatchObject({ productName: 'House', acronym: 'RENO', description: '', members: [] });
+    expect(saved.extensions.project).toMatchObject({ productName: 'House', acronym: 'RENO', description: '', members: [{ name: 'Test user' }] });
     await expect(page.locator('#projectPickerBtn')).toHaveText('Renovation - House');
 });
 

@@ -22,6 +22,7 @@ import type { TaskStatus, RoadmapKind, TaskRelationKind } from '@/domain/types';
 import type { AppMessage } from '@/app/types';
 import type { Language, Theme, ThemeStyle } from '@/shared/types/ui';
 import type { TableSort } from '@/features/portfolio/table/tableQuery';
+import type { ProjectIdentityMap } from '@/features/portfolio/projects/projectIdentityModel';
 import { DEFAULT_PORTFOLIO_FILTERS } from '@/domain/portfolioFilters';
 
 /** What the open task editor is doing. Lives exactly as long as the `taskEditor` dialog. */
@@ -34,6 +35,9 @@ export type TimelineSelection = { boardId: string; eventIndex: number | null };
 
 export type PortfolioSlice = {
     portfolioBoards: BoardRecord[];
+    // Session-only Active User and per-project identity bindings (never persisted).
+    activeUserName: string | null;
+    projectIdentityByBoardId: ProjectIdentityMap;
     // Session-only reference hints from closed files; never persisted outside project JSON.
     unloadedRelationSources: { projectId: string; relations: import('@/domain/permanentRelations').PermanentRelation[] }[];
     nextPortfolioProjectColorSeed: number;
@@ -103,6 +107,8 @@ export type AppState = PortfolioSlice & BoardSlice & UiSlice & FilesSlice;
 export function createPortfolioSlice(): PortfolioSlice {
     return {
         portfolioBoards: [],
+        activeUserName: null,
+        projectIdentityByBoardId: {},
         unloadedRelationSources: [],
         nextPortfolioProjectColorSeed: 0,
         portfolioTasks: [],

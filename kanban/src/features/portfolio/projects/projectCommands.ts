@@ -10,7 +10,7 @@ import type { BoardFile } from '@/infrastructure/browser/types';
 import { BOARD_FILE_EXTENSION } from '@/domain/constants';
 import { createEmptyProjectData, slugifyColumnName } from '@/domain/board';
 import { assertRequiredExtension, formatErrorMessage, hasRequiredExtension, isAbortError } from '@/domain/util';
-import { assertUniqueProjectAcronym, isValidProjectAcronym, ProjectDataError } from '@/domain/projectData';
+import { assertUniqueProjectAcronym, createProjectIdentity, isValidProjectAcronym, ProjectDataError } from '@/domain/projectData';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { openDialog, closeDialog, closePortfolioContextsForProject } from '@/app/overlays/dialogs';
 import { showAlert, showPrompt, type Choice } from '@/app/overlays/appMessages';
@@ -60,6 +60,8 @@ export function createPortfolioFileActions({
     async function createNewProject(productName = '') {
         const data = createEmptyProjectData('');
         data.extensions.project!.productName = productName;
+        const name = useAppStore.getState().activeUserName;
+        if (name) data.extensions.project!.members.push({ id: createProjectIdentity('member'), name });
         delete data.extensions.project!.acronym;
         openDialogFn('projectSettings', {
             boardId: '', data, readOnly: false,

@@ -9,6 +9,7 @@ import { normalizeTask } from '@/domain/task';
 import { createBoardStateSnapshot } from '@/domain/serialize';
 import { getWorkflow, withWorkflowReadCache } from '@/domain/workflow';
 import { getDependencyBlockedTaskIds } from '@/domain/taskRelations';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { getSelectedPortfolioTimelineView } from './portfolioTimelineViews';
 
 // Selectors accept any slice of the store: components pass the fields they
@@ -55,8 +56,9 @@ export function buildPortfolioTasks(state: SelectorState, previousRows: readonly
             return (board.data.board.tasks || []).map((task, taskIndex) => {
                 const old = previous.get(`${board.id}:${task.id}`);
                 const blocked = Boolean(task.blocked) || dependencyBlocked.has(task.id);
+                const canMutate = isBoardWritableForIdentity(board, state?.projectIdentityByBoardId);
                 if (old && old.boardData === board.data && old.boardIndex === boardIndex && old.taskIndex === taskIndex
-                    && old.boardTitle === board.title && old.boardFileName === board.fileName && old.canMutate === Boolean(board.handle)
+                    && old.boardTitle === board.title && old.boardFileName === board.fileName && old.canMutate === canMutate
                     && old.task.blocked === blocked && old.manuallyBlocked === Boolean(task.blocked) && old.dependencyBlocked === dependencyBlocked.has(task.id)) return old;
                 return {
                     boardIndex,
@@ -66,7 +68,7 @@ export function buildPortfolioTasks(state: SelectorState, previousRows: readonly
                     boardTitle: board.title,
                     boardFileName: board.fileName,
                     columnTitle: getWorkflow(board.data, task).states.find((state) => state.id === task.status)?.name || task.status,
-                    canMutate: Boolean(board.handle),
+                    canMutate,
                     boardData: board.data,
                     manuallyBlocked: Boolean(task.blocked), dependencyBlocked: dependencyBlocked.has(task.id),
                     task: { ...normalizeTask(task, { workflow: getWorkflow(board.data, task) }), blocked }
@@ -85,7 +87,7 @@ export function buildPortfolioRowsFromBoardData(
     return withWorkflowReadCache(() => {
         if (!boardRecord || !boardData) return [];
         const normalizedBoard = createBoardStateSnapshot(boardData);
-        const canMutate = Boolean(boardRecord.handle) && options.canMutate !== false;
+        const canMutate = isBoardWritableForIdentity(boardRecord, state?.projectIdentityByBoardId) && options.canMutate !== false;
         const historical = Boolean(options.historical);
         const dependencyBlocked = new Set([...getDependencyBlockedTaskIds(normalizedBoard), ...permanentBlockedIds(normalizedBoard, options.historical ? [{ ...boardRecord, data: normalizedBoard }] : state?.portfolioBoards || [], options.historical ? [] : state?.unloadedRelationSources?.flatMap((entry) => entry.relations))]);
         return (normalizedBoard.board.tasks || []).map((task, taskIndex) => ({

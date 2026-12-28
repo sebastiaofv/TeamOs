@@ -34,11 +34,13 @@ import { useLocalToday } from '@/shared/hooks/useLocalToday';
 import { buildAssignableSprintOptions } from '@/features/portfolio/queries/sprintPlanning';
 import { getWorkflow } from '@/domain/workflow';
 import { WorkflowStateBadge } from '@/features/portfolio/task/WorkflowStateBadge';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 
 export function PortfolioTable({ hidden }: { hidden: boolean }) {
     const state = useAppStore(useShallow((s) => ({
         portfolioBoards: s.portfolioBoards, portfolioTasks: s.portfolioTasks,
-        selectedPortfolioBoardId: s.selectedPortfolioBoardId, portfolioTimelineSelection: s.portfolioTimelineSelection
+        selectedPortfolioBoardId: s.selectedPortfolioBoardId, portfolioTimelineSelection: s.portfolioTimelineSelection,
+        projectIdentityByBoardId: s.projectIdentityByBoardId
     })));
     const board = state.portfolioBoards.find((record) => record.id === state.selectedPortfolioBoardId);
     const projection = useMemo(() => {
@@ -54,7 +56,7 @@ export function PortfolioTable({ hidden }: { hidden: boolean }) {
     }, [state, board]);
     if (!board || !projection.data) return null;
     return <ProjectTable key={board.id} hidden={hidden} boardId={board.id} project={board.title || board.fileName}
-        boardData={projection.data} sourceRows={projection.rows} canCreate={Boolean(board.handle) && !projection.historical} />;
+        boardData={projection.data} sourceRows={projection.rows} canCreate={isBoardWritableForIdentity(board, state.projectIdentityByBoardId) && !projection.historical} />;
 }
 
 function ProjectTable({ hidden, boardId, project, boardData, sourceRows, canCreate }: {

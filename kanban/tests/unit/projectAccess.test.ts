@@ -38,6 +38,17 @@ describe('project access', () => {
     expect(projectAccessBlockers(state({ save: unreachable }), 'p1')).toEqual(['unreachable']);
   });
 
+  it('blocks edits and transfers when a writable project is open in Reader Mode', () => {
+    const readerState: ProjectAccessState = {
+      ...state(),
+      projectIdentityByBoardId: { p1: { kind: 'reader' } }
+    };
+    const blockers = projectAccessBlockers(readerState, 'p1');
+    expect(blockers).toEqual(['reader']);
+    expect(canEditProjectWorkitems(blockers)).toBe(false);
+    expect(canTransferProjectFile(blockers)).toBe(false);
+  });
+
   it('keeps workitem edits local during a conflict or an unreachable file, but blocks transfers', () => {
     for (const save of [conflict, unreachable]) {
       const blockers = projectAccessBlockers(state({ save }), 'p1');

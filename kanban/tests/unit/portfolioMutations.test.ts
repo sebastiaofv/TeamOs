@@ -72,6 +72,26 @@ function createActions(overrides = {}) {
 }
 
 describe('portfolio mutation actions', () => {
+  it('attributes changes to the linked member and blocks commands after switching to Reader Mode', async () => {
+    const { actions, store, enqueueSave, markDirty } = createActions();
+    const board = createBoard();
+    board.data.extensions.project!.members = [{ id: 'm1', name: 'Vicente Silva' }];
+    store.setState({
+      portfolioBoards: [fromAny(board)], activeUserName: 'Vicente',
+      projectIdentityByBoardId: { p1: { kind: 'member', memberId: 'm1' } }
+    });
+    expect(await actions.movePortfolioTaskToStatus('p1', 1, 'doing')).toBe(true);
+    const data = store.getState().portfolioBoards[0].data;
+    expect(data.extensions.timeline!.events.at(-1)?.meta).toMatchObject({ author: 'Vicente Silva', memberId: 'm1' });
+    store.setState({ projectIdentityByBoardId: { p1: { kind: 'reader' } } });
+    expect(await actions.movePortfolioTaskToStatus('p1', 1, 'backlog')).toBe(false);
+    expect(await actions.prepareControlAttachmentWrite('p1')).toBe(false);
+    expect(await actions.addProjectMember('p1', 'Extra')).toBeNull();
+    expect(store.getState().portfolioBoards[0].data).toBe(data);
+    expect(markDirty).toHaveBeenCalledTimes(1);
+    expect(enqueueSave).toHaveBeenCalledTimes(1);
+  });
+
   it('excludes Done sprint destinations for Board selections and revalidates them before saving', async () => {
     const openDialogFn = vi.fn();
     const alert = vi.fn();

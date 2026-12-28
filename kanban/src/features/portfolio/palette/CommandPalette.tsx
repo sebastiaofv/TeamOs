@@ -55,6 +55,7 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
     const { t, language, toggleLanguage } = useI18n();
     const state = useAppStore(useShallow((s) => ({
         boards: s.portfolioBoards,
+        projectIdentityByBoardId: s.projectIdentityByBoardId,
         rows: s.portfolioTasks,
         selectedBoardId: s.selectedPortfolioBoardId,
         tableView: s.selectedPortfolioViewMode === 'table',

@@ -9,15 +9,18 @@ import type { MergeDecisions, ProjectConflict } from '@/domain/projectMerge';
 import { projectStorage, type ProjectRecovery } from '@/infrastructure/persistence/projectStorage';
 import { isInConflict, type ProjectSaveState } from '@/infrastructure/persistence/projectSaveLifecycle';
 import { checkPortfolioFiles } from './projectCommands';
+import { isBoardWritableForIdentity } from './projectIdentityModel';
 
 export function ProjectFileNotices() {
     const boards = useAppStore((state) => state.portfolioBoards);
+    const bindings = useAppStore((state) => state.projectIdentityByBoardId);
     const states = useAppStore((state) => state.projectSaveStateById);
     const [recoveries, setRecoveries] = useState<ProjectRecovery[]>([]);
     const [error, setError] = useState('');
     const [refusedId, setRefusedId] = useState('');
     const { t } = useI18n();
-    const projectIds = JSON.stringify(boards.filter((board) => board.handle).map((board) => board.data.extensions.project!.id));
+    const writable = boards.filter((board) => isBoardWritableForIdentity(board, bindings));
+    const projectIds = JSON.stringify(writable.map((board) => board.data.extensions.project!.id));
     useEffect(() => {
         let active = true;
         void Promise.all((JSON.parse(projectIds) as string[]).map(projectStorage.listRecovery)).then((entries) => {
@@ -27,7 +30,7 @@ export function ProjectFileNotices() {
     }, [projectIds]);
     return <section className="project-file-notices" aria-live="polite">
         {error && <p role="alert">{t('conflict.recoveryError', { error })}</p>}
-        {boards.map((board) => {
+        {writable.map((board) => {
             const state = states.get(board.id);
             return <div key={board.id}>
                 {isInConflict(state) && <aside className="project-conflict-notice">

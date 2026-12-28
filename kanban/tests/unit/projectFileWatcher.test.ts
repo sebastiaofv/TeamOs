@@ -48,6 +48,19 @@ afterEach(() => {
 });
 
 describe('conditional project persistence', () => {
+  it('keeps unsaved edits pending in Reader Mode even when the file watcher runs', async () => {
+    const s = await setup();
+    s.edit((data) => { data.board.settings.title = 'Pending'; });
+    useAppStore.setState({ projectIdentityByBoardId: { p1: { kind: 'reader' } } });
+    expect(await enqueueProjectSave(s.record)).toBe(false);
+    await checkProjectFilesNow();
+    expect(s.writes).toEqual([]);
+    expect(projectStorage.hasUnsavedChanges('p1')).toBe(true);
+    useAppStore.setState({ projectIdentityByBoardId: {} });
+    expect(await enqueueProjectSave(s.record)).toBe(true);
+    expect(s.read().board.settings.title).toBe('Pending');
+  });
+
   it('checks the disk before a save, merging edits made before the next poll', async () => {
     const s = await setup();
     s.external((data) => { data.extensions.project!.description = 'External'; });

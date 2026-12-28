@@ -16,6 +16,7 @@ import {
 import { statusCategory } from '@/domain/workflow';
 import { DEFAULT_PORTFOLIO_FILTERS, taskMatchesPortfolioFilters } from '@/domain/portfolioFilters';
 import type { SelectorState } from './portfolioRowViews';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { getSelectedPortfolioTimelineView, isBoardInHistoricalPreview } from './portfolioTimelineViews';
 
 export type PlannerTrayItem = {
@@ -75,7 +76,7 @@ function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<
     return boards.flatMap((board) => {
         const data = previewData(board);
         const tasks = new Map<number, Task>(data.board.tasks.map((task) => [Number(task.id), task]));
-        const canEdit = Boolean(board.handle) && !isBoardInHistoricalPreview(state, board.id);
+        const canEdit = isBoardWritableForIdentity(board, state?.projectIdentityByBoardId) && !isBoardInHistoricalPreview(state, board.id);
         return getDayPlannerBlocks(data).flatMap((block) => {
             const task = tasks.get(block.taskId);
             if (!task || workitemType(task) !== 'task' || !dates.has(block.date)

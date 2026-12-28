@@ -19,7 +19,7 @@ for (const style of ['classic', 'modern']) for (const mode of ['light', 'dark'])
         const card = portfolioCard(page, title);
         await expect(page.locator('#portfolioBoardsChips')).toBeHidden();
         expect(await page.locator('.header-actions > button').evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual([
-            'portfolioSearchBtn', 'openShortcutsBtn', 'docsToggleBtn', 'appSettingsBtn', 'importProjectsBtn', 'newProjectBtn'
+            'portfolioSearchBtn', 'openShortcutsBtn', 'docsToggleBtn', 'appSettingsBtn', 'importProjectsBtn', 'newProjectBtn', 'activeUserBtn'
         ]);
         const logo = (await page.locator('.app-logo').boundingBox())!;
         const picker = (await page.locator('#projectPickerBtn').boundingBox())!;

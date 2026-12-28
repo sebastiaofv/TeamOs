@@ -18,12 +18,19 @@
 .portfolio-read-only-notice {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    align-items: baseline;
-    padding: 4px 12px;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 12px;
     border-bottom: 1px solid var(--border);
     background: var(--warning-bg);
     color: var(--warning-text);
+    font-size: 0.6875rem;
+}
+
+.reader-notice-action {
+    margin-left: auto;
+    padding: 3px 9px;
+    min-height: 24px;
     font-size: 0.6875rem;
 }
 

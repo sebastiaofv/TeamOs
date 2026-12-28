@@ -3,14 +3,13 @@ import { workitemReviewRow, reviewDecision, statusName } from './changePipeline'
 import { sprintPhaseDateConflicts } from '@/domain/sprintPhaseDates';
 import { recalculatePhaseDates } from '@/domain/phaseTree';
 import { formatDate } from '@/domain/dates';
-import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { recordSprintCredits } from '@/domain/sprintResults';
 import { removeDeletedControlLinks } from '@/domain/projectControl';
 import { lastCommentAuthor } from '@/features/portfolio/task/conversationDrafts';
 import { requestWorkitemAcceptance } from './changePipeline';
 import { workitemLabel } from '@/domain/taskIdentity';
 import type { BoardRecord } from '@/features/portfolio/types';
-import type { BoardData } from '@/domain/types';
+import type { BoardData, ProjectMember } from '@/domain/types';
 import type { BoardMutationOptions, BoardMutator } from './changePipeline';
 import { createBoardStateSnapshot } from '@/domain/serialize';
 import { cloneSerializable } from '@/domain/serializable';
@@ -26,6 +25,7 @@ import { canTransition, statusCategory, getWorkflow } from '@/domain/workflow';
 import { translateCurrent } from '@/shared/i18n';
 
 type Interaction = Required<Pick<BoardMutationOptions, 'alert' | 'confirm' | 'prompt'>> & {
+    actor?: ProjectMember;
     isCurrent: () => boolean;
     taskId?: number;
     confirmSprintAllocation?: boolean;
@@ -35,7 +35,7 @@ type Interaction = Required<Pick<BoardMutationOptions, 'alert' | 'confirm' | 'pr
 /** Owns the full change sequence and its history before handing off to the publisher.
  * Without user interaction, publication remains synchronous up to the disk write.
  */
-export async function applyWorkitemChange(current: BoardRecord, mutator: BoardMutator, { taskId, confirmSprintAllocation = true, isCurrent, confirm, prompt, publish }: Interaction): Promise<boolean> {
+export async function applyWorkitemChange(current: BoardRecord, mutator: BoardMutator, { actor, taskId, confirmSprintAllocation = true, isCurrent, confirm, prompt, publish }: Interaction): Promise<boolean> {
     const draft = { ...current, data: cloneBoardForMutation(current.data) };
     const currentTasks = new Map(current.data.board.tasks.map((task) => [task.id, task]));
     ensureBoardTimelineBaseline(draft.data);
@@ -93,7 +93,7 @@ export async function applyWorkitemChange(current: BoardRecord, mutator: BoardMu
     for (const task of current.data.board.tasks) if (!boardSnapshotRecorded && task.id !== taskId && !nextIds.has(task.id)) {
         recordTaskTimelineEvent(draft.data, captureTaskTimelineSnapshot(current.data, task.id), null);
     }
-    if (removeDeletedControlLinks(draft.data, current.data, lastCommentAuthor(current.id))) appendTimelineEvent(draft.data, { kind: 'board.control.associations', entityType: 'board', entityId: 'board', summary: 'Project Control associations updated after element deletion', snapshot: createBoardStateSnapshot(draft.data) });
+    if (removeDeletedControlLinks(draft.data, current.data, actor?.name || lastCommentAuthor(current.id))) appendTimelineEvent(draft.data, { kind: 'board.control.associations', entityType: 'board', entityId: 'board', summary: 'Project Control associations updated after element deletion', snapshot: createBoardStateSnapshot(draft.data) });
     const stage = cloneBoardCurrentState(draft.data);
     syncWorkitemPlanning(draft.data, current.data);
     assertWorkitems(draft.data, current.data);
@@ -108,7 +108,7 @@ export async function applyWorkitemChange(current: BoardRecord, mutator: BoardMu
         const changedStatus = !before || before.status !== task.status || statusCategory(before.status, current.data, before) !== category;
         const changedCriteria = before && workitemType(task) === 'story' && before.acceptanceCriteria !== task.acceptanceCriteria;
         if ((changedStatus || changedCriteria) && category === 'completed' && ['story', 'bug'].includes(workitemType(task))) {
-            const author = await requestWorkitemAcceptance(draft.data, task, prompt, projectActor(current.id)?.name, before ? statusName(current.data, before) : '—');
+            const author = await requestWorkitemAcceptance(draft.data, task, prompt, actor?.name, before ? statusName(current.data, before) : '—');
             if (author === null) return false;
             task.acceptance = { author: author.trim(), at: new Date().toISOString(), local: true };
         }
@@ -220,8 +220,11 @@ export async function applyWorkitemChange(current: BoardRecord, mutator: BoardMu
     if (JSON.stringify(current.data.extensions.sprintResults) !== JSON.stringify(draft.data.extensions.sprintResults)) appendTimelineEvent(draft.data, { kind: 'sprint.results.updated', entityType: 'board', entityId: 'board', summary: 'Sprint results recorded', changes: { sprintResults: { before: current.data.extensions.sprintResults ?? null, after: structuredClone(draft.data.extensions.sprintResults) } } });
     syncProjectAssignments(draft.data);
     annotateTimelineOperation(current.data, draft.data, firstEvent, createTimelineEventId());
-    const actor = projectActor(current.id);
-    if (actor) for (const event of draft.data.extensions.timeline?.events.slice(firstEvent) || []) event.meta = { ...event.meta, author: event.meta?.author || actor.name, memberId: actor.id };
+    if (actor) {
+        for (const event of draft.data.extensions.timeline?.events.slice(firstEvent) || []) {
+            event.meta = { ...event.meta, author: event.meta?.author || actor.name, memberId: event.meta?.memberId || actor.id };
+        }
+    }
     reserveTaskIdentities(draft.data, current.data);
     return publish(draft);
 }

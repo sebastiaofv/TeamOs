@@ -280,6 +280,9 @@ export const DOCS_PT: DocSection[] = [
                     ] },
                     { kind: 'list', items: [
                         'Os nomes dos membros têm de ser únicos, ignorando maiúsculas e espaços exteriores.',
+                        'Escolha o **Utilizador Ativo** uma vez por sessão. O botão de pessoa junto de **Novo projeto** permite trocar de utilizador em todos os projetos abertos. Ao recarregar a página, a sessão termina.',
+                        'O TeamOS associa nomes iguais automaticamente. Se vir uma sugestão de nome semelhante, confirme a associação apenas se for o seu nome nesse projeto. Pode também criar um membro ou escolher o **Modo de consulta**.',
+                        'Em modo de consulta pode ver o projeto sem o alterar. Se o ficheiro permitir escrita, use **Associar-me a este projeto** para participar mais tarde.',
                         'Mudar o nome de um membro atualiza todas as atribuições atuais, incluindo workitems e registos de Controlo do projeto.',
                         'Um membro atribuído a workitems ou registos de Controlo do projeto não pode ser removido: substitua ou remova primeiro essas atribuições.',
                         'Remover o participante responsável de um workitem pede confirmação, porque também retira a responsabilidade.'
@@ -437,7 +440,7 @@ export const DOCS_PT: DocSection[] = [
                     { kind: 'h', text: 'Comentários' },
                     { kind: 'list', items: [
                         'Texto simples até 10 000 caracteres e até 10 imagens (PNG, JPEG ou WebP, 10 MiB cada). Cole capturas de ecrã diretamente.',
-                        'Selecione um membro ao abrir o projeto; comentários e carregamentos de anexos usam essa identidade local. [[Ctrl/⌘]] + [[Enter]] publica.',
+                        'Escolha o seu Utilizador Ativo ao abrir o primeiro projeto (ou troque no canto superior direito do cabeçalho); comentários e anexos usam a identidade do membro associado nesse projeto. [[Ctrl/⌘]] + [[Enter]] publica.',
                         'Os comentários publicados não podem ser editados nem apagados na aplicação. Os rascunhos por enviar são mantidos durante a sessão.'
                     ] },
                     { kind: 'h', text: 'Anexos' },

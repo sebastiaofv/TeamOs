@@ -138,7 +138,33 @@
 .project-picker-trigger > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-picker-trigger > .workspace-icon { color: var(--text-secondary); }
 .project-picker-trigger:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
-.project-picker-panel, .app-settings-panel { position: fixed; inset: auto; margin: 0; width: min(380px, calc(100vw - 24px)); padding: 12px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); overflow: auto; z-index: 300; font-size: 0.8125rem; }
+.project-picker-panel, .app-settings-panel, .active-user-panel { position: fixed; inset: auto; margin: 0; width: min(380px, calc(100vw - 24px)); padding: 12px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); overflow: auto; z-index: 300; font-size: 0.8125rem; }
+.active-user-trigger { display: inline-flex; align-items: center; gap: 7px; max-width: 190px; }
+.active-user-trigger.is-reader { border-color: color-mix(in srgb, var(--warning-text) 40%, var(--border)); }
+.active-user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.active-user-current, .active-user-project-note { overflow-wrap: anywhere; }
+.active-user-panel { width: min(260px, calc(100vw - 24px)); padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.active-user-panel-header { display: flex; flex-direction: column; gap: 6px; padding: 4px 8px 6px; border-bottom: 1px solid var(--border-light); }
+.active-user-panel-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-muted); }
+.active-user-project-note { display: flex; flex-direction: column; gap: 6px; font-size: 0.75rem; line-height: 1.4; color: var(--text-secondary); }
+.active-user-project-note.is-reader { padding: 6px 8px; border-radius: 6px; background: var(--warning-bg); color: var(--warning-text); }
+.active-user-join-btn { align-self: flex-start; min-height: 26px; padding: 3px 9px; font-size: 0.75rem; }
+.active-user-list { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; }
+.active-user-option { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; transition: background-color .12s ease; }
+.active-user-option:hover { background: var(--bg-secondary); }
+.active-user-option:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.active-user-option.active { background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); color: var(--text-primary); font-weight: 600; }
+.active-user-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, var(--bg-secondary)); color: var(--accent); font-size: 0.6875rem; font-weight: 600; }
+.active-user-option-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.active-user-check { flex: none; color: var(--accent); }
+.active-user-footer { padding-top: 6px; border-top: 1px solid var(--border-light); }
+.active-user-other-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.8125rem; cursor: pointer; text-align: left; }
+.active-user-other-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+.active-user-other-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.active-user-custom-form { display: flex; flex-direction: column; gap: 8px; padding: 2px 4px; }
+.active-user-custom-form input { width: 100%; min-height: 32px; padding: 6px 9px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: 0.8125rem; }
+.active-user-custom-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.active-user-custom-actions .btn { min-height: 28px; padding: 4px 10px; font-size: 0.75rem; }
 .project-picker-panel .portfolio-chip { display: flex; width: 100%; margin: 0; border: 0; background: transparent; color: var(--text-primary); }
 .project-picker-panel .portfolio-chip.active { background: var(--bg-secondary); }
 .project-picker-panel .chip-link { color: inherit; }
@@ -181,7 +207,8 @@
 .task-card-owner > svg { flex: none; }
 .portfolio-task-card .task-card-owner select { width: 100%; min-width: 0; max-width: 160px; font-size: 0.6875rem; padding: 3px 0; border: 0; background: transparent; color: inherit; appearance: none; background-image: none; cursor: pointer; }
 .portfolio-task-card .task-card-owner select:disabled { opacity: 1; cursor: default; }
-:root[data-theme-style="modern"] :is(.project-picker-panel, .app-settings-panel) { border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+:root[data-theme-style="modern"] :is(.project-picker-panel, .app-settings-panel, .active-user-panel) { border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+:root[data-theme-style="modern"] .active-user-custom-form input { border-radius: var(--radius-control); }
 :root[data-theme-style="modern"] .settings-choices span { border-radius: var(--radius-control); }
 :root[data-theme-style="modern"] .portfolio-task-card .task-card-owner { border-radius: 999px; background: var(--bg-secondary); color: var(--accent); }
 :root[data-theme-style="modern"] .portfolio-task-card .task-card-owner select { border-radius: 0; }
@@ -195,6 +222,9 @@
     .header-identity, .header-project-picker { gap: 12px; }
     .project-picker-trigger { font-size: 0.8125rem; }
     .header-project-picker > .chip-save-state { display: none; }
+    .header-actions:has(.active-user-trigger) { justify-content: flex-end; }
+    .active-user-name { display: none; }
+    .active-user-trigger { padding-inline: 8px; }
     .workitem-board-actions .portfolio-query-fields { flex-basis: 100%; }
     .portfolio-column-body { padding: 8px; }
 }

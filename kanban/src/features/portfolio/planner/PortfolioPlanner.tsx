@@ -153,6 +153,7 @@ function PlannerHeader({ model, calendar, onCalendar }: { model: PlannerViewMode
 function ConnectedPlanner() {
     const state = useAppStore(useShallow((s) => ({
         portfolioBoards: s.portfolioBoards,
+        projectIdentityByBoardId: s.projectIdentityByBoardId,
         portfolioVisibleRows: s.portfolioVisibleRows,
         selectedPortfolioBoardId: s.selectedPortfolioBoardId,
         portfolioTimelineSelection: s.portfolioTimelineSelection,

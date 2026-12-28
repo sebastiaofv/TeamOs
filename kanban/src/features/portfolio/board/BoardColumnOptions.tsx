@@ -6,10 +6,12 @@ import { getWorkflow } from '@/domain/workflow';
 import { hiddenBoardStates } from '@/domain/boardView';
 import { useI18n } from '@/shared/i18n';
 import { useShallow } from 'zustand/react/shallow';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 
 export function BoardColumnOptions({ mode }: { mode: WorkflowKind }) {
     const state = useAppStore(useShallow((value) => ({ portfolioBoards: value.portfolioBoards, selectedPortfolioBoardId: value.selectedPortfolioBoardId,
-        selectedPortfolioViewMode: value.selectedPortfolioViewMode, portfolioTimelineSelection: value.portfolioTimelineSelection })));
+        selectedPortfolioViewMode: value.selectedPortfolioViewMode, portfolioTimelineSelection: value.portfolioTimelineSelection,
+        projectIdentityByBoardId: value.projectIdentityByBoardId })));
     const { t } = useI18n();
     const hidden = state.selectedPortfolioViewMode !== 'board' || !state.selectedPortfolioBoardId;
     const { setPortfolioBoardColumnVisibility } = portfolioActions;
@@ -18,7 +20,7 @@ export function BoardColumnOptions({ mode }: { mode: WorkflowKind }) {
     const preview = getSelectedPortfolioTimelineView(state);
     const data = preview?.isPreview ? preview.projectedBoard || board.data : board.data;
     const hiddenIds = hiddenBoardStates(data, mode);
-    const canEdit = Boolean(board.handle) && !preview?.isPreview;
+    const canEdit = isBoardWritableForIdentity(board, state.projectIdentityByBoardId) && !preview?.isPreview;
     return <fieldset className="board-column-options">
         <legend>{t('board.columns')}</legend>
         <div>

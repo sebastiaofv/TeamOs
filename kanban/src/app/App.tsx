@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { ProjectIdentityDialog } from '@/features/portfolio/projects/ProjectIdentityDialog';
+import { requestProjectIdentityResolution } from '@/features/portfolio/projects/projectIdentity';
+import { isProjectReaderBinding } from '@/features/portfolio/projects/projectIdentityModel';
 import { ProjectFileNotices, ProjectReconciliationDialog } from '@/features/portfolio/projects/ProjectReconciliation';
 import { PendingProjectTransfers } from '@/features/portfolio/projects/PendingProjectTransfers';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
@@ -72,12 +74,29 @@ function closeAllDialogs(actions: Pick<PortfolioMutationActions, 'closeTaskEdito
 
 function PortfolioReadOnlyNotice() {
     const board = useAppStore((state) => state.portfolioBoards.find((record) => record.id === state.selectedPortfolioBoardId));
+    const projectIdentityByBoardId = useAppStore((state) => state.projectIdentityByBoardId);
     const { t } = useI18n();
-    if (!board || board.handle) return null;
+    if (!board) return null;
+    if (!board.handle) {
+        return (
+            <div className="portfolio-read-only-notice" role="note">
+                <strong>{t('common.readOnlyProject')}</strong>
+                <span>{board.title || board.fileName}: {t('messages.readOnlyProject')}</span>
+            </div>
+        );
+    }
+    if (!isProjectReaderBinding(projectIdentityByBoardId, board.id)) return null;
     return (
-        <div className="portfolio-read-only-notice" role="note">
-            <strong>{t('common.readOnlyProject')}</strong>
-            <span>{board.title || board.fileName}: {t('messages.readOnlyProject')}</span>
+        <div className="portfolio-read-only-notice portfolio-reader-notice" role="note">
+            <strong>{t('identity.readerMode')}</strong>
+            <span>{board.title || board.fileName}: {t('messages.readOnlyReader')}</span>
+            <button
+                type="button"
+                className="btn btn-compact reader-notice-action"
+                onClick={() => requestProjectIdentityResolution(board.id)}
+            >
+                {t('identity.joinProject')}
+            </button>
         </div>
     );
 }

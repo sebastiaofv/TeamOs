@@ -6,6 +6,7 @@ import { workitemLabel } from '@/domain/taskIdentity';
 
 import type { Priority, RoadmapItem, TaskStatus } from '@/domain/types';
 import type { BoardRecord, PortfolioRow } from '@/features/portfolio/types';
+import { isBoardWritableForIdentity, type ProjectIdentityMap } from '@/features/portfolio/projects/projectIdentityModel';
 import type { Language } from '@/shared/types/ui';
 import type { TranslationKey } from '@/shared/i18n';
 import { getWorkflow } from '@/domain/workflow';
@@ -88,6 +89,7 @@ export type PaletteInput = {
     query: string;
     stack: PaletteFrame[];
     boards: BoardRecord[];
+    projectIdentityByBoardId?: ProjectIdentityMap;
     // Every task of every board (portfolioTasks).
     rows: PortfolioRow[];
     selectedBoardId: string;
@@ -192,7 +194,7 @@ function projectItem(ctx: Ctx, board: BoardRecord, query: string): PaletteItem {
     const label = boardTitle(board);
     return {
         key: `project:${board.id}`, icon: 'project', label, ranges: matchRanges(label, query), color: boardColor(board),
-        detail: board.handle ? undefined : ctx.t('palette.readOnly'),
+        detail: isBoardWritableForIdentity(board, ctx.projectIdentityByBoardId) ? undefined : ctx.t('palette.readOnly'),
         action: { type: 'selectProject', boardId: board.id }, recentKey: `project:${board.id}`
     };
 }
@@ -285,13 +287,13 @@ function stepItems(ctx: Ctx, frame: Extract<PaletteFrame, { kind: 'step' }>, row
 }
 
 function defaultCreateBoard(ctx: Ctx): BoardRecord | undefined {
-    const writable = (id: string | undefined) => ctx.boards.find((board) => board.id === id && board.handle);
-    return writable(ctx.contextTask?.boardId) || writable(ctx.selectedBoardId) || ctx.boards.find((board) => board.handle);
+    const writable = (id: string | undefined) => ctx.boards.find((board) => board.id === id && isBoardWritableForIdentity(board, ctx.projectIdentityByBoardId));
+    return writable(ctx.contextTask?.boardId) || writable(ctx.selectedBoardId) || ctx.boards.find((board) => isBoardWritableForIdentity(board, ctx.projectIdentityByBoardId));
 }
 
 function quickCreate(ctx: Ctx): PaletteModel {
     const fallback = defaultCreateBoard(ctx);
-    const writableBoards = ctx.boards.filter((board) => board.handle);
+    const writableBoards = ctx.boards.filter((board) => isBoardWritableForIdentity(board, ctx.projectIdentityByBoardId));
     const parseContext = {
         people: [] as string[],
         projects: writableBoards.map((board) => ({ id: board.id, title: boardTitle(board) })),

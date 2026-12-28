@@ -20,15 +20,17 @@ import { formatProjectPickerLabel } from '@/features/portfolio/queries/projectPi
 import { useI18n } from '@/shared/i18n';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { portfolioActions } from '@/features/portfolio/commands/portfolioCommands';
+import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 
 type ToolbarState = Pick<AppState, 'portfolioBoards' | 'selectedPortfolioBoardId' | 'selectedPortfolioViewMode'>;
-type ChipState = Pick<AppState, 'portfolioBoards' | 'selectedPortfolioBoardId' | 'projectSaveStateById'>;
+type ChipState = Pick<AppState, 'portfolioBoards' | 'selectedPortfolioBoardId' | 'projectSaveStateById' | 'projectIdentityByBoardId'>;
 type BulkState = Pick<AppState,
     | 'portfolioBoards'
     | 'selectedPortfolioBoardId'
     | 'selectedPortfolioViewMode'
     | 'portfolioBulkSelectionByBoardId'
     | 'portfolioTimelineSelection'
+    | 'projectIdentityByBoardId'
 >;
 
 type ChipSaveUi = { status: string; text: string; title: string; canRetry: boolean };
@@ -60,7 +62,7 @@ function getBulkViewModel(state: BulkState) {
     const board = state.portfolioBoards.find((record) => record.id === boardId) || null;
     const canShow = Boolean(boardId)
         && state.selectedPortfolioViewMode === 'board'
-        && Boolean(board?.handle)
+        && isBoardWritableForIdentity(board, state.projectIdentityByBoardId)
         && !isBoardInHistoricalPreview(state, boardId);
     const selectedIds = canShow ? getPortfolioBulkTaskIds(state, boardId) : [];
     const roadmap = canShow ? getRoadmapExtension(board?.data) : null;
@@ -108,7 +110,7 @@ function ChipList({ state, expandedProducts, onProductToggle }: { state: ChipSta
             >
                 <button className="chip-link" type="button" title={board.title || board.fileName} data-action="select-board" data-board-id={board.id} aria-pressed={state.selectedPortfolioBoardId === board.id} onClick={(event) => { selectPortfolioBoard(board.id); const panel = event.currentTarget.closest<HTMLElement>('[popover]'); panel?.hidePopover(); }}>
                     {board.title || board.fileName}
-                    {!board.handle && <span className="chip-readonly-label"> ({t('toolbar.readOnly')})</span>}
+                    {!isBoardWritableForIdentity(board, state.projectIdentityByBoardId) && <span className="chip-readonly-label"> ({t('toolbar.readOnly')})</span>}
                     {saveUi.text && <span className={`chip-save-state ${saveUi.status}`} title={saveUi.title}>{saveUi.status === 'saving' && <span className="save-spinner" aria-hidden="true" />} {saveUi.text}</span>}
                 </button>
                 <button className="chip-link chip-settings" type="button" data-action="project-settings" data-board-id={board.id}
@@ -116,7 +118,7 @@ function ChipList({ state, expandedProducts, onProductToggle }: { state: ChipSta
                     aria-haspopup="dialog" onClick={() => { document.getElementById('projectPickerBtn')?.focus(); openProjectSettings(board.id); }}>
                     <WorkspaceIcon name="settings" />
                 </button>
-                {board.handle && saveUi.canRetry && (
+                {isBoardWritableForIdentity(board, state.projectIdentityByBoardId) && saveUi.canRetry && (
                     <button className="chip-link" type="button" title={t('toolbar.retrySave')} data-action="retry-save" data-board-id={board.id} onClick={() => retryPortfolioSave(board.id)}>{t('common.retry')}</button>
                 )}
                 <button className="chip-link chip-link-danger" type="button" aria-label={t('toolbar.removeProject')} title={t('toolbar.removeProject')} data-action="remove-board" data-board-id={board.id} onClick={() => removePortfolioBoard(board.id)}>{grouped ? <WorkspaceIcon name="close" size={14} /> : t('common.remove')}</button>
@@ -170,6 +172,7 @@ export function PortfolioProjectPicker() {
         portfolioBoards: state.portfolioBoards,
         selectedPortfolioBoardId: state.selectedPortfolioBoardId,
         projectSaveStateById: state.projectSaveStateById,
+        projectIdentityByBoardId: state.projectIdentityByBoardId,
     })));
     const { t } = useI18n();
     const [open, setOpen] = useState(false);
@@ -201,6 +204,7 @@ export function PortfolioBulkActions() {
         selectedPortfolioViewMode: state.selectedPortfolioViewMode,
         portfolioBulkSelectionByBoardId: state.portfolioBulkSelectionByBoardId,
         portfolioTimelineSelection: state.portfolioTimelineSelection,
+        projectIdentityByBoardId: state.projectIdentityByBoardId,
     })));
     const { boardId, selectedCount, showActions, hasExistingSprints } = getBulkViewModel(state);
     const { t } = useI18n();

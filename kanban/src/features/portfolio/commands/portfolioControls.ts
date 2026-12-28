@@ -12,6 +12,7 @@ import { getRoadmapExtension } from '@/domain/roadmap';
 import { shiftPlannerDate } from '@/domain/dayPlanner';
 import { todayLocalIsoDate } from '@/domain/util';
 import { portfolioActions } from './portfolioCommands';
+import { isProjectReaderBinding } from '../projects/projectIdentityModel';
 import { closePortfolioContextsForProject as defaultClosePortfolioContextsForProject } from '@/app/overlays/dialogs';
 import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { useAppStore, type AppState, type AppStore } from '@/features/portfolio/state/store';
@@ -341,6 +342,7 @@ export function createPortfolioControlActions({
     }
 
     function retryPortfolioSave(boardId: string) {
+        if (isProjectReaderBinding(getState().projectIdentityByBoardId, boardId)) return false;
         return projectStorage.retrySave(boardId);
     }
 
