@@ -86,7 +86,7 @@ export function AppHeader({ theme }: { theme: Theme }) {
                 </button>
                 <span className="toolbar-divider" aria-hidden="true" />
                 <button className="btn header-project-action" id="importProjectsBtn" type="button" onClick={() => { closeDocs(); void importPortfolioProjects(); }}><WorkspaceIcon name="folder" />{t('header.importProjects')}</button>
-                <button className={`btn${hasProjects ? '' : ' btn-primary'} header-project-action`} id="newProjectBtn" type="button" onClick={() => { closeDocs(); void createNewProject(); }}><WorkspaceIcon name="plus" />{t('header.newProject')}</button>
+                <button className="btn btn-primary header-project-action" id="newProjectBtn" type="button" onClick={() => { closeDocs(); void createNewProject(); }}><WorkspaceIcon name="plus" />{t('header.newProject')}</button>
                 <ActiveUserMenu />
             </div>
         </header>
