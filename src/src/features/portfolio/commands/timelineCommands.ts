@@ -82,7 +82,7 @@ export function createTimelineActions(
             const transfers = cloneSerializable(current.extensions.projectTransfers);
             draft.data = createBoardStateSnapshot(view.projectedBoard);
             if (transfers) draft.data.extensions.projectTransfers = transfers;
-            if (current.extensions.projectStorage) retainControlContext(draft.data, current);
+            retainControlContext(draft.data, current);
             if (conversations) draft.data.extensions.conversations = conversations;
             getBoardExtensionsObject(draft.data, { create: true })[TIMELINE_EXTENSION_KEY] = cloneSerializable(currentTimeline);
             recordBoardRestoreTimelineEvent(draft.data, view.selectedEvent);

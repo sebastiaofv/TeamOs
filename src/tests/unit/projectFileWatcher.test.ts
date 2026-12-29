@@ -1,29 +1,39 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyProjectData } from '../../src/domain/board';
 import type { BoardData } from '../../src/domain/types';
-import type { BoardRecord } from '../../src/features/portfolio/types';
+import { fromProjectFile, toProjectFile, type ProjectFileV1 } from '../../src/domain/projectFormat';
 import { cloneSerializable } from '../../src/domain/serializable';
+import { createProjectDirectory, openProjectDirectory } from '../../src/infrastructure/persistence/projectDirectory';
 import { createProjectSaveState, projectStorage } from '../../src/infrastructure/persistence/projectStorage';
 const { checkAllNow: checkProjectFilesNow, primeBaselines: primeProjectFileBaselines, enqueueSave: enqueueProjectSave, forgetFileState: forgetProjectFileState, getFileState: getProjectFileState, getSaveState: getProjectSaveState, markDirty: markProjectDirty, resolveConflicts: resolveProjectConflicts } = projectStorage;
 import { useAppStore } from '../../src/features/portfolio/state/store';
 import { currentProjectMerge } from '../../src/infrastructure/persistence/projectSaveLifecycle';
+import { MemoryDirectory, MemoryFile } from '../support/projectDirectory';
 
 async function setup() {
-  const data = createEmptyProjectData('Initial');
-  let text = JSON.stringify(data);
+  const parent = new MemoryDirectory('projects');
+  const initial = createEmptyProjectData('Initial', 'INIT');
+  await createProjectDirectory(parent, 'initial', initial);
+  const directory = await parent.getDirectoryHandle('initial');
+  const projectFile = await directory.getFileHandle('project.json') as MemoryFile;
   const writes: string[] = [];
   let afterWrite = () => {};
-  const handle = {
-    name: 'project.board.json',
-    async getFile() {
-      const snapshot = text;
-      return { name: handle.name, size: 100, lastModified: 10, async text() { return snapshot; } };
-    },
-    async createWritable() {
-      return { async write(value: string) { text = value; writes.push(value); }, async close() { afterWrite(); } };
-    }
+  const originalCreateWritable = projectFile.createWritable.bind(projectFile);
+  projectFile.createWritable = async (options) => {
+    const stream = await originalCreateWritable(options);
+    const originalClose = stream.close.bind(stream);
+    return {
+      ...stream,
+      async close() {
+        await originalClose();
+        writes.push(projectFile.text());
+        afterWrite();
+      }
+    };
   };
-  const record: BoardRecord = { id: 'p1', colorSeed: 0, handle, fileName: handle.name, title: 'Initial', data };
+  const handle = await openProjectDirectory(directory);
+  const record = await projectStorage.createRecordFromHandle(handle);
+  record.id = 'p1';
   useAppStore.setState({ portfolioBoards: [record], projectSaveStateById: new Map([['p1', createProjectSaveState()]]) });
   await primeProjectFileBaselines([record]);
   const edit = (update: (draft: BoardData) => void) => {
@@ -34,11 +44,23 @@ async function setup() {
     markProjectDirty('p1');
   };
   const external = (update: (draft: BoardData) => void, revision = 1) => {
-    const draft = JSON.parse(text) as BoardData;
-    update(draft); draft.meta.revision = revision; text = JSON.stringify(draft);
+    const parsed = JSON.parse(projectFile.text()) as ProjectFileV1;
+    const draft = fromProjectFile(parsed);
+    update(draft);
+    draft.meta.revision = revision;
+    const nextFile = toProjectFile(draft);
+    nextFile.meta.revision = revision;
+    nextFile.meta.appId = draft.meta.appId;
+    projectFile.setText(JSON.stringify(nextFile, null, 2));
   };
-  return { record, edit, external, writes, read: () => JSON.parse(text) as BoardData,
-    afterWrite: (fn: () => void) => { afterWrite = fn; } };
+  return {
+    record,
+    edit,
+    external,
+    writes,
+    read: () => fromProjectFile(JSON.parse(projectFile.text()) as ProjectFileV1),
+    afterWrite: (fn: () => void) => { afterWrite = fn; }
+  };
 }
 
 afterEach(() => {

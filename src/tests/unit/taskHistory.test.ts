@@ -93,7 +93,7 @@ describe('workitem history projection', () => {
     it('projects bulk assignment and grouping deletion only to workitems actually changed', () => {
         const data = setup();
         const sprint = { id: 's', title: 'Sprint at date', startDate: '2026-10-01', endDate: '2026-10-30' };
-        data.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [sprint] };
+        data.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [sprint] };
         data.board.tasks[0].sprintId = 's'; ensureBoardTimelineBaseline(data);
         data.board.tasks[1].sprintId = 's';
         appendTimelineEvent(data, { kind: 'roadmap.bulk-assigned', entityType: 'board', entityId: 'board', summary: 'Bulk', meta: { sprint, taskIds: [1, 2] } });
@@ -141,7 +141,7 @@ describe('workitem history projection', () => {
     it('reserves identities after deletion, save/reopen and restoring an older snapshot', () => {
         const data = setup(); ensureBoardTimelineBaseline(data);
         const baseline = createBoardStateSnapshot(data);
-        data.board.tasks.push(normalizeTask({ id: 9, title: 'Highest', createdAt: stamp })); recordTaskTimelineEvent(data, null, data.board.tasks.at(-1));
+        data.board.tasks.push(normalizeTask({ id: 9, title: 'Highest', createdAt: stamp })); reserveTaskIdentities(data); recordTaskTimelineEvent(data, null, data.board.tasks.at(-1));
         const removed = data.board.tasks.pop()!; recordTaskTimelineEvent(data, removed, null);
         const reopened = serializeBoardDataFromObject(data);
         expect(nextTaskIdForBoard({ data: reopened })).toBe(10);

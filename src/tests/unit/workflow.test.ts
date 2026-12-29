@@ -112,26 +112,13 @@ describe('project workflows', () => {
         expect(canTransition(data, 'backlog', 'done')).toBe(false);
         expect(canTransition(data, 'to-do', 'done')).toBe(false);
     });
-    it('migrates the v1 Not started category without replacing labels, IDs or configured transitions', () => {
+    it('rejects legacy v1 workflows and non-v1 board schemas', () => {
         const legacy = legacyWorkflow();
         const old = { ...legacy, version: 1, states: legacy.states.map((state) => ({ ...state, name: `Named ${state.id}`, category: ['backlog', 'to-do'].includes(state.category) ? 'not-started' : state.category })), references: { 'not-started': 'to-do', 'in-progress': 'doing', completed: 'done' } };
-        const next = parseWorkflow(old);
-        expect(next.version).toBe(2); expect(next.states).toHaveLength(4);
-        expect(next.transitions).toEqual(old.transitions);
-        expect(next.states.map((state) => [state.id, state.name])).toEqual(old.states.map((state) => [state.id, state.name]));
-        expect(next.states[0].category).toBe('backlog'); expect(next.states[1].category).toBe('to-do');
-        expect(next.references['to-do']).toBe('to-do');
-    });
-    it('preserves valid legacy custom columns and their workitem statuses instead of replacing them', () => {
-        const legacy = createEmptyProjectData('Legacy custom board');
-        legacy.meta.schemaVersion = 2; delete legacy.extensions.workflow; delete legacy.extensions.project;
-        legacy.board.columns = [{ status: 'qa', title: 'Quality gate' }, { status: 'done', title: 'Shipped' }];
-        legacy.board.tasks = [normalizeTask({ id: 1, title: 'Existing identity', status: 'qa' })];
-        validateBoardData(legacy);
-        const next = serializeBoardDataFromObject(legacy); validateBoardData(next);
-        expect(next.board.tasks[0]).toMatchObject({ id: 1, status: 'qa' });
-        expect(next.extensions.workflow!.states.find((state) => state.id === 'qa')!.name).toBe('Quality gate');
-        expect(next.extensions.workflow!.states.find((state) => state.id === 'done')!.name).toBe('Shipped');
+        expect(() => parseWorkflow(old)).toThrow();
+        const oldBoard = createEmptyProjectData('Legacy custom board');
+        oldBoard.meta.schemaVersion = 2;
+        expect(() => validateBoardData(oldBoard)).toThrow(/Unsupported schemaVersion/);
     });
     it('resolves zero, one and multiple category destinations in the same command for every Board', async () => {
         const data = createEmptyProjectData('Category destinations');

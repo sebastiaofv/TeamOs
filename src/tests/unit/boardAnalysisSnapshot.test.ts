@@ -53,7 +53,7 @@ describe('board analysis snapshots', () => {
 
 describe('roadmap task references', () => {
     it('clears the same invalid references with precomputed ids', () => {
-        const roadmap = { version: 1, phases: [{ id: 'p1', title: 'Phase' }], milestones: [{ id: 'm1', title: 'Milestone' }], sprints: [{ id: 's1', title: 'Sprint' }] };
+        const roadmap = { version: 5, phases: [{ id: 'p1', title: 'Phase' }], milestones: [{ id: 'm1', title: 'Milestone' }], sprints: [{ id: 's1', title: 'Sprint' }] };
         for (const task of [{ phaseId: 'p1', milestoneId: 'm1', sprintId: 's1' }, { phaseId: 'gone', milestoneId: 'gone', sprintId: 'gone' }, { phaseId: '', milestoneId: '', sprintId: '' }]) {
             expect(clearInvalidRoadmapTaskRefs({ ...task }, roadmap, roadmapTaskRefIds(roadmap))).toEqual(clearInvalidRoadmapTaskRefs({ ...task }, roadmap));
         }

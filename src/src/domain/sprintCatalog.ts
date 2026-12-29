@@ -1,6 +1,5 @@
-import { unconvertedTimeline } from '@/domain/legacySequences';
 import type { BoardData, RoadmapItem, SprintCatalog, SprintIdentity } from '@/domain/types';
-import { hasExactKeys, isRecord, normalizeTimestamp } from '@/domain/util';
+import { hasExactKeys, normalizeTimestamp } from '@/domain/util';
 
 /** Versioned, project-local identities; deleted entries remain reserved. */
 export function parseSprintCatalog(value: unknown): SprintCatalog | undefined {
@@ -25,40 +24,13 @@ export function parseSprintCatalog(value: unknown): SprintCatalog | undefined {
     return { version: 1, lastNumber: value.lastNumber, entries };
 }
 
-/** Old deleted sprints may exist only in snapshots or sprint-bearing events.
- * First appearance in stored history is deterministic; current-only items follow
- * their existing array order. Neither a planned date nor an event time is invented
- * as a creation timestamp.
- */
-function legacySprintIds(sprints: readonly RoadmapItem[], timeline: unknown): string[] {
-    const ids = new Set<string>();
-    const remember = (id: unknown) => { if (typeof id === 'string' && id.trim()) ids.add(id.trim()); };
-    if (isRecord(timeline) && Array.isArray(timeline.events)) {
-        for (const event of timeline.events) {
-            if (!isRecord(event)) continue;
-            const snapshot = event.snapshot;
-            const extensions = isRecord(snapshot) && isRecord(snapshot.extensions) ? snapshot.extensions : undefined;
-            const roadmap = extensions?.roadmap;
-            if (isRecord(roadmap) && Array.isArray(roadmap.sprints)) {
-                roadmap.sprints.forEach((sprint: unknown) => { if (isRecord(sprint)) remember(sprint.id); });
-            }
-            const meta = event.meta;
-            if (isRecord(meta) && (meta.roadmapKind === 'sprints' || event.kind === 'roadmap.bulk-assigned')) {
-                if (isRecord(meta.sprint)) remember(meta.sprint.id);
-                remember(meta.roadmapItemId);
-            }
-        }
-    }
-    sprints.forEach((sprint) => remember(sprint.id));
-    return [...ids];
-}
-
-/** Reconcile the full known project history before any new number is allocated. */
-export function normalizeSprintCatalog(value: unknown, sprints: readonly RoadmapItem[], timeline?: unknown): SprintCatalog | undefined {
+/** Ensure every live Sprint has a reserved number in the catalog. */
+export function normalizeSprintCatalog(value: unknown, sprints: readonly RoadmapItem[]): SprintCatalog | undefined {
     const catalog = parseSprintCatalog(value) || { version: 1 as const, lastNumber: 0, entries: [] };
     const ids = new Set(catalog.entries.map((entry) => entry.sprintId));
-    for (const sprintId of legacySprintIds(sprints, timeline)) {
-        if (ids.has(sprintId)) continue;
+    for (const sprint of sprints) {
+        const sprintId = sprint.id?.trim();
+        if (!sprintId || ids.has(sprintId)) continue;
         if (catalog.lastNumber === Number.MAX_SAFE_INTEGER) throw new Error('Sprint sequence exhausted.');
         catalog.entries.push({ sprintId, number: ++catalog.lastNumber, createdAt: null });
         ids.add(sprintId);
@@ -67,10 +39,10 @@ export function normalizeSprintCatalog(value: unknown, sprints: readonly Roadmap
 }
 
 export function getSprintCatalog(data: BoardData): SprintCatalog {
-    return normalizeSprintCatalog(data.extensions.sprintCatalog, data.extensions.roadmap?.sprints || [], unconvertedTimeline(data)) || { version: 1, lastNumber: 0, entries: [] };
+    return normalizeSprintCatalog(data.extensions.sprintCatalog, data.extensions.roadmap?.sprints || []) || { version: 1, lastNumber: 0, entries: [] };
 }
 
-/** Allocate before inserting the new sprint, so legacy migration cannot consume its number. */
+/** Allocate before inserting the new sprint so numbers remain strictly monotonic. */
 export function registerSprintCreation(data: BoardData, sprintId: string, createdAt: string): SprintIdentity {
     const catalog = getSprintCatalog(data);
     if (catalog.entries.some((entry) => entry.sprintId === sprintId)) throw new Error('Sprint identity is already reserved.');

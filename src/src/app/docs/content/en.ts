@@ -13,7 +13,7 @@ export const DOCS_EN: DocSection[] = [
                 title: 'What TeamOS is',
                 summary: 'TeamOS organises work into independent projects, plans it on a roadmap and in sprints, and executes it on Kanban boards — all from local project files.',
                 blocks: [
-                    { kind: 'p', text: 'TeamOS is a planning and execution workspace for teams that work in an Agile way. Each **project** has its own folder on your computer, containing `project.json`, `history.json` and `attachments/`. Legacy `.board.json` files remain supported. You can open several projects at once, group related projects under a **product**, and work across them from one screen.' },
+                    { kind: 'p', text: 'TeamOS is a planning and execution workspace for teams that work in an Agile way. Each **project** has its own v1 folder on your computer, containing `project.json`, `history.json` and `attachments/`. You can open several projects at once, group related projects under a **product**, and work across them from one screen.' },
                     { kind: 'p', text: 'Everything you track is a **workitem**: an Epic, a User Story, a Task or a Bug. Workitems move through configurable workflows, are planned against phases, milestones and sprints, and keep a complete local history of what changed.' },
                     { kind: 'h', text: 'What you can do' },
                     { kind: 'list', items: [
@@ -49,7 +49,7 @@ export const DOCS_EN: DocSection[] = [
             {
                 id: 'start-first-project',
                 title: 'Create or open a project',
-                summary: 'Create a project folder, open one or several projects from a parent folder, or import legacy files. Grant read/write access to save automatically.',
+                summary: 'Create a project folder, or open one or several projects from a parent folder. Grant read/write access to save automatically.',
                 blocks: [
                     { kind: 'h', text: 'Create a new project' },
                     { kind: 'steps', items: [
@@ -60,11 +60,10 @@ export const DOCS_EN: DocSection[] = [
                     ] },
                     { kind: 'h', text: 'Open existing projects' },
                     { kind: 'steps', items: [
-                        'Click **Import Projects** (or press [[I]]) and choose a project folder or a parent with projects in direct subfolders. Existing projects stay open and duplicates are skipped. Legacy `.board.json` files in the selected folder are converted into project subfolders, preserving the originals.',
-                        'Alternatively, drag legacy `.board.json` files onto the window for read-only consultation.',
-                        'When the browser asks, allow edits to the file so the project can save.'
+                        'Click **Import Projects** (or press [[I]]) and choose a project folder or a parent with projects in direct subfolders. Existing projects stay open and duplicates are skipped.',
+                        'When the browser asks, allow edits to the folder so the project can save.'
                     ] },
-                    { kind: 'callout', tone: 'rule', text: 'Files dropped onto the window have no file handle and open **read-only**: you can browse and open workitems, but not change them. Use Import Projects to work on a file. See [Opening and read-only projects](files-open).' },
+                    { kind: 'callout', tone: 'rule', text: 'Folders opened without write permission open **read-only**: you can browse and inspect workitems, but not change them. Grant read/write access when importing to edit and autosave. See [Opening and read-only projects](files-open).' },
                     { kind: 'p', text: 'Next, add members and tags in [Project settings](projects-settings) so you can assign people and classify workitems.' }
                 ],
                 related: ['projects-settings', 'files-open', 'start-first-flow']
@@ -240,7 +239,7 @@ export const DOCS_EN: DocSection[] = [
                 title: 'Products and independent projects',
                 summary: 'A project holds workitems and workflows. A product only groups related projects.',
                 blocks: [
-                    { kind: 'p', text: 'A **project** is an independent collection of workitems with its own workflows and settings, stored in its own project folder (or a legacy `.board.json` file). A **product** is just a name shared by several projects: it has no workitems or workflows of its own and no further levels of grouping.' },
+                    { kind: 'p', text: 'A **project** is an independent collection of workitems with its own workflows and settings, stored in its own v1 project folder. A **product** is just a name shared by several projects: it has no workitems or workflows of its own and no further levels of grouping.' },
                     { kind: 'steps', items: [
                         'Open [Project settings](projects-settings) from the project selector beside the logo.',
                         'In **General**, enter the same **Product** name in each related project. Case and outer spaces are ignored.',
@@ -446,7 +445,7 @@ export const DOCS_EN: DocSection[] = [
                     ] },
                     { kind: 'h', text: 'Attachments' },
                     { kind: 'list', items: [
-                        'Up to 10 files per workitem or Project Control record, 10 MiB each. Folder projects store files separately in `attachments/` and load them for thumbnails, opening or downloading. Legacy files embed them.',
+                        'Up to 10 files per workitem or Project Control record, 10 MiB each. Files are stored separately in `attachments/` and loaded for thumbnails, opening or downloading.',
                         'The Attachments tab lists upload date, file name and uploader, with **Open** for common formats (images, PDF, text, audio, video) and **Download** for all.'
                     ] },
                     { kind: 'h', text: 'Pull requests' },
@@ -614,7 +613,7 @@ export const DOCS_EN: DocSection[] = [
                     ] },
                     { kind: 'p', text: 'Closure freezes participation, workitem states, workflows, estimates, completed/carry-over work and results. Unfinished planning units lose their current allocation; unfinished Stories and Bugs return to the Backlog state. Task status resets depend on **Return unfinished Tasks to Backlog** in [Automations](wf-automation). Stories with implementation complete but awaiting acceptance keep their Sprint. Reopening work alone does not discard its allocation.' },
                     { kind: 'p', text: 'Table → Sprints preserves this recorded participation after live work moves or changes. The table’s closure values stay frozen. Opening an existing workitem can show its current editable details; those edits do not rewrite the closure snapshot. Edit the Sprint to record **Sprint Review** and **Sprint Retrospective**; these remain editable after closure.' },
-                    { kind: 'callout', tone: 'rule', text: 'Only Planned Sprints can be deleted. One confirmation lists the affected workitems; deletion clears their allocation while keeping statuses. Older projects infer Sprint status from dates once during migration, then persist it.' }
+                    { kind: 'callout', tone: 'rule', text: 'Only Planned Sprints can be deleted. One confirmation lists the affected workitems; deletion clears their allocation while keeping statuses.' }
                 ],
                 related: ['agile-sprints', 'views-table', 'plan-roadmap']
             },
@@ -736,7 +735,7 @@ export const DOCS_EN: DocSection[] = [
                         ['Decision', 'Proposed, Approved, Rejected, Superseded or Cancelled, with decision maker, date and rationale.'],
                         ['Deliverable', 'Planned, In progress, Delivered, Accepted or Cancelled, with due, delivered and accepted dates and a validator.']
                     ] },
-                    { kind: 'p', text: 'Records have IDs like `CHCK-RK-1`, participants, tags, attachments, comments and history, and can be associated with phases and milestones. Older workitem links are retained as archived metadata, not active associations. Filter by All, Pending, Overdue or Pending acceptance.' },
+                    { kind: 'p', text: 'Records have IDs like `CHCK-RK-1`, participants, tags, attachments, comments and history, and can be associated with phases and milestones. Filter by All, Pending, Overdue or Pending acceptance.' },
                     { kind: 'list', items: [
                         'Risks, Decisions and Deliverables keep separate subsections with the same table layout as **Table → All**. Counts and selection stay on the left; search, Filters, Columns, Export CSV, a divider and **+ New record** sit on the right.',
                         'Open the **Filters** icon for status, responsible person, phase/milestone associations and Pending, plus the fields for each type: assessments/risk level, decision maker/date, or validator/due date/Overdue/Pending acceptance. Active filters appear as removable tags.',
@@ -775,14 +774,12 @@ export const DOCS_EN: DocSection[] = [
             {
                 id: 'files-open',
                 title: 'Opening and read-only projects',
-                summary: 'Open project folders for editing, convert legacy files, or drop legacy files for read-only consultation.',
+                summary: 'Open v1 project folders for editing or read-only consultation.',
                 blocks: [
                     { kind: 'list', items: [
-                        '**Import Projects** opens a project folder or a parent containing projects in direct subfolders, with read/write permission. Each folder requires `project.json`, `history.json` and `attachments/`.',
+                        '**Import Projects** opens a project folder or a parent containing projects in direct subfolders. Each v1 project folder requires `project.json`, `history.json` and `attachments/`.',
                         'Valid projects open even when a sibling is invalid; errors are reported individually. Existing projects stay loaded and duplicates are skipped.',
-                        'Legacy `.board.json` files directly in the chosen folder are converted into subfolders, preserving IDs, history and images while leaving originals intact. Close an open original before importing its converted copy.',
-                        'Dragging legacy `.board.json` files onto the window opens them **read-only**. Dropping only a folder project’s `project.json` is not a supported import path.',
-                        'When folder picking is unavailable but file picking is supported, the app can create and open legacy `.board.json` files. Older supported formats migrate on import without replacing workitem IDs.'
+                        'If write permission is not granted for a folder, TeamOS opens it **read-only** for safe consultation.'
                     ] },
                     { kind: 'p', text: 'Read-only projects are marked in the project selector. You can consult details, history, links and exports, but cannot edit. Remove a project through its entry in the selector beside the logo; this closes it in the app without deleting its files.' }
                 ],
@@ -914,14 +911,14 @@ export const DOCS_EN: DocSection[] = [
                 summary: 'Short answers to common questions.',
                 blocks: [
                     { kind: 'terms', items: [
-                        ['Why can’t I edit a project?', 'Dropped legacy files and historical previews are read-only. Closed Sprint tables show frozen values; opening an existing workitem can show its current details. Use Import Projects for a writable project, or return to Latest. See [Opening projects](files-open).'],
+                        ['Why can’t I edit a project?', 'Folders opened without write permission, Reader Mode and historical previews are read-only. Closed Sprint tables show frozen values; opening an existing workitem can show its current details. Use Import Projects with read/write access, or return to Latest. See [Opening projects](files-open).'],
                         ['Why can’t I complete a Story or Bug?', 'All child Tasks must be Completed, Cancelled or detached, the workflow must allow the move, and you must confirm [functional acceptance](wi-acceptance). Acceptance Criteria are recommended but are not a required field.'],
                         ['All Tasks are Done. Why isn’t the Story Done?', 'Development completion and acceptance are separate. Review the result and explicitly accept the Story. [Automations](wf-automation) can prepare it for testing but never accept it.'],
                         ['Why is my Sprint still Active after its end date?', 'Sprint status is manual. Use Finish Sprint on Roadmap or Table → Sprints; this records closure and handles unfinished work.'],
                         ['Why is a workitem missing from the Board?', 'Check Technical/Functional type assignments, Active Sprints only, explicit Sprint and other filters, and hidden columns. Clear Active Sprints only to include unsprinted work; Epics are consulted in the Table.'],
                         ['How do I assign someone absent from the list?', 'Add a member in [Project settings](projects-people) or the project identity selector.'],
                         ['Can I move a Task to another project?', 'Yes, between eligible projects in the same product, with reviewed destination states and mappings. See [Copying and moving](projects-transfers).'],
-                        ['Where is my data?', 'Normally in a folder containing `project.json`, `history.json` and `attachments/`. Legacy `.board.json` files remain supported. Browser preferences stay in the browser.'],
+                        ['Where is my data?', 'In a v1 project folder on your computer containing `project.json`, `history.json` and `attachments/`. Browser preferences stay in the browser.'],
                         ['I changed something by mistake.', 'Use Undo when offered, or preview and restore a state from the [timeline](files-history).'],
                         ['Does TeamOS calculate velocity?', 'It records optional Story Points, manual Sprint capacity, one-time development-completion credits and frozen velocity at closure. Sprint headers show recorded point totals; Dashboard Sprint Analytics shows completed-Sprint averages and trends using frozen closure results. See [Sprints](plan-sprints).']
                     ] }

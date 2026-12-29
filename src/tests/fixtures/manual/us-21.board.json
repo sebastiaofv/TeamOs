@@ -1,35 +1,63 @@
 {
   "meta": {
-    "schemaVersion": 3,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-22T09:00:00.000Z",
     "updatedAt": "2026-10-22T09:00:00.000Z"
   },
   "board": {
     "columns": [
-      { "status": "backlog", "title": "Backlog" },
-      { "status": "to-do", "title": "To Do" },
-      { "status": "doing", "title": "In Progress" },
-      { "status": "done", "title": "Done" }
+      {
+        "status": "backlog",
+        "title": "Backlog"
+      },
+      {
+        "status": "to-do",
+        "title": "To Do"
+      },
+      {
+        "status": "doing",
+        "title": "In Progress"
+      },
+      {
+        "status": "done",
+        "title": "Done"
+      }
     ],
-    "settings": { "title": "US-21 · Listas curadas fictícias" },
+    "settings": {
+      "title": "US-21 · Listas curadas fictícias"
+    },
     "tasks": [
       {
         "id": 21,
         "title": "Validar escolhas curadas",
         "description": "Responsável, participantes e tags são escolhas do catálogo do projeto.",
-        "assignees": ["Ana", "Rui"],
+        "assignees": [
+          "Ana",
+          "Rui"
+        ],
         "responsible": "Ana",
-        "assigneeIds": ["member-ana", "member-rui"],
+        "assigneeIds": [
+          "member-ana",
+          "member-rui"
+        ],
         "responsibleId": "member-ana",
-        "tags": ["bug"],
+        "tags": [
+          "bug"
+        ],
         "checklist": [],
         "archived": false,
         "createdAt": "2026-10-22T09:00:00.000Z",
         "updatedAt": "2026-10-22T09:00:00.000Z",
         "dueDate": "",
         "priority": null,
-        "status": "to-do"
+        "status": "to-do",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:project-us-21-fictional:21:2026-10-22T09:00:00.000Z"
       }
     ]
   },
@@ -40,11 +68,25 @@
       "description": "Projeto de teste manual com valores curados e sem serviços externos.",
       "status": "planned",
       "members": [
-        { "id": "member-ana", "name": "Ana" },
-        { "id": "member-rui", "name": "Rui" },
-        { "id": "member-unused", "name": "Membro livre" }
+        {
+          "id": "member-ana",
+          "name": "Ana"
+        },
+        {
+          "id": "member-rui",
+          "name": "Rui"
+        },
+        {
+          "id": "member-unused",
+          "name": "Membro livre"
+        }
       ],
-      "tags": ["bug", "feature", "improvement", "documentation"]
+      "tags": [
+        "bug",
+        "feature",
+        "improvement",
+        "documentation"
+      ]
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 2,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-01T09:00:00.000Z",
     "updatedAt": "2026-10-19T10:00:00.000Z"
@@ -80,7 +80,16 @@
             "createdAt": "2026-05-01T00:00:00Z",
             "uploadedBy": "Ana"
           }
-        ]
+        ],
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "tags": [],
+        "permanentId": "workitem:project_us16_workitem_feedback:1:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 123456,
@@ -95,7 +104,16 @@
         "updatedAt": "2026-10-01T09:00:00.000Z",
         "assignees": [],
         "responsible": "",
-        "displayId": "ABC-TK-123456"
+        "displayId": "ABC-TK-123456",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "tags": [],
+        "permanentId": "workitem:project_us16_workitem_feedback:123456:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 3,
@@ -109,7 +127,16 @@
         "createdAt": "2026-10-01T09:00:00.000Z",
         "updatedAt": "2026-10-01T09:00:00.000Z",
         "assignees": [],
-        "responsible": ""
+        "responsible": "",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "tags": [],
+        "permanentId": "workitem:project_us16_workitem_feedback:3:2026-10-01T09:00:00.000Z"
       }
     ]
   },
@@ -127,6 +154,14 @@
           "kind": "related"
         }
       ]
+    },
+    "project": {
+      "version": 1,
+      "id": "project_us16_workitem_feedback",
+      "description": "",
+      "status": null,
+      "members": [],
+      "tags": []
     }
   }
 }

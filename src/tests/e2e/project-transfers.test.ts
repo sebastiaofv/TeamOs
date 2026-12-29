@@ -117,8 +117,9 @@ test('an attachment save error does not reopen a completed transfer', async ({ p
 for (const mode of ['Copy', 'Move'] as const) test(`${mode} remains recoverable when the final receipt write fails`, async ({ page }) => {
     await seed(page);
     await page.evaluate(async () => {
-        const handles = await window.showOpenFilePicker!();
-        const target = handles.find((handle) => handle.name === 'target.board.json')!;
+        const root = await window.showDirectoryPicker!();
+        const targetDir = await root.getDirectoryHandle('target');
+        const target = await targetDir.getFileHandle('project.json');
         const createWritable = target.createWritable.bind(target);
         let attempts = 0;
         target.createWritable = async () => {
@@ -171,13 +172,7 @@ test('copy is available from a read-only source while moving explains the write 
 
 test('US-13 fixtures expose explicit mapping, planning removal, preserved comments and cross-project relation navigation', async ({ page }, testInfo) => {
     await gotoApp(page);
-    await mockImportProjectsPicker(page, ['us-13', 'us-13-maintenance', 'us-13-other', 'us-13-independent'].map((name) => ({ fileName: `${name}.board.json`, payload: JSON.parse(readFileSync(`tests/fixtures/manual/${name}.board.json`, 'utf8')) })));
-    // Supply writable, stateful handles for the manual fixtures through the real Import flow.
-    await page.evaluate(async () => {
-        const handles = await window.showOpenFilePicker!({ multiple: true });
-        const disk = await Promise.all(handles.map(async (handle) => ({ name: handle.name, text: await (await handle.getFile()).text() })));
-        window.showOpenFilePicker = async () => disk.map((file) => ({ name: file.name, async getFile() { return { name: file.name, size: file.text.length, lastModified: 1, async text() { return file.text; } }; }, async createWritable() { return { async write(text: string) { file.text = text; }, async close() {} }; } }));
-    });
+    await mockImportProjectsPicker(page, ['us-13', 'us-13-maintenance', 'us-13-other', 'us-13-independent'].map((name) => ({ fileName: name, payload: JSON.parse(readFileSync(`tests/fixtures/manual/${name}.board.json`, 'utf8')) })));
     await page.locator('#importProjectsBtn').click();
     await selectPortfolioBoard(page, 'US-13 · Construção');
     const card = portfolioCard(page, 'Reparar portão'); await card.hover();
@@ -403,16 +398,9 @@ test('the header shows the selected project after changing between products', as
     }
 });
 
-test('one import loads multiple board files and defaults a new product to the last file loaded', async ({ page }) => {
+test('one import loads multiple project folders and defaults a new product to the last folder loaded', async ({ page }) => {
     await gotoApp(page);
-    await mockImportProjectsPicker(page, ['us-13-maintenance', 'us-13'].map((name) => ({ fileName: `${name}.board.json`, payload: JSON.parse(readFileSync(`tests/fixtures/manual/${name}.board.json`, 'utf8')) })));
-    await page.evaluate(() => {
-        const picker = window.showOpenFilePicker!;
-        window.showOpenFilePicker = async (options) => {
-            if (!options?.multiple) throw new Error('Multiple file selection must be enabled');
-            return picker(options);
-        };
-    });
+    await mockImportProjectsPicker(page, ['us-13-maintenance', 'us-13'].map((name) => ({ fileName: name, payload: JSON.parse(readFileSync(`tests/fixtures/manual/${name}.board.json`, 'utf8')) })));
     await page.locator('#importProjectsBtn').click();
     await openProjectPicker(page);
     const house = page.locator('.product-project-menu');

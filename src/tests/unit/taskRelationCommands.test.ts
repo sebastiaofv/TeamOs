@@ -124,7 +124,7 @@ describe('relation commands', () => {
   });
   it('creates a related backlog workitem atomically, inheriting only planning references, and cancellation creates nothing', async () => {
     const { actions, data, store } = setup();
-    data().extensions.roadmap = { version: 1, phases: [{ id: 'phase', title: 'Phase', startDate: '2026-01-01', endDate: '2026-02-01' }], milestones: [{ id: 'mile', title: 'Milestone', dueDate: '2026-03-01' }], sprints: [] };
+    data().extensions.roadmap = { version: 5, phases: [{ id: 'phase', title: 'Phase', startDate: '2026-01-01', endDate: '2026-02-01' }], milestones: [{ id: 'mile', title: 'Milestone', dueDate: '2026-03-01' }], sprints: [] };
     Object.assign(data().board.tasks[0], { phaseId: 'phase', milestoneId: 'mile', assignees: ['Ana'], responsible: 'Ana', tags: ['original'], priority: 'high', description: 'Original', blocked: true, blockerReason: 'Manual' });
     actions.openPortfolioCreateRelatedTask('p1', 1, 'blockedBy');
     actions.closeTaskEditor();

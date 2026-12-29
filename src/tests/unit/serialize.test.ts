@@ -6,7 +6,6 @@ import {
   cloneSerializable,
   getBoardExtensionsObject,
   hashTextContent,
-  getTeamOsExtensionsObject,
   createBoardStateSnapshot,
   serializeBoardDataFromObject
 } from '../../src/domain/serialize';
@@ -151,53 +150,6 @@ describe('getBoardExtensionsObject', () => {
   });
 });
 
-describe('getTeamOsExtensionsObject', () => {
-  it('returns null when boardData has no extensions and create is not requested', () => {
-    expect(getTeamOsExtensionsObject({})).toBeNull();
-  });
-
-  it('returns null when boardData is not a plain object and create is not requested', () => {
-    expect(getTeamOsExtensionsObject(null)).toBeNull();
-    expect(getTeamOsExtensionsObject(fromAny('board'))).toBeNull();
-  });
-
-  it('returns null when extensions exists but has no teamOsKanban key and create is not requested', () => {
-    expect(getTeamOsExtensionsObject({ extensions: {} })).toBeNull();
-  });
-
-  it('returns null when teamOsKanban is a non-object value (e.g. array) and create is not requested', () => {
-    expect(getTeamOsExtensionsObject({ extensions: { teamOsKanban: [] } })).toBeNull();
-    expect(getTeamOsExtensionsObject({ extensions: { teamOsKanban: 'x' } })).toBeNull();
-  });
-
-  it('returns the existing teamOsKanban object unchanged when it is already valid', () => {
-    const existing = { attachments: {} };
-    const board = { extensions: { teamOsKanban: existing } };
-    expect(getTeamOsExtensionsObject(board)).toBe(existing);
-  });
-
-  it('creates extensions and teamOsKanban from scratch when create is true', () => {
-    const board: any = {};
-    const result = getTeamOsExtensionsObject(board, { create: true });
-    expect(result).toEqual({});
-    expect(board.extensions.teamOsKanban).toBe(result);
-  });
-
-  it('creates teamOsKanban in place when extensions already exists but teamOsKanban does not, when create is true', () => {
-    const board = { extensions: { other: 'keep' } };
-    const result = getTeamOsExtensionsObject(board, { create: true });
-    expect(result).toEqual({});
-    expect(board.extensions).toEqual({ other: 'keep', teamOsKanban: {} });
-  });
-
-  it('replaces a non-object teamOsKanban (e.g. an array) with {} when create is true', () => {
-    const board = { extensions: { teamOsKanban: [1, 2] } };
-    const result = getTeamOsExtensionsObject(board, { create: true });
-    expect(result).toEqual({});
-    expect(board.extensions.teamOsKanban).toBe(result);
-  });
-});
-
 describe('normalizeBoardExtensionsValue', () => {
   it('returns an empty object for null or non-object input', () => {
     expect(normalizeBoardExtensionsValue(null)).toEqual({});
@@ -206,7 +158,7 @@ describe('normalizeBoardExtensionsValue', () => {
   });
 
   it('does not mutate the input object', () => {
-    const input = { roadmap: { version: 1, phases: [], milestones: [], sprints: [] } };
+    const input = { roadmap: { version: 5, phases: [], milestones: [], sprints: [] } };
     const snapshot = JSON.stringify(input);
     normalizeBoardExtensionsValue(input);
     expect(JSON.stringify(input)).toBe(snapshot);
@@ -234,6 +186,7 @@ describe('normalizeBoardExtensionsValue', () => {
 // createBoardStateSnapshot: an already-parsed *.board.json-shaped object.
 const rawBoardInput = () => ({
   meta: {
+    schemaVersion: 1,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z'
   },
@@ -254,7 +207,9 @@ const rawBoardInput = () => ({
     ],
     settings: { title: 'My Board' }
   },
-  extensions: {}
+  extensions: {
+    project: { version: 1, id: 'p1', description: '', status: null, members: [], tags: ['dup', 'ok'] }
+  }
 });
 
 describe('serializeBoardDataFromObject', () => {
@@ -265,7 +220,7 @@ describe('serializeBoardDataFromObject', () => {
   it('stamps meta.schemaVersion and meta.appId', () => {
     const out = serializeBoardDataFromObject(rawBoardInput());
     expect(out.meta.schemaVersion).toBe(BOARD_SCHEMA_VERSION);
-    expect(out.meta.schemaVersion).toBe(6);
+    expect(out.meta.schemaVersion).toBe(1);
     expect(out.meta.appId).toBe(BOARD_APP_ID);
     expect(out.meta.appId).toBe('teamos-kanban');
   });
@@ -301,17 +256,6 @@ describe('serializeBoardDataFromObject', () => {
     expect(out2.board.settings.title).toBe(DEFAULT_BOARD_TITLE);
   });
 
-  it('cleans legacy per-task attachment storage out of extensions', () => {
-    const input = rawBoardInput();
-    input.extensions = {
-      teamOsKanban: {
-        taskAttachments: { 1: [{ id: 'a1', name: 'file.png' }] }
-      }
-    };
-    const out = serializeBoardDataFromObject(input);
-    expect(out.extensions.teamOsKanban).toBeUndefined();
-  });
-
   it('round-trips: serializing an already-serialized board still validates', () => {
     const once = serializeBoardDataFromObject(rawBoardInput());
     const twice = serializeBoardDataFromObject(once);
@@ -337,7 +281,7 @@ describe('createBoardStateSnapshot', () => {
 
   it('stamps meta.schemaVersion and meta.appId', () => {
     const out = createBoardStateSnapshot(rawBoardInput());
-    expect(out.meta.schemaVersion).toBe(6);
+    expect(out.meta.schemaVersion).toBe(1);
     expect(out.meta.appId).toBe('teamos-kanban');
   });
 
@@ -374,9 +318,10 @@ describe('createBoardStateSnapshot', () => {
   it('strips the timeline extension (includeTimeline: false) but keeps a valid roadmap extension', () => {
     const input = rawBoardInput();
     input.extensions = {
+      ...input.extensions,
       timeline: { version: 1, baselineEventId: '', events: [] },
-      roadmap: { version: 1, milestones: [], phases: [], sprints: [] }
-    };
+      roadmap: { version: 5, milestones: [], phases: [], sprints: [] }
+    } as never;
     const out = createBoardStateSnapshot(input);
     expect('timeline' in out.extensions).toBe(false);
     expect(out.extensions.roadmap).toEqual({ version: 5, milestones: [], phases: [], sprints: [] });
@@ -395,6 +340,11 @@ describe('serializeBoardDataFromObject — ported from the Playwright suite', ()
     id: 1,
     title: 'A task',
     description: '',
+    assignees: [],
+    assigneeIds: [],
+    responsible: '',
+    responsibleId: '',
+    tags: [],
     checklist: [],
     archived: false,
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -415,19 +365,21 @@ describe('serializeBoardDataFromObject — ported from the Playwright suite', ()
     board: {
       columns: [{ status: 'to-do', title: 'to-do' }],
       tasks: [task],
-      settings: { title: 'Legacy Project', sortMode: 'manual', showArchivedOnly: false, archiveFilter: 'active' }
+      settings: { title: 'Project', sortMode: 'manual', showArchivedOnly: false, archiveFilter: 'active' }
     },
-    extensions
+    extensions: {
+      project: { version: 1, id: 'p1', description: '', status: null, members: [{ id: 'alex', name: 'Alex' }], tags: [] },
+      ...extensions
+    }
   });
 
-  it('accepts a legacy single assignee string and emits an assignees array', () => {
-    const source = baseBoard(baseTask({ assignee: 'Alex' }));
+  it('normalizes assignees array and omits legacy single assignee key', () => {
+    const source = baseBoard(baseTask({ assignees: ['Alex'], assigneeIds: ['alex'] }));
     expect(() => validateBoardData(source)).not.toThrow();
 
     const serialized = serializeBoardDataFromObject(source);
-    expect(serialized.meta.schemaVersion).toBe(6);
+    expect(serialized.meta.schemaVersion).toBe(1);
     expect(serialized.board.tasks[0].assignees).toEqual(['Alex']);
-    // The legacy key must not survive serialization.
     expect(Object.prototype.hasOwnProperty.call(serialized.board.tasks[0], 'assignee')).toBe(false);
   });
 
@@ -441,7 +393,7 @@ describe('serializeBoardDataFromObject — ported from the Playwright suite', ()
       }),
       {
         roadmap: {
-          version: 1,
+          version: 5,
           milestones: [{ id: 'milestone_alpha', title: 'Alpha', dueDate: '2026-04-15' }],
           phases: [{ id: 'phase_foundation', title: 'Foundation', startDate: '2026-04-01', endDate: '2026-04-30' }],
           sprints: [{ id: 'sprint_12', title: 'Sprint 12', startDate: '2026-04-01', endDate: '2026-04-14' }]

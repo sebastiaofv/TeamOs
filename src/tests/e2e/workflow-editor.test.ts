@@ -28,7 +28,7 @@ test('state navigation keeps draft edits and Cancel discards every section', asy
     await dialog.locator('[data-state-choice="testing"]').click();
     await expect(dialog.getByRole('textbox', { name: /^Title/ })).toHaveValue('Testing');
     await expect(dialog.getByRole('checkbox', { name: 'Done', exact: true })).toBeChecked();
-    expect((await readSavedBoard(page, 'p')).extensions.timeline).toBeUndefined();
+    expect((await readSavedBoard(page, 'p')).extensions.timeline.events.map((event: { kind: string }) => event.kind)).toEqual(['board.baseline']);
 });
 
 test('adding, configuring and reordering a state saves the same stable identity and directional links', async ({ page }) => {

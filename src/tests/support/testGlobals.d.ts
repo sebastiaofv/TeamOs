@@ -1,7 +1,13 @@
 // Browser globals the Playwright suites install with page.evaluate: the fake
 // File System Access disk, write records and write control.
 
-type FakeDiskEntry = { text: string; lastModified: number };
+type FakeDiskEntry = {
+  text: string;
+  lastModified: number;
+  projectJson?: string;
+  historyJson?: string;
+  attachments?: Record<string, string>;
+};
 
 type PortfolioTestWrite = { boardId: string; text: string; attempt?: number };
 
@@ -13,6 +19,7 @@ type PortfolioWriteControl = {
   active: number;
   maxActive: number;
   pendingResolvers: (() => void)[];
+  pendingReleases?: number;
 };
 
 declare global {
@@ -26,6 +33,7 @@ declare global {
     __newProjectWrites: string[];
     __dropTestDataTransfer?: DataTransfer;
     __shortcutImportCalls: number;
+    __teamosReconstructV1Board?: (projectJson: string, historyJson: string, attachments: Record<string, string>) => Promise<string>;
   }
 }
 

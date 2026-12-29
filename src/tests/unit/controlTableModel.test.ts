@@ -5,7 +5,7 @@ import { buildCsv } from '../../src/infrastructure/browser/csv';
 import { CONTROL_TABLE_COLUMNS, DEFAULT_CONTROL_COLUMNS, controlCellValue, filterControlRecords, normalizeControlColumns, sortControlRecords } from '../../src/features/portfolio/control/controlTableModel';
 
 const data = createEmptyProjectData('Control');
-data.extensions.roadmap = { version: 1, phases: [{ id: 'delivery', title: 'Delivery', startDate: '', endDate: '' }], milestones: [{ id: 'release', title: 'Release', dueDate: '' }], sprints: [] };
+data.extensions.roadmap = { version: 5, phases: [{ id: 'delivery', title: 'Delivery', startDate: '', endDate: '' }], milestones: [{ id: 'release', title: 'Release', dueDate: '' }], sprints: [] };
 const record = (fields: Partial<ControlRecord>): ControlRecord => ({ ...newControlRecord('risks'), id: 'CTL-RK-1', title: 'Risk', ...fields });
 
 describe('Project Control table queries', () => {

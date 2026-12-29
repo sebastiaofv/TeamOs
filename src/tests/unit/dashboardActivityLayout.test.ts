@@ -18,12 +18,9 @@ function setup(writable = true) {
 describe('shared Dashboard activity layout', () => {
     it('supplies defaults and normalizes unknown widgets, duplicates and missing order entries', () => {
         expect(dashboardActivityLayout(undefined)).toEqual({ version: 2, order: [...DASHBOARD_WIDGETS], hidden: ['started', 'completedInPeriod', 'currentlyInProgress', 'testing'] });
-        expect(dashboardActivityLayout({ version: 1, order: ['started', 'missing', 'started'], hidden: ['started', 3, 'started'] })).toEqual({ version: 2, order: ['projectProgress', 'activePhases', 'milestones', 'activeSprint', 'epics', 'workitemStatus', 'started', 'activitySummary', 'activityDetails', 'completedInPeriod', 'currentlyInProgress', 'testing', 'openRisks', 'deliverables', 'decisions'], hidden: ['started'] });
+        expect(dashboardActivityLayout({ version: 2, order: ['started', 'missing', 'started'], hidden: ['started', 3, 'started'] })).toEqual({ version: 2, order: ['started', ...DASHBOARD_WIDGETS.filter((key) => key !== 'started')], hidden: ['started'] });
+        expect(dashboardActivityLayout({ version: 1, order: ['started'] })).toEqual(dashboardActivityLayout(null));
         expect(dashboardActivityLayout({ version: 99 })).toEqual(dashboardActivityLayout(null));
-    });
-    it('adds Testing visibly to saved layouts without losing existing choices', () => {
-        expect(dashboardActivityLayout({ version: 1, order: ['currentlyInProgress', 'completedInPeriod', 'started', 'activitySummary'], hidden: ['started'] }))
-            .toEqual({ version: 2, order: ['projectProgress', 'activePhases', 'milestones', 'activeSprint', 'epics', 'workitemStatus', 'currentlyInProgress', 'completedInPeriod', 'started', 'activitySummary', 'activityDetails', 'testing', 'openRisks', 'deliverables', 'decisions'], hidden: ['started'] });
     });
     it('normalizes full layouts and preserves non-activity widget choices on serialization', () => {
         const layout = dashboardActivityLayout({ version: 2, order: ['epics', 'projectProgress', 'epics', 'unknown'], hidden: ['milestones', 'unknown', 'milestones'] });
@@ -37,7 +34,7 @@ describe('shared Dashboard activity layout', () => {
     it('persists and replays order/visibility, resets defaults and leaves workitems untouched', async () => {
         const { actions, data, save } = setup();
         const before = structuredClone(data().board);
-        const layout = dashboardActivityLayout({ version: 1, order: ['completedInPeriod', 'activitySummary', 'started', 'currentlyInProgress'], hidden: ['started'] });
+        const layout = dashboardActivityLayout({ version: 2, order: ['completedInPeriod', 'activitySummary', 'started', 'currentlyInProgress'], hidden: ['started'] });
         expect(await actions.saveDashboardActivityLayout('p', layout)).toBe(true);
         const saved = serializeBoardDataFromObject(data());
         validateBoardData(saved);
@@ -51,7 +48,7 @@ describe('shared Dashboard activity layout', () => {
     });
     it('protects read-only files and historical previews', async () => {
         const readOnly = setup(false);
-        const layout = dashboardActivityLayout({ version: 1, hidden: ['started'] });
+        const layout = dashboardActivityLayout({ version: 2, hidden: ['started'] });
         expect(await readOnly.actions.saveDashboardActivityLayout('p', layout)).toBe(false);
         expect(readOnly.save).not.toHaveBeenCalled();
         const { actions, store, save } = setup();

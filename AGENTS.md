@@ -4,8 +4,8 @@ The npm project lives in `src/`, with application code in `src/src/`, both
 distributions in `build/`, and the example project in `test-board/` at the
 repository root.
 TeamOS is a local portfolio planning and Kanban app using
-React, TypeScript, Zustand and Vite. It opens user-selected project folders and
-legacy `.board.json` files through Chromium's File System Access API, with local
+React, TypeScript, Zustand and Vite. It opens user-selected v1 project folders
+(`project.json`, `history.json` and `attachments/`) through Chromium's File System Access API, with local
 autosave, history and recovery. It has no application server, accounts or payments.
 
 ## Working on the app
@@ -68,6 +68,6 @@ npm run dev -- --host 127.0.0.1 --port <port> --strictPort
 
 Open `http://127.0.0.1:<port>` in Chromium. Verify UI changes at desktop and phone
 widths, in Classic/Modern themes, Light/Dark modes and EN/PT where affected.
-Use disposable fixture copies for writable project-folder tests; dropped legacy
-files are read-only. Existing Playwright helpers in `src/tests/support/` seed
+Use disposable fixture copies for writable project-folder tests; folders without
+write permission open read-only. Existing Playwright helpers in `src/tests/support/` seed
 browser state and emulate file handles for repeatable automated tests.

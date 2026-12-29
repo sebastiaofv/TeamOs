@@ -73,13 +73,6 @@ export function parseWorkflow(value: unknown): Workflow {
     const cached = parsedWorkflows.get(key);
     if (cached) return JSON.parse(cached);
     const input: Record<string, unknown> = JSON.parse(key);
-    if (input.version === 1 && Array.isArray(input.states) && isRecord(input.references)) {
-        input.version = 2;
-        input.states = input.states.map((state) => ({ ...state, category: state.category === 'not-started' ? state.id === 'backlog' ? 'backlog' : 'to-do' : state.category }));
-        const references: Record<string, unknown> = { ...input.references, backlog: 'backlog', 'to-do': input.references['not-started'] || input.entryStateId };
-        delete references['not-started'];
-        input.references = references;
-    }
     assertWorkflow(input);
     if (parsedWorkflows.size >= 64) parsedWorkflows.delete(parsedWorkflows.keys().next().value!);
     parsedWorkflows.set(key, JSON.stringify(input));
@@ -91,8 +84,6 @@ export type WorkflowSubject = WorkflowKind | { type?: unknown };
 const WORKFLOW_TYPE_IDS: readonly WorkitemType[] = ['epic', 'story', 'task', 'bug'];
 /** Projects follow this association unless their settings say otherwise. */
 export const DEFAULT_FUNCTIONAL_TYPES: readonly WorkitemType[] = ['epic', 'story', 'bug'];
-/** The association before it became configurable, kept for Sprint closures recorded under it. */
-export const LEGACY_FUNCTIONAL_TYPES: readonly WorkitemType[] = ['epic', 'story'];
 
 export function parseWorkflowTypes(value: unknown): WorkflowTypes | undefined {
     if (value === undefined) return undefined;

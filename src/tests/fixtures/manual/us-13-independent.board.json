@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 6,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-01T09:00:00.000Z",
     "updatedAt": "2026-10-01T09:00:00.000Z"

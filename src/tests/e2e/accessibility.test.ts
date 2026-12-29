@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard } from '../support/portfolio';
 
 const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-24.board.json', 'utf8'));
-const control = JSON.parse(readFileSync('tests/fixtures/project-control-v2.json', 'utf8'));
+const control = JSON.parse(readFileSync('tests/fixtures/manual/us-20.board.json', 'utf8')).extensions.projectControl;
 test.describe.configure({ mode: 'parallel' });
 
 for (const style of ['classic', 'modern']) for (const theme of ['light', 'dark']) {

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 2,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-19T09:00:00Z",
     "updatedAt": "2026-10-19T09:00:00Z"
@@ -59,7 +59,8 @@
         "blockerReason": "",
         "attachments": [],
         "pullRequests": [],
-        "tags": []
+        "tags": [],
+        "permanentId": "workitem:project-control-demo:1:2026-10-19T09:00:00Z"
       },
       {
         "id": 2,
@@ -92,7 +93,8 @@
         "blockerReason": "",
         "attachments": [],
         "pullRequests": [],
-        "tags": []
+        "tags": [],
+        "permanentId": "workitem:project-control-demo:2:2026-10-19T09:00:00Z"
       },
       {
         "id": 3,
@@ -125,7 +127,8 @@
         "blockerReason": "",
         "attachments": [],
         "pullRequests": [],
-        "tags": []
+        "tags": [],
+        "permanentId": "workitem:project-control-demo:3:2026-10-19T09:00:00Z"
       }
     ]
   },
@@ -251,7 +254,8 @@
           ],
           "tags": [
             "feature"
-          ]
+          ],
+          "attachments": []
         },
         {
           "id": "ATL-RK-2",
@@ -296,7 +300,8 @@
           "assignees": [
             "Rui Costa"
           ],
-          "tags": []
+          "tags": [],
+          "attachments": []
         },
         {
           "id": "ATL-RK-3",
@@ -341,7 +346,8 @@
           "assignees": [
             "Ana Silva"
           ],
-          "tags": []
+          "tags": [],
+          "attachments": []
         },
         {
           "id": "ATL-DC-4",
@@ -386,7 +392,8 @@
           "assignees": [
             "Rui Costa"
           ],
-          "tags": []
+          "tags": [],
+          "attachments": []
         },
         {
           "id": "ATL-DC-5",
@@ -431,7 +438,8 @@
           "assignees": [
             "Ana Silva"
           ],
-          "tags": []
+          "tags": [],
+          "attachments": []
         },
         {
           "id": "ATL-DL-6",
@@ -481,7 +489,8 @@
           "assignees": [
             "Rui Costa"
           ],
-          "tags": []
+          "tags": [],
+          "attachments": []
         },
         {
           "id": "ATL-DL-7",
@@ -530,7 +539,8 @@
           "assignees": [
             "Ana Silva"
           ],
-          "tags": []
+          "tags": [],
+          "attachments": []
         },
         {
           "id": "ATL-DL-8",
@@ -575,7 +585,8 @@
           "assignees": [
             "Rui Costa"
           ],
-          "tags": []
+          "tags": [],
+          "attachments": []
         }
       ]
     }

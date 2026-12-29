@@ -1,5 +1,4 @@
 import type { ConfirmOptions } from '@/app/overlays/appMessages';
-import { inheritLegacyTaskIdentities } from '@/domain/taskIdentity';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
@@ -26,7 +25,7 @@ function project(id: string, productName = 'House'): BoardRecord {
 const mapping: TransferMapping = { members: { 'same-id': 'same-id' }, tags: { feature: 'mapped' } };
 function scenario() {
     const source = project('Source'); const destination = project('Destination', ' house ');
-    source.data.extensions.roadmap = { version: 1, phases: [{ id: 'phase', title: 'Construction', startDate: '2026-10-01', endDate: '2026-11-01' }], milestones: [{ id: 'release', title: 'Release', dueDate: '2026-11-01' }], sprints: [{ id: 'sprint', title: 'Sprint 1', startDate: '2026-10-01', endDate: '2026-10-15' }] };
+    source.data.extensions.roadmap = { version: 5, phases: [{ id: 'phase', title: 'Construction', startDate: '2026-10-01', endDate: '2026-11-01' }], milestones: [{ id: 'release', title: 'Release', dueDate: '2026-11-01' }], sprints: [{ id: 'sprint', title: 'Sprint 1', startDate: '2026-10-01', endDate: '2026-10-15' }] };
     Object.assign(source.data.board.tasks[0], { phaseId: 'phase', phaseMode: 'explicit', milestoneId: 'release', milestoneMode: 'explicit', sprintId: 'sprint', sprintHistory: [{ sprintId: 'sprint', status: 'doing', at }], attachments: [{ id: 'a', name: 'note.txt', mime: 'text/plain', sizeBytes: 2, kind: 'file', dataUrl: 'data:text/plain;base64,aGk=', createdAt: at }] });
     source.data.board.tasks.push({ ...structuredClone(source.data.board.tasks[0]), permanentId: 'blocker', id: 2, title: 'Blocker', status: 'doing' });
     source.data.extensions.taskRelations = { version: 1, relations: [{ sourceId: 2, targetId: 1, kind: 'blocks' }] };
@@ -39,16 +38,12 @@ function scenario() {
 }
 
 describe('products and versioned permanent task identities', () => {
-    it('normalizes only the edited product and keeps legacy identities stable across read-only opens and saves', () => {
-        const legacy = JSON.parse(readFileSync('tests/fixtures/manual/us-2.board.json', 'utf8'));
-        delete legacy.extensions.project;
-        const a = serializeBoardDataFromObject(legacy), b = serializeBoardDataFromObject(legacy);
-        expect(a.meta.schemaVersion).toBe(6);
-        expect(a.extensions.project!.id).toBe(b.extensions.project!.id);
-        expect(a.board.tasks.map((task) => task.permanentId)).toEqual(b.board.tasks.map((task) => task.permanentId));
+    it('normalizes only the edited product and keeps identities stable across opens and saves', () => {
+        const { source, destination } = scenario();
+        const a = serializeBoardDataFromObject(source.data);
+        expect(a.meta.schemaVersion).toBe(1);
         const reopened = serializeBoardDataFromObject(JSON.parse(JSON.stringify(a))); validateBoardData(reopened);
         expect(reopened.board.tasks.map((task) => task.permanentId)).toEqual(a.board.tasks.map((task) => task.permanentId));
-        const { source, destination } = scenario();
         expect(sameProduct(source.data, destination.data)).toBe(true);
         source.data.extensions.project!.productName = '  '; expect(sameProduct(source.data, destination.data)).toBe(false);
         source.data.extensions.project!.productName = 'Other'; expect(sameProduct(source.data, destination.data)).toBe(false);
@@ -282,22 +277,6 @@ describe('validation of combined local and permanent dependency graphs', () => {
 });
 
 
-describe('external legacy file reloads', () => {
-    it('preserves already assigned identities when an old file is renamed externally before its first migrated save', () => {
-        const legacy = JSON.parse(readFileSync('tests/fixtures/manual/us-2.board.json', 'utf8'));
-        delete legacy.extensions.project;
-        legacy.board.tasks.forEach((task: { permanentId?: string }) => delete task.permanentId);
-        const current = serializeBoardDataFromObject(legacy);
-        legacy.board.settings.title = 'Externally renamed legacy project';
-        const reloaded = serializeBoardDataFromObject(legacy);
-        reloaded.extensions.project!.id = current.extensions.project!.id;
-        inheritLegacyTaskIdentities(reloaded, legacy, current);
-        expect(reloaded.board.tasks.map((task) => task.permanentId)).toEqual(current.board.tasks.map((task) => task.permanentId));
-        expect(reloaded.board.settings.title).toBe('Externally renamed legacy project');
-    });
-});
-
-
 describe('transfer lifecycle regressions', () => {
     it.each(['story', 'bug'] as const)('requires new acceptance for a completed %s copy and preserves it only for completed moves', (type) => {
         const { source, destination, projects } = scenario();
@@ -441,7 +420,7 @@ describe('reviewed association and hierarchy transfers', () => {
     });
     it('remaps phase, milestone, sprint and parent only to valid destination values and audits original associations', () => {
         const { source, destination, projects } = scenario();
-        destination.data.extensions.roadmap = { version: 1, phases: [{ id: 'p', title: 'Target phase' }], milestones: [{ id: 'm', title: 'Target milestone' }], sprints: [{ id: 's', title: 'Target sprint', startDate: '2099-01-01', endDate: '2099-01-15' }] };
+        destination.data.extensions.roadmap = { version: 5, phases: [{ id: 'p', title: 'Target phase' }], milestones: [{ id: 'm', title: 'Target milestone' }], sprints: [{ id: 's', title: 'Target sprint', startDate: '2099-01-01', endDate: '2099-01-15' }] };
         Object.assign(destination.data.board.tasks[0], { type: 'story', parentId: null });
         source.data.board.tasks[1].type = 'story'; source.data.board.tasks[0].parentId = 2;
         const associations = { 'phases:phase': 'p', 'milestones:release': 'm', 'sprints:sprint': 's', 'sprintHistory:sprint': '', 'planner:b': '', 'parent:2': '1' };

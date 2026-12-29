@@ -10,12 +10,13 @@ import type { BoardData } from '../../src/domain/types';
 
 const fixture = (): BoardData => JSON.parse(readFileSync('tests/fixtures/manual/us-5.board.json', 'utf8'));
 describe('hierarchical planning', () => {
-    it('validates and round-trips the manual board and migrates v1 without changing IDs', () => {
+    it('validates and round-trips the manual board and rejects legacy roadmap v1', () => {
         const data = fixture(); validateBoardData(data);
         const next = serializeBoardDataFromObject(data); validateBoardData(next);
         expect(next.extensions.roadmap).toEqual(normalizeRoadmapExtension(data.extensions.roadmap));
         expect(next.board.tasks.map((task) => task.id)).toEqual(data.board.tasks.map((task) => task.id));
-        expect(normalizeRoadmapExtension({ version: 1, phases: [], milestones: [], sprints: [] })?.version).toBe(5);
+        expect(normalizeRoadmapExtension({ version: 1, phases: [], milestones: [], sprints: [] })).toBeNull();
+        expect(normalizeRoadmapExtension({ version: 5, phases: [], milestones: [], sprints: [] })?.version).toBe(5);
     });
     it('rejects cycles and unknown parents and exposes only leaf destinations', () => {
         const phases = fixture().extensions.roadmap!.phases;

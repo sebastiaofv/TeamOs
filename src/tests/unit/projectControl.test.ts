@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '../../src/domain/serialize';
-import { ASSESSMENTS, controlRecords, deleteControlRecord, newControlRecord, parseProjectControl, removeDeletedControlLinks, riskLevel, saveControlRecord, type ControlRecord } from '../../src/domain/projectControl';
+import { ASSESSMENTS, controlRecords, deleteControlRecord, newControlRecord, parseProjectControl, removeDeletedControlLinks, riskLevel, saveControlRecord } from '../../src/domain/projectControl';
 import { planningCompletion } from '../../src/domain/planningProgress';
 import { appendTimelineEvent, ensureBoardTimelineBaseline, reconstructBoardStateFromTimeline } from '../../src/domain/timeline';
 import { applyProjectSettings } from '../../src/domain/projectData';
@@ -19,43 +19,11 @@ import { MemoryDirectory } from '../support/projectDirectory';
 
 const fixture = (): BoardData => JSON.parse(readFileSync('tests/fixtures/manual/us-20.board.json', 'utf8'));
 describe('Project Control persistence and lifecycle', () => {
-    it('migrates v1 workitem links to an archive, preserving IDs, comments and history through round trips', () => {
-        const legacy = JSON.parse(readFileSync('tests/fixtures/project-control-v1.json', 'utf8'));
-        const migrated = parseProjectControl(legacy)!;
-        expect(migrated.version).toBe(3);
-        expect(migrated.records.map((record) => record.id)).toEqual(legacy.records.map((record: ControlRecord) => record.id));
-        for (const [index, record] of migrated.records.entries()) {
-            expect(record.related).toEqual({ phaseIds: legacy.records[index].related.phaseIds, milestoneIds: legacy.records[index].related.milestoneIds });
-            expect(record.legacyWorkitemIds || []).toEqual(legacy.records[index].related.workitemIds);
-            expect(record.history).toEqual(legacy.records[index].history);
-            expect(record.comments).toEqual(legacy.records[index].comments);
-        }
-        const data = fixture();
-        data.extensions.projectControl = fromAny(legacy);
-        const saved = serializeBoardDataFromObject(data);
-        expect(saved.extensions.projectControl).toEqual(migrated);
-        expect(serializeBoardDataFromObject(saved).extensions.projectControl).toEqual(migrated);
-        const existing = migrated.records[0];
-        expect(saveControlRecord(saved, { ...existing, title: 'Updated legacy risk' }, 'Ana').id).toBe(existing.id);
-        expect(controlRecords(saved).find((record) => record.id === existing.id)!.legacyWorkitemIds).toEqual(existing.legacyWorkitemIds);
-        expect(saveControlRecord(saved, { ...newControlRecord('risks'), title: 'New risk' }, 'Ana').id).toBe('ATL-RK-9');
-        expect(saved.board.tasks).toEqual(serializeBoardDataFromObject(data).board.tasks);
-    });
-    it('migrates v2 participants and tags without losing legacy owners or changing stored history', () => {
-        const legacy = JSON.parse(readFileSync('tests/fixtures/project-control-v2.json', 'utf8'));
-        legacy.records[0].owner = ' Legacy external owner ';
-        legacy.records[1].owner = '   ';
-        const migrated = parseProjectControl(legacy)!;
-        expect(migrated.version).toBe(3);
-        migrated.records.forEach((record, index) => {
-            expect(record).toEqual({ ...legacy.records[index], assignees: legacy.records[index].owner.trim() ? [legacy.records[index].owner] : [], tags: [], attachments: [] });
-        });
-        expect(legacy.version).toBe(2);
-        expect(legacy.records[0].assignees).toBeUndefined();
-        const data = fixture(); data.extensions.projectControl = fromAny(legacy);
-        const saved = serializeBoardDataFromObject(data);
-        expect(saved.extensions.projectControl).toEqual(migrated);
-        expect(serializeBoardDataFromObject(saved).extensions.projectControl).toEqual(migrated);
+    it('rejects legacy v1 and v2 Project Control versions', () => {
+        const v1 = JSON.parse(readFileSync('tests/fixtures/project-control-v1.json', 'utf8'));
+        const v2 = JSON.parse(readFileSync('tests/fixtures/project-control-v2.json', 'utf8'));
+        expect(() => parseProjectControl(v1)).toThrow(/Invalid Project Control record/);
+        expect(() => parseProjectControl(v2)).toThrow(/Invalid Project Control record/);
     });
     it('saves curated participants and tags with history and round trips, rejecting unknown additions', () => {
         const data = fixture(); const original = controlRecords(data)[0];
@@ -116,15 +84,9 @@ describe('Project Control persistence and lifecycle', () => {
         expect(serializeBoardDataFromObject(saved).extensions.projectControl).toEqual(saved.extensions.projectControl);
         expect(saved.board.tasks.map((task) => task.id)).toEqual(data.board.tasks.map((task) => task.id));
     });
-    it.each([1, 2, 3, 4, 5])('opens legacy board schema %i without inventing control records or modifying IDs', (version) => {
+    it.each([2, 3, 4, 5, 6])('rejects legacy board schema %i', (version) => {
         const data = fixture(); delete data.extensions.projectControl; data.meta.schemaVersion = version;
-        data.extensions.roadmap!.version = Math.min(version, 4);
-        data.extensions.roadmap!.phases.forEach((item) => { delete item.objective; delete item.color; });
-        data.extensions.roadmap!.milestones.forEach((item) => { delete item.objective; delete item.color; });
-        validateBoardData(data);
-        const saved = serializeBoardDataFromObject(data); validateBoardData(saved);
-        expect(saved.extensions.projectControl).toBeUndefined();
-        expect(saved.board.tasks.map((task) => [task.id, task.title])).toEqual(data.board.tasks.map((task) => [task.id, task.title]));
+        expect(() => validateBoardData(data)).toThrow(/Unsupported schemaVersion/);
     });
     it('uses monotonic IDs, records author and deltas, and preserves materialization without making workitems', () => {
         const data = fixture(); const tasks = structuredClone(data.board.tasks);
@@ -182,12 +144,14 @@ describe('Project Control persistence and lifecycle', () => {
         saveControlRecord(data, { ...controlRecords(data).find((item) => item.id === 'ATL-DL-6')!, status: 'cancelled' }, 'Ana');
         expect(percent('phases', 'build')).toBe(99);
     });
-    it('does not reuse IDs after a timeline restore to before record creation', () => {
+    it('does not reuse IDs after a timeline restore to before record creation', async () => {
+        const { retainControlContext } = await import('../../src/domain/controlHistory');
         const data = createEmptyProjectData('Restore'); ensureBoardTimelineBaseline(data);
         const first = saveControlRecord(data, { ...newControlRecord('risks'), title: 'First' }, 'Ana');
         appendTimelineEvent(data, { kind: 'board.control.updated', entityType: 'board', entityId: first.id, summary: 'Created', snapshot: createBoardStateSnapshot(data) });
-        delete data.extensions.projectControl;
-        const next = saveControlRecord(data, { ...newControlRecord('risks'), title: 'After restore' }, 'Ana');
+        const restored = reconstructBoardStateFromTimeline(data, 0);
+        retainControlContext(restored, data);
+        const next = saveControlRecord(restored, { ...newControlRecord('risks'), title: 'After restore' }, 'Ana');
         expect(next.id).toBe('REST-RK-2');
     });
     it('replays records and comments at their actual timeline cutoff', () => {

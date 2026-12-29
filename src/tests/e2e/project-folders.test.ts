@@ -53,7 +53,7 @@ for (const standalone of [false, true]) {
         await page.locator('#taskDetailModalCloseBtn').click();
         await selectPortfolioBoard(page, 'US-25 Beta — large history and Project Control');
         expect(await page.evaluate(() => window.__folderDisk.fullReads['beta/history.json'] || 0)).toBe(0);
-        await showTimeline(page);
+        await showTimeline(page, { load: false });
         await page.getByRole('button', { name: 'Load history / timeline', exact: true }).click();
         await expect(page.locator('#portfolioTimelinePanel')).toContainText('10001');
     });
@@ -97,7 +97,7 @@ test('reports incomplete projects, keeps valid siblings, and defers corrupt hist
     await expectProjectCount(page, 3);
     expect(await page.evaluate(() => Object.keys(window.__folderDisk.fullReads).some((path) => path.endsWith('history.json')))).toBe(false);
     await selectPortfolioBoard(page, 'US-25 corrupt-history');
-    await showTimeline(page);
+    await showTimeline(page, { load: false });
     await page.getByRole('button', { name: 'Load history / timeline', exact: true }).click();
     await expect(page.locator('#portfolioTimelinePanel [role="alert"]')).toContainText('corrupt-history/history.json');
     const repaired = readFileSync('tests/fixtures/manual/us-25/projects/alpha/history.json', 'utf8').replaceAll('us25-alpha', 'us25-corrupt-history');
@@ -113,29 +113,16 @@ test('reports incomplete projects, keeps valid siblings, and defers corrupt hist
     await expect(page.locator('#detailAttachments [role="alert"]').first()).toContainText('attachments/');
 });
 
-test('Import Projects converts legacy boards in the selected folder without changing originals', async ({ page }) => {
+test('Import Projects ignores loose legacy .board.json files without modifying them', async ({ page }) => {
     await gotoApp(page);
     const legacyTree = fixtureTree('tests/fixtures/manual/us-25/migration');
     await mockFolderPicker(page, legacyTree);
     const legacy = readFileSync('tests/fixtures/manual/us-25/migration/legacy.board.json', 'utf8');
     await page.locator('#importProjectsBtn').click();
-    await expectProjectCount(page, 1);
-    await identifyOpenProjects(page);
+    await expectProjectCount(page, 0);
     expect(await page.evaluate(() => new TextDecoder().decode(new Uint8Array(window.__folderDisk.files['legacy.board.json'])))).toBe(legacy);
     expect(await page.evaluate(() => window.__folderDisk.writes['legacy.board.json'] || 0)).toBe(0);
-    const path = await page.evaluate(() => Object.keys(window.__folderDisk.files).find((entry) => entry.endsWith('/project.json'))!);
-    const current = await readFolderJson(page, path);
-    const original = JSON.parse(legacy);
-    expect(current.project.id).toBe(original.extensions.project.id);
-    expect(current).not.toHaveProperty('history');
-    expect(current.workitems.map((task: { id: number; permanentId: string }) => [task.id, task.permanentId])).toEqual(original.board.tasks.map((task: { id: number; permanentId: string }) => [task.id, task.permanentId]));
-    expect(JSON.stringify(current)).not.toContain('data:');
-    expect((await readFolderJson(page, path.replace('project.json', 'history.json'))).events.map((event: { id: string }) => event.id)).toEqual(original.extensions.timeline.events.map((event: { id: string }) => event.id));
-    const legacyReads = await page.evaluate(() => window.__folderDisk.fullReads['legacy.board.json']);
-    await page.locator('#importProjectsBtn').click();
-    await expectProjectCount(page, 1);
-    await expect(page.locator('#appMessageModal')).toHaveCount(0);
-    expect(await page.evaluate(() => window.__folderDisk.fullReads['legacy.board.json'])).toBe(legacyReads);
+    expect(await page.evaluate(() => Object.keys(window.__folderDisk.files).some((entry) => entry.endsWith('/project.json')))).toBe(false);
 });
 
 test('writes valid append-only history using real browser file streams with Unicode events', async ({ page }) => {
@@ -201,17 +188,16 @@ test('the import shortcut and palette use the same folder picker', async ({ page
     await expect(page.locator('#appMessageModal')).toHaveCount(0);
 });
 
-test('opens a folder saved by the previous version, converting it once and keeping a backup', async ({ page }) => {
+test('rejects a legacy schema-6 project folder without modifying files or creating a backup', async ({ page }) => {
     await gotoApp(page);
-    await mockFolderPicker(page, fixtureTree('tests/fixtures/legacy/folder-v6'));
+    const legacyFolderTree = fixtureTree('tests/fixtures/legacy/folder-v6');
+    await mockFolderPicker(page, legacyFolderTree);
     await page.locator('#importProjectsBtn').click();
-    await expectProjectCount(page, 1);
-    await identifyOpenProjects(page);
-    const converted = await readFolderJson(page, 'alpha/project.json');
-    expect(converted.meta.schemaVersion).toBe(1);
-    expect(converted).not.toHaveProperty('board');
-    expect((await readFolderJson(page, 'alpha/backup/schema-6/project.json')).board.tasks.map((task: { id: number }) => task.id)).toEqual(converted.workitems.map((task: { id: number }) => task.id));
-    expect((await readFolderJson(page, 'alpha/history.json')).schemaVersion).toBe(1);
+    await expect(page.locator('#appMessageModal')).toContainText('Unsupported project.json format');
+    await page.locator('#appMessageModal').getByRole('button', { name: 'OK', exact: true }).click();
+    await expectProjectCount(page, 0);
+    expect(await page.evaluate(() => window.__folderDisk.writes['alpha/project.json'] || 0)).toBe(0);
+    expect(await page.evaluate(() => window.__folderDisk.directories.some((dir) => dir.includes('backup')))).toBe(false);
 });
 
 test('Sprint Analytics loads deferred folder history on entry without opening a workitem', async ({ page }) => {

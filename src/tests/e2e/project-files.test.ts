@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { identifyOpenProjects, buildBoardPayload, gotoApp, seedPortfolioBoards, selectPortfolioBoard, readSavedBoard, waitForBoardWrites, portfolioCard, expectProjectCount, portfolioProjectChipButtons, openTaskEditor, renameTaskViaEditor, mockNewProjectFlow, mockImportProjectsPicker, mutateExternalBoardFile, triggerExternalFileCheck, installControlledPortfolioWriter, appMessage, answerAppMessage, dragWithMouse, openProjectPicker } from '../support/portfolio';
+import { buildBoardPayload, gotoApp, seedPortfolioBoards, selectPortfolioBoard, readSavedBoard, waitForBoardWrites, portfolioCard, expectProjectCount, portfolioProjectChipButtons, openTaskEditor, renameTaskViaEditor, mockNewProjectFlow, mockImportProjectsPicker, mutateExternalBoardFile, triggerExternalFileCheck, installControlledPortfolioWriter, appMessage, answerAppMessage, dragWithMouse, openProjectPicker } from '../support/portfolio';
 
 test.describe('project files', () => {
   test.beforeEach(async ({ page }) => {
@@ -121,36 +121,6 @@ test.describe('project files', () => {
 
     await expectProjectCount(page, 1);
     await expect(portfolioProjectChipButtons(page)).toContainText('Valid Project');
-  });
-
-  test('drag and drop import loads project files and clears the overlay state', async ({ page }) => {
-    const payload = buildBoardPayload({
-      title: 'Dropped Project',
-      tasks: [{ id: 1, title: 'Dropped task', status: 'backlog' }]
-    });
-
-    await page.evaluate((boardPayload) => {
-      const dt = new DataTransfer();
-      dt.items.add(new File([JSON.stringify(boardPayload)], 'dropped.board.json', { type: 'application/json' }));
-      window.__dropTestDataTransfer = dt;
-      window.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: dt }));
-    }, payload);
-
-    await expect(page.locator('#portfolioView')).toHaveClass(/file-drop-active/);
-
-    await page.evaluate(() => {
-      const dt = window.__dropTestDataTransfer;
-      window.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
-    });
-
-    await expect(page.locator('#portfolioView')).not.toHaveClass(/file-drop-active/);
-    await expectProjectCount(page, 1);
-    await identifyOpenProjects(page);
-    await openProjectPicker(page);
-    await expect(page.locator('#portfolioBoardsChips')).toContainText('Dropped Project');
-    await identifyOpenProjects(page);
-    await page.locator('.board-active-sprints input').uncheck();
-    await expect(portfolioCard(page, 'Dropped task')).toBeVisible();
   });
 
   test('editing a task does not add statusChangedAt to saved payloads', async ({ page }) => {

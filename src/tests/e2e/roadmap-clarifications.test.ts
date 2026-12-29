@@ -159,7 +159,7 @@ test('leaf workitem tables omit perspective controls and the User Story column',
     expect(await ids(work)).toEqual([501, 502]);
     await expect(work.locator('.roadmap-perspectives, .table-summary')).toHaveCount(0);
     await expect(work.getByRole('columnheader', { name: 'User Story', exact: true })).toHaveCount(0);
-    expect((await readSavedBoard(page, 'p')).extensions.timeline).toBeUndefined();
+    expect((await readSavedBoard(page, 'p')).extensions.timeline.events.map((event: { kind: string }) => event.kind)).toEqual(['board.baseline']);
 });
 
 test('phase detail navigation preserves zoom, width, selection and scroll', async ({ page }) => {

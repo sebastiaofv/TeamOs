@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 5,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-01T09:00:00.000Z",
     "updatedAt": "2026-11-01T09:00:00.000Z"
@@ -72,7 +72,11 @@
         "phaseMode": "explicit",
         "milestoneId": "",
         "milestoneMode": "none",
-        "sprintId": ""
+        "sprintId": "",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:901:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 902,
@@ -98,7 +102,11 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "active"
+        "sprintId": "active",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:902:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 903,
@@ -126,7 +134,13 @@
         "phaseMode": "inherit",
         "milestoneId": "release",
         "milestoneMode": "inherit",
-        "sprintId": "active"
+        "sprintId": "active",
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_ana"
+        ],
+        "responsibleId": "member_ana",
+        "permanentId": "workitem:project_us_9_dashboard_sections:903:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 904,
@@ -152,7 +166,11 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "active"
+        "sprintId": "active",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:904:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 905,
@@ -180,7 +198,13 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "active"
+        "sprintId": "active",
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_bruno"
+        ],
+        "responsibleId": "member_bruno",
+        "permanentId": "workitem:project_us_9_dashboard_sections:905:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 906,
@@ -206,7 +230,11 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "future"
+        "sprintId": "future",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:906:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 907,
@@ -232,7 +260,11 @@
         "phaseMode": "explicit",
         "milestoneId": "cancelled-milestone",
         "milestoneMode": "explicit",
-        "sprintId": ""
+        "sprintId": "",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:907:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 908,
@@ -260,7 +292,13 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "past"
+        "sprintId": "past",
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_ana"
+        ],
+        "responsibleId": "member_ana",
+        "permanentId": "workitem:project_us_9_dashboard_sections:908:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 909,
@@ -286,7 +324,11 @@
         "phaseMode": "none",
         "milestoneId": "",
         "milestoneMode": "none",
-        "sprintId": ""
+        "sprintId": "",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:909:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 910,
@@ -320,7 +362,13 @@
           "author": "Marta",
           "at": "2026-10-30T18:00:00.000Z",
           "local": true
-        }
+        },
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_marta"
+        ],
+        "responsibleId": "member_marta",
+        "permanentId": "workitem:project_us_9_dashboard_sections:910:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 911,
@@ -349,7 +397,13 @@
         "milestoneId": "",
         "milestoneMode": "none",
         "sprintId": "",
-        "displayId": "ATL-TK-911"
+        "displayId": "ATL-TK-911",
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_ana"
+        ],
+        "responsibleId": "member_ana",
+        "permanentId": "workitem:project_us_9_dashboard_sections:911:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 912,
@@ -376,7 +430,11 @@
         "milestoneId": "",
         "milestoneMode": "none",
         "sprintId": "",
-        "displayId": "ATL-TK-912"
+        "displayId": "ATL-TK-912",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:912:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 913,
@@ -403,7 +461,11 @@
         "milestoneId": "",
         "milestoneMode": "none",
         "sprintId": "",
-        "displayId": "ATL-TK-913"
+        "displayId": "ATL-TK-913",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:913:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 914,
@@ -430,7 +492,11 @@
         "milestoneId": "",
         "milestoneMode": "none",
         "sprintId": "",
-        "displayId": "ATL-BG-914"
+        "displayId": "ATL-BG-914",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:914:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 915,
@@ -457,7 +523,11 @@
         "milestoneId": "",
         "milestoneMode": "none",
         "sprintId": "",
-        "displayId": "ATL-TK-915"
+        "displayId": "ATL-TK-915",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:915:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 916,
@@ -484,7 +554,11 @@
         "milestoneId": "late-milestone",
         "milestoneMode": "explicit",
         "sprintId": "",
-        "displayId": "ATL-TK-916"
+        "displayId": "ATL-TK-916",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:916:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 917,
@@ -511,7 +585,11 @@
         "milestoneId": "",
         "milestoneMode": "none",
         "sprintId": "",
-        "displayId": "ATL-TK-917"
+        "displayId": "ATL-TK-917",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_dashboard_sections:917:2026-10-01T09:00:00.000Z"
       }
     ]
   },
@@ -623,7 +701,7 @@
       }
     },
     "roadmap": {
-      "version": 4,
+      "version": 5,
       "phases": [
         {
           "id": "delivery",
@@ -708,19 +786,22 @@
           "id": "past",
           "title": "Discovery",
           "startDate": "2026-10-01",
-          "endDate": "2026-10-14"
+          "endDate": "2026-10-14",
+          "status": "done"
         },
         {
           "id": "active",
           "title": "Implementation",
           "startDate": "2026-10-15",
-          "endDate": "2026-11-05"
+          "endDate": "2026-11-05",
+          "status": "active"
         },
         {
           "id": "future",
           "title": "Hardening",
           "startDate": "2026-11-06",
-          "endDate": "2026-11-19"
+          "endDate": "2026-11-19",
+          "status": "planned"
         }
       ]
     },
@@ -747,7 +828,7 @@
           "summary": "First recorded project snapshot",
           "snapshot": {
             "meta": {
-              "schemaVersion": 5,
+              "schemaVersion": 1,
               "appId": "teamos-kanban",
               "createdAt": "2026-10-01T09:00:00.000Z",
               "updatedAt": "2026-10-30T12:00:00.000Z"
@@ -819,7 +900,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "",
                   "milestoneMode": "none",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:901:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 902,
@@ -845,7 +930,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:902:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 903,
@@ -873,7 +962,13 @@
                   "phaseMode": "inherit",
                   "milestoneId": "release",
                   "milestoneMode": "inherit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:903:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 904,
@@ -899,7 +994,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:904:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 905,
@@ -927,7 +1026,13 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_bruno"
+                  ],
+                  "responsibleId": "member_bruno",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:905:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 906,
@@ -953,7 +1058,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:906:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 907,
@@ -979,7 +1088,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "cancelled-milestone",
                   "milestoneMode": "explicit",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:907:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 908,
@@ -1007,7 +1120,13 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "past"
+                  "sprintId": "past",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:908:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 909,
@@ -1033,7 +1152,11 @@
                   "phaseMode": "none",
                   "milestoneId": "",
                   "milestoneMode": "none",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:909:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 910,
@@ -1062,7 +1185,13 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-US-910"
+                  "displayId": "ATL-US-910",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_marta"
+                  ],
+                  "responsibleId": "member_marta",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:910:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 911,
@@ -1091,7 +1220,13 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-911"
+                  "displayId": "ATL-TK-911",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:911:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 912,
@@ -1118,7 +1253,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-912"
+                  "displayId": "ATL-TK-912",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:912:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 913,
@@ -1145,7 +1284,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-913"
+                  "displayId": "ATL-TK-913",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:913:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 914,
@@ -1172,7 +1315,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-BG-914"
+                  "displayId": "ATL-BG-914",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:914:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 915,
@@ -1199,7 +1346,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-915"
+                  "displayId": "ATL-TK-915",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:915:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 916,
@@ -1226,7 +1377,11 @@
                   "milestoneId": "late-milestone",
                   "milestoneMode": "explicit",
                   "sprintId": "",
-                  "displayId": "ATL-TK-916"
+                  "displayId": "ATL-TK-916",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:916:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 917,
@@ -1253,7 +1408,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-917"
+                  "displayId": "ATL-TK-917",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:917:2026-10-01T09:00:00.000Z"
                 }
               ]
             },
@@ -1365,7 +1524,7 @@
                 }
               },
               "roadmap": {
-                "version": 4,
+                "version": 5,
                 "phases": [
                   {
                     "id": "delivery",
@@ -1450,19 +1609,22 @@
                     "id": "past",
                     "title": "Discovery",
                     "startDate": "2026-10-01",
-                    "endDate": "2026-10-14"
+                    "endDate": "2026-10-14",
+                    "status": "done"
                   },
                   {
                     "id": "active",
                     "title": "Implementation",
                     "startDate": "2026-10-15",
-                    "endDate": "2026-11-05"
+                    "endDate": "2026-11-05",
+                    "status": "active"
                   },
                   {
                     "id": "future",
                     "title": "Hardening",
                     "startDate": "2026-11-06",
-                    "endDate": "2026-11-19"
+                    "endDate": "2026-11-19",
+                    "status": "planned"
                   }
                 ]
               },
@@ -1511,7 +1673,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-RK-2",
@@ -1544,7 +1707,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-RK-3",
@@ -1577,7 +1741,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-4",
@@ -1610,7 +1775,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-5",
@@ -1643,7 +1809,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-6",
@@ -1676,7 +1843,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DC-7",
@@ -1709,7 +1877,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DC-8",
@@ -1742,9 +1911,31 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   }
                 ]
+              },
+              "project": {
+                "version": 1,
+                "id": "project_us_9_dashboard_sections",
+                "description": "",
+                "status": null,
+                "members": [
+                  {
+                    "id": "member_ana",
+                    "name": "Ana"
+                  },
+                  {
+                    "id": "member_bruno",
+                    "name": "Bruno"
+                  },
+                  {
+                    "id": "member_marta",
+                    "name": "Marta"
+                  }
+                ],
+                "tags": []
               }
             }
           }
@@ -1898,7 +2089,7 @@
           "summary": "Delivery accepted",
           "snapshot": {
             "meta": {
-              "schemaVersion": 5,
+              "schemaVersion": 1,
               "appId": "teamos-kanban",
               "createdAt": "2026-10-01T09:00:00.000Z",
               "updatedAt": "2026-10-30T12:00:00.000Z"
@@ -1970,7 +2161,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "",
                   "milestoneMode": "none",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:901:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 902,
@@ -1996,7 +2191,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:902:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 903,
@@ -2024,7 +2223,13 @@
                   "phaseMode": "inherit",
                   "milestoneId": "release",
                   "milestoneMode": "inherit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:903:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 904,
@@ -2050,7 +2255,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:904:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 905,
@@ -2078,7 +2287,13 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_bruno"
+                  ],
+                  "responsibleId": "member_bruno",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:905:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 906,
@@ -2104,7 +2319,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "future"
+                  "sprintId": "future",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:906:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 907,
@@ -2130,7 +2349,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "cancelled-milestone",
                   "milestoneMode": "explicit",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:907:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 908,
@@ -2158,7 +2381,13 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "past"
+                  "sprintId": "past",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:908:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 909,
@@ -2184,7 +2413,11 @@
                   "phaseMode": "none",
                   "milestoneId": "",
                   "milestoneMode": "none",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:909:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 910,
@@ -2218,7 +2451,13 @@
                     "author": "Marta",
                     "at": "2026-10-30T18:00:00.000Z",
                     "local": true
-                  }
+                  },
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_marta"
+                  ],
+                  "responsibleId": "member_marta",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:910:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 911,
@@ -2247,7 +2486,13 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-911"
+                  "displayId": "ATL-TK-911",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:911:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 912,
@@ -2274,7 +2519,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-912"
+                  "displayId": "ATL-TK-912",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:912:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 913,
@@ -2301,7 +2550,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-913"
+                  "displayId": "ATL-TK-913",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:913:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 914,
@@ -2328,7 +2581,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-BG-914"
+                  "displayId": "ATL-BG-914",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:914:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 915,
@@ -2355,7 +2612,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-915"
+                  "displayId": "ATL-TK-915",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:915:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 916,
@@ -2382,7 +2643,11 @@
                   "milestoneId": "late-milestone",
                   "milestoneMode": "explicit",
                   "sprintId": "",
-                  "displayId": "ATL-TK-916"
+                  "displayId": "ATL-TK-916",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:916:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 917,
@@ -2409,7 +2674,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-917"
+                  "displayId": "ATL-TK-917",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:917:2026-10-01T09:00:00.000Z"
                 }
               ]
             },
@@ -2521,7 +2790,7 @@
                 }
               },
               "roadmap": {
-                "version": 4,
+                "version": 5,
                 "phases": [
                   {
                     "id": "delivery",
@@ -2606,19 +2875,22 @@
                     "id": "past",
                     "title": "Discovery",
                     "startDate": "2026-10-01",
-                    "endDate": "2026-10-14"
+                    "endDate": "2026-10-14",
+                    "status": "done"
                   },
                   {
                     "id": "active",
                     "title": "Implementation",
                     "startDate": "2026-10-15",
-                    "endDate": "2026-11-05"
+                    "endDate": "2026-11-05",
+                    "status": "active"
                   },
                   {
                     "id": "future",
                     "title": "Hardening",
                     "startDate": "2026-11-06",
-                    "endDate": "2026-11-19"
+                    "endDate": "2026-11-19",
+                    "status": "planned"
                   }
                 ]
               },
@@ -2667,7 +2939,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-RK-2",
@@ -2700,7 +2973,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-RK-3",
@@ -2733,7 +3007,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-4",
@@ -2766,7 +3041,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-5",
@@ -2799,7 +3075,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-6",
@@ -2832,7 +3109,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DC-7",
@@ -2865,7 +3143,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DC-8",
@@ -2898,9 +3177,31 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   }
                 ]
+              },
+              "project": {
+                "version": 1,
+                "id": "project_us_9_dashboard_sections",
+                "description": "",
+                "status": null,
+                "members": [
+                  {
+                    "id": "member_ana",
+                    "name": "Ana"
+                  },
+                  {
+                    "id": "member_bruno",
+                    "name": "Bruno"
+                  },
+                  {
+                    "id": "member_marta",
+                    "name": "Marta"
+                  }
+                ],
+                "tags": []
               }
             }
           }
@@ -2914,7 +3215,7 @@
           "summary": "Risk closed and decision approved",
           "snapshot": {
             "meta": {
-              "schemaVersion": 5,
+              "schemaVersion": 1,
               "appId": "teamos-kanban",
               "createdAt": "2026-10-01T09:00:00.000Z",
               "updatedAt": "2026-10-30T12:00:00.000Z"
@@ -2986,7 +3287,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "",
                   "milestoneMode": "none",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:901:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 902,
@@ -3012,7 +3317,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:902:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 903,
@@ -3040,7 +3349,13 @@
                   "phaseMode": "inherit",
                   "milestoneId": "release",
                   "milestoneMode": "inherit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:903:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 904,
@@ -3066,7 +3381,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:904:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 905,
@@ -3094,7 +3413,13 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_bruno"
+                  ],
+                  "responsibleId": "member_bruno",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:905:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 906,
@@ -3120,7 +3445,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "future"
+                  "sprintId": "future",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:906:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 907,
@@ -3146,7 +3475,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "cancelled-milestone",
                   "milestoneMode": "explicit",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:907:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 908,
@@ -3174,7 +3507,13 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "past"
+                  "sprintId": "past",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:908:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 909,
@@ -3200,7 +3539,11 @@
                   "phaseMode": "none",
                   "milestoneId": "",
                   "milestoneMode": "none",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:909:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 910,
@@ -3234,7 +3577,13 @@
                     "author": "Marta",
                     "at": "2026-10-30T18:00:00.000Z",
                     "local": true
-                  }
+                  },
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_marta"
+                  ],
+                  "responsibleId": "member_marta",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:910:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 911,
@@ -3263,7 +3612,13 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-911"
+                  "displayId": "ATL-TK-911",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:911:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 912,
@@ -3290,7 +3645,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-912"
+                  "displayId": "ATL-TK-912",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:912:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 913,
@@ -3317,7 +3676,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-913"
+                  "displayId": "ATL-TK-913",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:913:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 914,
@@ -3344,7 +3707,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-BG-914"
+                  "displayId": "ATL-BG-914",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:914:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 915,
@@ -3371,7 +3738,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-915"
+                  "displayId": "ATL-TK-915",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:915:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 916,
@@ -3398,7 +3769,11 @@
                   "milestoneId": "late-milestone",
                   "milestoneMode": "explicit",
                   "sprintId": "",
-                  "displayId": "ATL-TK-916"
+                  "displayId": "ATL-TK-916",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:916:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 917,
@@ -3425,7 +3800,11 @@
                   "milestoneId": "",
                   "milestoneMode": "none",
                   "sprintId": "",
-                  "displayId": "ATL-TK-917"
+                  "displayId": "ATL-TK-917",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_dashboard_sections:917:2026-10-01T09:00:00.000Z"
                 }
               ]
             },
@@ -3537,7 +3916,7 @@
                 }
               },
               "roadmap": {
-                "version": 4,
+                "version": 5,
                 "phases": [
                   {
                     "id": "delivery",
@@ -3622,19 +4001,22 @@
                     "id": "past",
                     "title": "Discovery",
                     "startDate": "2026-10-01",
-                    "endDate": "2026-10-14"
+                    "endDate": "2026-10-14",
+                    "status": "done"
                   },
                   {
                     "id": "active",
                     "title": "Implementation",
                     "startDate": "2026-10-15",
-                    "endDate": "2026-11-05"
+                    "endDate": "2026-11-05",
+                    "status": "active"
                   },
                   {
                     "id": "future",
                     "title": "Hardening",
                     "startDate": "2026-11-06",
-                    "endDate": "2026-11-19"
+                    "endDate": "2026-11-19",
+                    "status": "planned"
                   }
                 ]
               },
@@ -3683,7 +4065,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-RK-2",
@@ -3716,7 +4099,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-RK-3",
@@ -3749,7 +4133,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-4",
@@ -3782,7 +4167,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-5",
@@ -3815,7 +4201,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DL-6",
@@ -3848,7 +4235,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DC-7",
@@ -3881,7 +4269,8 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   },
                   {
                     "id": "ATL-DC-8",
@@ -3914,9 +4303,31 @@
                     "createdAt": "2026-10-01T09:00:00.000Z",
                     "updatedAt": "2026-10-01T09:00:00.000Z",
                     "comments": [],
-                    "history": []
+                    "history": [],
+                    "attachments": []
                   }
                 ]
+              },
+              "project": {
+                "version": 1,
+                "id": "project_us_9_dashboard_sections",
+                "description": "",
+                "status": null,
+                "members": [
+                  {
+                    "id": "member_ana",
+                    "name": "Ana"
+                  },
+                  {
+                    "id": "member_bruno",
+                    "name": "Bruno"
+                  },
+                  {
+                    "id": "member_marta",
+                    "name": "Marta"
+                  }
+                ],
+                "tags": []
               }
             }
           }
@@ -3958,7 +4369,8 @@
           "createdAt": "2026-10-01T09:00:00.000Z",
           "updatedAt": "2026-10-01T09:00:00.000Z",
           "comments": [],
-          "history": []
+          "history": [],
+          "attachments": []
         },
         {
           "id": "ATL-RK-2",
@@ -3991,7 +4403,8 @@
           "createdAt": "2026-10-01T09:00:00.000Z",
           "updatedAt": "2026-10-01T09:00:00.000Z",
           "comments": [],
-          "history": []
+          "history": [],
+          "attachments": []
         },
         {
           "id": "ATL-RK-3",
@@ -4024,7 +4437,8 @@
           "createdAt": "2026-10-01T09:00:00.000Z",
           "updatedAt": "2026-10-01T09:00:00.000Z",
           "comments": [],
-          "history": []
+          "history": [],
+          "attachments": []
         },
         {
           "id": "ATL-DL-4",
@@ -4057,7 +4471,8 @@
           "createdAt": "2026-10-01T09:00:00.000Z",
           "updatedAt": "2026-10-01T09:00:00.000Z",
           "comments": [],
-          "history": []
+          "history": [],
+          "attachments": []
         },
         {
           "id": "ATL-DL-5",
@@ -4090,7 +4505,8 @@
           "createdAt": "2026-10-01T09:00:00.000Z",
           "updatedAt": "2026-10-01T09:00:00.000Z",
           "comments": [],
-          "history": []
+          "history": [],
+          "attachments": []
         },
         {
           "id": "ATL-DL-6",
@@ -4123,7 +4539,8 @@
           "createdAt": "2026-10-01T09:00:00.000Z",
           "updatedAt": "2026-10-01T09:00:00.000Z",
           "comments": [],
-          "history": []
+          "history": [],
+          "attachments": []
         },
         {
           "id": "ATL-DC-7",
@@ -4156,7 +4573,8 @@
           "createdAt": "2026-10-01T09:00:00.000Z",
           "updatedAt": "2026-10-01T09:00:00.000Z",
           "comments": [],
-          "history": []
+          "history": [],
+          "attachments": []
         },
         {
           "id": "ATL-DC-8",
@@ -4189,9 +4607,31 @@
           "createdAt": "2026-10-01T09:00:00.000Z",
           "updatedAt": "2026-10-01T09:00:00.000Z",
           "comments": [],
-          "history": []
+          "history": [],
+          "attachments": []
         }
       ]
+    },
+    "project": {
+      "version": 1,
+      "id": "project_us_9_dashboard_sections",
+      "description": "",
+      "status": null,
+      "members": [
+        {
+          "id": "member_ana",
+          "name": "Ana"
+        },
+        {
+          "id": "member_bruno",
+          "name": "Bruno"
+        },
+        {
+          "id": "member_marta",
+          "name": "Marta"
+        }
+      ],
+      "tags": []
     }
   }
 }

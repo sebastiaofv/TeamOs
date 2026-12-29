@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 2,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-01T09:00:00.000Z",
     "updatedAt": "2026-10-19T10:00:00.000Z"
@@ -43,7 +43,19 @@
           "Ana",
           "Bruno"
         ],
-        "responsible": "Ana"
+        "responsible": "Ana",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_ana",
+          "member_bruno"
+        ],
+        "responsibleId": "member_ana",
+        "tags": [],
+        "permanentId": "workitem:project_us_7_offline_workitem_conversations:701:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 702,
@@ -55,7 +67,18 @@
         "priority": null,
         "dueDate": "",
         "createdAt": "2026-10-01T09:00:00.000Z",
-        "updatedAt": "2026-10-01T09:00:00.000Z"
+        "updatedAt": "2026-10-01T09:00:00.000Z",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assignees": [],
+        "assigneeIds": [],
+        "responsible": "",
+        "responsibleId": "",
+        "tags": [],
+        "permanentId": "workitem:project_us_7_offline_workitem_conversations:702:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 703,
@@ -67,7 +90,18 @@
         "priority": null,
         "dueDate": "",
         "createdAt": "2026-10-01T09:00:00.000Z",
-        "updatedAt": "2026-10-01T09:00:00.000Z"
+        "updatedAt": "2026-10-01T09:00:00.000Z",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assignees": [],
+        "assigneeIds": [],
+        "responsible": "",
+        "responsibleId": "",
+        "tags": [],
+        "permanentId": "workitem:project_us_7_offline_workitem_conversations:703:2026-10-01T09:00:00.000Z"
       }
     ]
   },
@@ -908,7 +942,7 @@
           "summary": "Baseline snapshot created",
           "snapshot": {
             "meta": {
-              "schemaVersion": 2,
+              "schemaVersion": 1,
               "appId": "teamos-kanban",
               "createdAt": "2026-10-01T09:00:00.000Z",
               "updatedAt": "2026-10-19T10:00:00.000Z"
@@ -951,7 +985,19 @@
                     "Ana",
                     "Bruno"
                   ],
-                  "responsible": "Ana"
+                  "responsible": "Ana",
+                  "type": "task",
+                  "parentId": null,
+                  "phaseMode": "none",
+                  "milestoneMode": "none",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana",
+                    "member_bruno"
+                  ],
+                  "responsibleId": "member_ana",
+                  "tags": [],
+                  "permanentId": "workitem:project_us_7_offline_workitem_conversations:701:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 702,
@@ -963,7 +1009,18 @@
                   "priority": null,
                   "dueDate": "",
                   "createdAt": "2026-10-01T09:00:00.000Z",
-                  "updatedAt": "2026-10-01T09:00:00.000Z"
+                  "updatedAt": "2026-10-01T09:00:00.000Z",
+                  "type": "task",
+                  "parentId": null,
+                  "phaseMode": "none",
+                  "milestoneMode": "none",
+                  "pullRequests": [],
+                  "assignees": [],
+                  "assigneeIds": [],
+                  "responsible": "",
+                  "responsibleId": "",
+                  "tags": [],
+                  "permanentId": "workitem:project_us_7_offline_workitem_conversations:702:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 703,
@@ -975,11 +1032,40 @@
                   "priority": null,
                   "dueDate": "",
                   "createdAt": "2026-10-01T09:00:00.000Z",
-                  "updatedAt": "2026-10-01T09:00:00.000Z"
+                  "updatedAt": "2026-10-01T09:00:00.000Z",
+                  "type": "task",
+                  "parentId": null,
+                  "phaseMode": "none",
+                  "milestoneMode": "none",
+                  "pullRequests": [],
+                  "assignees": [],
+                  "assigneeIds": [],
+                  "responsible": "",
+                  "responsibleId": "",
+                  "tags": [],
+                  "permanentId": "workitem:project_us_7_offline_workitem_conversations:703:2026-10-01T09:00:00.000Z"
                 }
               ]
             },
-            "extensions": {}
+            "extensions": {
+              "project": {
+                "version": 1,
+                "id": "project_us_7_offline_workitem_conversations",
+                "description": "",
+                "status": null,
+                "members": [
+                  {
+                    "id": "member_ana",
+                    "name": "Ana"
+                  },
+                  {
+                    "id": "member_bruno",
+                    "name": "Bruno"
+                  }
+                ],
+                "tags": []
+              }
+            }
           }
         },
         {
@@ -1991,6 +2077,23 @@
           }
         }
       ]
+    },
+    "project": {
+      "version": 1,
+      "id": "project_us_7_offline_workitem_conversations",
+      "description": "",
+      "status": null,
+      "members": [
+        {
+          "id": "member_ana",
+          "name": "Ana"
+        },
+        {
+          "id": "member_bruno",
+          "name": "Bruno"
+        }
+      ],
+      "tags": []
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 3,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-11-03T09:00:00.000Z",
     "updatedAt": "2026-11-03T09:00:00.000Z"
@@ -42,7 +42,15 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "2026-11-06",
         "priority": null,
-        "status": "backlog"
+        "status": "backlog",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_32_temas_da_aplica_o:1:2026-11-03T09:00:00.000Z"
       },
       {
         "id": 2,
@@ -58,7 +66,15 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "2026-11-06",
         "priority": "medium",
-        "status": "to-do"
+        "status": "to-do",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_32_temas_da_aplica_o:2:2026-11-03T09:00:00.000Z"
       },
       {
         "id": 3,
@@ -76,7 +92,15 @@
         "priority": "high",
         "status": "doing",
         "blocked": true,
-        "blockerReason": "A aguardar revisão visual"
+        "blockerReason": "A aguardar revisão visual",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_32_temas_da_aplica_o:3:2026-11-03T09:00:00.000Z"
       },
       {
         "id": 4,
@@ -92,7 +116,15 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "2026-11-06",
         "priority": "low",
-        "status": "done"
+        "status": "done",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_32_temas_da_aplica_o:4:2026-11-03T09:00:00.000Z"
       },
       {
         "id": 5,
@@ -108,9 +140,26 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "2026-11-06",
         "priority": null,
-        "status": "done"
+        "status": "done",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_32_temas_da_aplica_o:5:2026-11-03T09:00:00.000Z"
       }
     ]
   },
-  "extensions": {}
+  "extensions": {
+    "project": {
+      "version": 1,
+      "id": "project_us_32_temas_da_aplica_o",
+      "description": "",
+      "status": null,
+      "members": [],
+      "tags": []
+    }
+  }
 }

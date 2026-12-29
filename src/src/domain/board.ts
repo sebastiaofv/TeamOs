@@ -218,7 +218,7 @@ export function validateBoardData(data: unknown): asserts data is BoardData {
     }
     if ('revision' in data.meta && (!Number.isSafeInteger(data.meta.revision) || Number(data.meta.revision) < 0)) throw new Error('Invalid meta.revision.');
     const schemaVersion = data.meta.schemaVersion;
-    if (schemaVersion !== 1 && schemaVersion !== 2 && schemaVersion !== 3 && schemaVersion !== 4 && schemaVersion !== 5 && schemaVersion !== BOARD_SCHEMA_VERSION) {
+    if (schemaVersion !== BOARD_SCHEMA_VERSION) {
         throw new Error(`Unsupported schemaVersion. Expected ${BOARD_SCHEMA_VERSION}.`);
     }
     if (data.meta.appId !== BOARD_APP_ID) {

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 3,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-11-03T09:00:00.000Z",
     "updatedAt": "2026-11-03T09:00:00.000Z"
@@ -106,7 +106,15 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "",
         "priority": null,
-        "status": "backlog"
+        "status": "backlog",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_23_visualiza_o_de_anexos:1:2026-11-03T09:00:00.000Z"
       },
       {
         "id": 2,
@@ -122,7 +130,15 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "",
         "priority": null,
-        "status": "backlog"
+        "status": "backlog",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_23_visualiza_o_de_anexos:2:2026-11-03T09:00:00.000Z"
       },
       {
         "id": 3,
@@ -175,7 +191,15 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "",
         "priority": null,
-        "status": "backlog"
+        "status": "backlog",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_23_visualiza_o_de_anexos:3:2026-11-03T09:00:00.000Z"
       },
       {
         "id": 4,
@@ -237,7 +261,15 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "",
         "priority": null,
-        "status": "backlog"
+        "status": "backlog",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_23_visualiza_o_de_anexos:4:2026-11-03T09:00:00.000Z"
       },
       {
         "id": 5,
@@ -290,9 +322,26 @@
         "updatedAt": "2026-11-03T09:00:00.000Z",
         "dueDate": "",
         "priority": null,
-        "status": "backlog"
+        "status": "backlog",
+        "type": "task",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_23_visualiza_o_de_anexos:5:2026-11-03T09:00:00.000Z"
       }
     ]
   },
-  "extensions": {}
+  "extensions": {
+    "project": {
+      "version": 1,
+      "id": "project_us_23_visualiza_o_de_anexos",
+      "description": "",
+      "status": null,
+      "members": [],
+      "tags": []
+    }
+  }
 }

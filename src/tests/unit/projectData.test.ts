@@ -35,30 +35,16 @@ describe('project master data and curated values', () => {
         expect(reopened.board.tasks).toEqual(migrated.board.tasks);
         expect(reopened.extensions.roadmap).toEqual(migrated.extensions.roadmap);
     });
-    it('migrates legacy names/tags once, leaves the lifecycle unknown, preserves roadmap/history and round-trips stable references', () => {
-        const legacy = JSON.parse(readFileSync('tests/fixtures/assignments-v1.board.json', 'utf8'));
-        const original = JSON.stringify(legacy);
-        const migrated = serializeBoardDataFromObject(legacy);
-        validateBoardData(migrated);
-        expect(migrated.extensions.project).toMatchObject({ version: 1, status: null, description: '' });
-        expect(migrated.extensions.project!.members.map((member) => member.name)).toEqual(['Ana', 'Rui']);
-        expect(migrated.board.tasks[0].assigneeIds).toHaveLength(2);
-        expect(migrated.board.tasks[0].responsibleId).toBe('');
-        expect(migrated.extensions.timeline).toEqual(legacy.extensions.timeline);
-        const reopened = serializeBoardDataFromObject(JSON.parse(JSON.stringify(migrated)));
-        expect(reopened.extensions.project).toEqual(migrated.extensions.project);
-        expect(reopened.board.tasks).toEqual(migrated.board.tasks);
-        expect(JSON.stringify(legacy)).toBe(original);
-    });
-
-    it('deduplicates legacy names case-insensitively and reuses the canonical spelling', () => {
-        const data = createEmptyProjectData('Legacy'); delete data.extensions.project;
-        data.board.tasks = [normalizeTask({ id: 1, title: 'One', assignees: [' Ana ', 'ana'], responsible: 'ANA', tags: ['legacy'] }), normalizeTask({ id: 2, title: 'Two', assignees: ['ANA'] })];
-        const migrated = serializeBoardDataFromObject(data);
-        expect(migrated.extensions.project!.members).toHaveLength(1);
-        expect(migrated.extensions.project!.tags).toEqual(['legacy']);
-        expect(migrated.board.tasks[1].assigneeIds).toEqual(migrated.board.tasks[0].assigneeIds);
-        expect(migrated.board.tasks[0].responsibleId).toBe(migrated.board.tasks[0].assigneeIds![0]);
+    it('rejects unknown members and tags instead of implicitly migrating them', () => {
+        const data = createEmptyProjectData('Strict');
+        data.board.tasks = [normalizeTask({ id: 1, title: 'One', assignees: ['Ana'], responsible: 'Ana', tags: ['custom-tag'] })];
+        expect(() => serializeBoardDataFromObject(data)).toThrow(/unknownMember/);
+        data.extensions.project!.members = [{ id: 'ana', name: 'Ana' }];
+        expect(() => serializeBoardDataFromObject(data)).toThrow(/unknownTag/);
+        data.extensions.project!.tags.push('custom-tag');
+        const saved = serializeBoardDataFromObject(data);
+        validateBoardData(saved);
+        expect(saved.board.tasks[0]).toMatchObject({ assigneeIds: ['ana'], responsibleId: 'ana', tags: ['custom-tag'] });
     });
 
     it('renames members by identity everywhere, including archived assignments, and preserves project identity', async () => {

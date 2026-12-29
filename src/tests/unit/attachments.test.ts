@@ -2,16 +2,11 @@ import { fromAny } from '@total-typescript/shoehorn';
 import { describe, it, expect } from 'vitest';
 import {
   attachmentDuplicateKey,
-  attachmentTaskKey,
   classifyAttachmentKind,
   createAttachmentId,
   estimateAttachmentDataUrlSizeBytes,
   normalizeAttachmentRecord,
-  stripLegacyTaskAttachmentsFromExtensions,
-  getTaskAttachmentsMap,
-  getLegacyTaskAttachmentsFromExtensions,
   normalizeTaskAttachments,
-  removeLegacyTaskAttachmentsFromExtensions,
   calculateBoardAttachmentBytes,
   getTaskAttachments,
   setTaskAttachments
@@ -61,20 +56,6 @@ describe('attachmentDuplicateKey', () => {
 
   it('rounds a fractional sizeBytes', () => {
     expect(attachmentDuplicateKey({ name: 'a', mime: 'x', sizeBytes: 10.6 })).toBe('a::x::11');
-  });
-});
-
-describe('attachmentTaskKey', () => {
-  it('prefixes the numeric task id', () => {
-    expect(attachmentTaskKey(5)).toBe('task:5');
-  });
-
-  it('coerces a numeric string to a number', () => {
-    expect(attachmentTaskKey('7')).toBe('task:7');
-  });
-
-  it('produces NaN in the key for a non-numeric id', () => {
-    expect(attachmentTaskKey('abc')).toBe('task:NaN');
   });
 });
 
@@ -166,43 +147,6 @@ describe('estimateAttachmentDataUrlSizeBytes', () => {
   it('falls back to raw payload length when decodeURIComponent throws', () => {
     // A lone "%" is not valid percent-encoding and throws a URIError.
     expect(estimateAttachmentDataUrlSizeBytes('data:text/plain,%')).toBe(1);
-  });
-});
-
-describe('stripLegacyTaskAttachmentsFromExtensions', () => {
-  it('returns an empty object for non-object input', () => {
-    expect(stripLegacyTaskAttachmentsFromExtensions(null)).toEqual({});
-    expect(stripLegacyTaskAttachmentsFromExtensions(undefined)).toEqual({});
-    expect(stripLegacyTaskAttachmentsFromExtensions('nope')).toEqual({});
-  });
-
-  it('returns the same extensions object unchanged when there is no teamOsKanban key', () => {
-    const extensions = { roadmap: { some: 'thing' } };
-    const result = stripLegacyTaskAttachmentsFromExtensions(extensions);
-    expect(result).toBe(extensions);
-  });
-
-  it('returns the same extensions object unchanged when teamOsKanban has no taskAttachments key', () => {
-    const extensions = { teamOsKanban: { otherThing: 1 } };
-    const result = stripLegacyTaskAttachmentsFromExtensions(extensions);
-    expect(result).toBe(extensions);
-  });
-
-  it('strips taskAttachments but keeps sibling teamOsKanban keys, without mutating the input', () => {
-    const extensions = { teamOsKanban: { taskAttachments: { 'task:1': [] }, otherThing: 1 }, roadmap: {} };
-    const result = stripLegacyTaskAttachmentsFromExtensions(extensions);
-
-    expect(result).toEqual({ teamOsKanban: { otherThing: 1 }, roadmap: {} });
-    expect(result).not.toBe(extensions);
-    expect(extensions.teamOsKanban.taskAttachments).toEqual({ 'task:1': [] });
-  });
-
-  it('removes the entire teamOsKanban key when taskAttachments was its only key', () => {
-    const extensions = { teamOsKanban: { taskAttachments: {} }, roadmap: {} };
-    const result = stripLegacyTaskAttachmentsFromExtensions(extensions);
-
-    expect(result).toEqual({ roadmap: {} });
-    expect(Object.prototype.hasOwnProperty.call(result, 'teamOsKanban')).toBe(false);
   });
 });
 
@@ -309,56 +253,6 @@ describe('normalizeAttachmentRecord', () => {
   });
 });
 
-describe('getTaskAttachmentsMap', () => {
-  it('returns null for non-object boardData without create', () => {
-    expect(getTaskAttachmentsMap(null)).toBeNull();
-    expect(getTaskAttachmentsMap(undefined)).toBeNull();
-    expect(getTaskAttachmentsMap(fromAny('nope'))).toBeNull();
-  });
-
-  it('returns null when boardData has no extensions and create is not requested', () => {
-    expect(getTaskAttachmentsMap({})).toBeNull();
-  });
-
-  it('returns null when extensions exist but have no teamOsKanban key, without create', () => {
-    expect(getTaskAttachmentsMap({ extensions: {} })).toBeNull();
-  });
-
-  it('returns null when teamOsKanban exists but has no taskAttachments key, without create', () => {
-    expect(getTaskAttachmentsMap({ extensions: { teamOsKanban: {} } })).toBeNull();
-  });
-
-  it('returns null when taskAttachments is not a plain object (e.g. an array), without create', () => {
-    expect(getTaskAttachmentsMap({ extensions: { teamOsKanban: { taskAttachments: [] } } })).toBeNull();
-  });
-
-  it('returns the existing taskAttachments object as-is (same reference) when present', () => {
-    const taskAttachments = { 'task:1': [] };
-    const boardData = { extensions: { teamOsKanban: { taskAttachments } } };
-    expect(getTaskAttachmentsMap(boardData)).toBe(taskAttachments);
-  });
-
-  it('builds the full extensions chain and returns an empty map when create is true and nothing exists', () => {
-    const boardData: any = {};
-    const result = getTaskAttachmentsMap(boardData, { create: true });
-    expect(result).toEqual({});
-    expect(boardData.extensions.teamOsKanban.taskAttachments).toBe(result);
-  });
-
-  it('replaces a non-object taskAttachments (an array) with an empty object when create is true', () => {
-    const boardData = { extensions: { teamOsKanban: { taskAttachments: [] } } };
-    const result = getTaskAttachmentsMap(boardData, { create: true });
-    expect(result).toEqual({});
-    expect(Array.isArray(result)).toBe(false);
-  });
-
-  it('returns the existing taskAttachments object as-is when create is true and it is already valid', () => {
-    const taskAttachments = { 'task:2': [] };
-    const boardData = { extensions: { teamOsKanban: { taskAttachments } } };
-    expect(getTaskAttachmentsMap(boardData, { create: true })).toBe(taskAttachments);
-  });
-});
-
 describe('normalizeTaskAttachments', () => {
   it('returns an empty array for non-array input', () => {
     expect(normalizeTaskAttachments(null)).toEqual([]);
@@ -410,102 +304,6 @@ describe('normalizeTaskAttachments', () => {
   });
 });
 
-describe('getLegacyTaskAttachmentsFromExtensions', () => {
-  it('returns an empty array when taskId is null, undefined, or empty string', () => {
-    const boardData = { extensions: { teamOsKanban: { taskAttachments: { 'task:1': [] } } } };
-    expect(getLegacyTaskAttachmentsFromExtensions(boardData, null)).toEqual([]);
-    expect(getLegacyTaskAttachmentsFromExtensions(boardData, undefined)).toEqual([]);
-    expect(getLegacyTaskAttachmentsFromExtensions(boardData, '')).toEqual([]);
-  });
-
-  it('returns an empty array when there is no attachments map at all (absent case)', () => {
-    expect(getLegacyTaskAttachmentsFromExtensions({}, 1)).toEqual([]);
-    expect(getLegacyTaskAttachmentsFromExtensions(null, 1)).toEqual([]);
-  });
-
-  it('returns an empty array when the map has no entry for this task', () => {
-    const boardData = { extensions: { teamOsKanban: { taskAttachments: {} } } };
-    expect(getLegacyTaskAttachmentsFromExtensions(boardData, 1)).toEqual([]);
-  });
-
-  it('returns an empty array when the stored value for the task is not an array', () => {
-    const boardData = { extensions: { teamOsKanban: { taskAttachments: { 'task:1': 'nope' } } } };
-    expect(getLegacyTaskAttachmentsFromExtensions(boardData, 1)).toEqual([]);
-  });
-
-  it('normalizes and returns the legacy attachments when present', () => {
-    const boardData = {
-      extensions: {
-        teamOsKanban: {
-          taskAttachments: {
-            'task:1': [{ dataUrl: HELLO_DATA_URL, name: 'legacy.txt' }, { name: 'invalid-no-url' }]
-          }
-        }
-      }
-    };
-    const result = getLegacyTaskAttachmentsFromExtensions(boardData, 1);
-    expect(result).toHaveLength(1);
-    expect(result[0].name).toBe('legacy.txt');
-  });
-});
-
-describe('removeLegacyTaskAttachmentsFromExtensions', () => {
-  it('does nothing when taskId is null, undefined, or empty string', () => {
-    const boardData = { extensions: { teamOsKanban: { taskAttachments: { 'task:1': [] } } } };
-    removeLegacyTaskAttachmentsFromExtensions(boardData, null);
-    removeLegacyTaskAttachmentsFromExtensions(boardData, undefined);
-    removeLegacyTaskAttachmentsFromExtensions(boardData, '');
-    expect(boardData.extensions.teamOsKanban.taskAttachments).toEqual({ 'task:1': [] });
-  });
-
-  it('does nothing when there is no attachments map at all (absent case)', () => {
-    const boardData = {};
-    removeLegacyTaskAttachmentsFromExtensions(boardData, 1);
-    expect(boardData).toEqual({});
-  });
-
-  it('does nothing when the map exists but has no entry for this task', () => {
-    const boardData = { extensions: { teamOsKanban: { taskAttachments: { 'task:2': [] } } } };
-    removeLegacyTaskAttachmentsFromExtensions(boardData, 1);
-    expect(boardData.extensions.teamOsKanban.taskAttachments).toEqual({ 'task:2': [] });
-  });
-
-  it('removes only the matching entry, keeping sibling task entries and the extensions chain (present case)', () => {
-    const boardData = {
-      extensions: {
-        teamOsKanban: { taskAttachments: { 'task:1': [], 'task:2': [] } },
-        roadmap: { some: 'thing' }
-      }
-    };
-    removeLegacyTaskAttachmentsFromExtensions(boardData, 1);
-    expect(boardData.extensions.teamOsKanban.taskAttachments).toEqual({ 'task:2': [] });
-    expect(boardData.extensions.roadmap).toEqual({ some: 'thing' });
-  });
-
-  it('removes the taskAttachments key entirely once the map becomes empty', () => {
-    const boardData = {
-      extensions: {
-        teamOsKanban: { taskAttachments: { 'task:1': [] }, otherThing: 1 }
-      }
-    };
-    removeLegacyTaskAttachmentsFromExtensions(boardData, 1);
-    expect(Object.prototype.hasOwnProperty.call(boardData.extensions.teamOsKanban, 'taskAttachments')).toBe(false);
-    expect(boardData.extensions.teamOsKanban.otherThing).toBe(1);
-  });
-
-  it('removes the whole teamOsKanban key when taskAttachments was its only key and the map is now empty', () => {
-    const boardData = {
-      extensions: {
-        teamOsKanban: { taskAttachments: { 'task:1': [] } },
-        roadmap: {}
-      }
-    };
-    removeLegacyTaskAttachmentsFromExtensions(boardData, 1);
-    expect(Object.prototype.hasOwnProperty.call(boardData.extensions, 'teamOsKanban')).toBe(false);
-    expect(boardData.extensions.roadmap).toEqual({});
-  });
-});
-
 describe('getTaskAttachments', () => {
   it('returns an empty array when taskId is null, undefined, or empty string', () => {
     const boardData = { board: { tasks: [{ id: 1, attachments: [{ dataUrl: HELLO_DATA_URL }] }] } };
@@ -523,31 +321,7 @@ describe('getTaskAttachments', () => {
     expect(result[0].name).toBe('a.txt');
   });
 
-  it('falls back to legacy extensions attachments when the task exists but has no attachments array', () => {
-    const boardData = {
-      board: { tasks: [{ id: 1 }] },
-      extensions: {
-        teamOsKanban: { taskAttachments: { 'task:1': [{ dataUrl: HELLO_DATA_URL, name: 'legacy.txt' }] } }
-      }
-    };
-    const result = getTaskAttachments(boardData, 1);
-    expect(result).toHaveLength(1);
-    expect(result[0].name).toBe('legacy.txt');
-  });
-
-  it('falls back to legacy extensions attachments when the task is not found at all', () => {
-    const boardData = {
-      board: { tasks: [] },
-      extensions: {
-        teamOsKanban: { taskAttachments: { 'task:9': [{ dataUrl: HELLO_DATA_URL, name: 'orphan.txt' }] } }
-      }
-    };
-    const result = getTaskAttachments(boardData, 9);
-    expect(result).toHaveLength(1);
-    expect(result[0].name).toBe('orphan.txt');
-  });
-
-  it('returns an empty array when the task is missing and there is no legacy data either', () => {
+  it('returns an empty array when the task is missing', () => {
     expect(getTaskAttachments({ board: { tasks: [] } }, 1)).toEqual([]);
   });
 });
@@ -586,33 +360,6 @@ describe('setTaskAttachments', () => {
     const boardData = { board: { tasks: [task] } };
     setTaskAttachments(boardData, 1, null);
     expect(task.attachments).toEqual([]);
-  });
-
-  it('is a no-op on the task list when the task does not exist, but still clears legacy extensions', () => {
-    const boardData = {
-      board: { tasks: [] },
-      extensions: { teamOsKanban: { taskAttachments: { 'task:1': [{ dataUrl: HELLO_DATA_URL }] } } }
-    };
-    setTaskAttachments(boardData, 1, [{ dataUrl: HELLO_DATA_URL }]);
-    expect(boardData.board.tasks).toEqual([]);
-    // taskAttachments was teamOsKanban's only key, so removing it also
-    // removes the now-empty teamOsKanban key entirely (see
-    // removeLegacyTaskAttachmentsFromExtensions, which this delegates to).
-    expect(Object.prototype.hasOwnProperty.call(boardData.extensions, 'teamOsKanban')).toBe(false);
-  });
-
-  it('removes legacy extension attachments for the task once set on the task itself', () => {
-    const task = { id: 1 };
-    const boardData = {
-      board: { tasks: [task] },
-      extensions: {
-        teamOsKanban: { taskAttachments: { 'task:1': [{ dataUrl: HELLO_DATA_URL }] } },
-        roadmap: { some: 'thing' }
-      }
-    };
-    setTaskAttachments(boardData, 1, [{ dataUrl: HELLO_DATA_URL, name: 'new.txt' }]);
-    expect(Object.prototype.hasOwnProperty.call(boardData.extensions, 'teamOsKanban')).toBe(false);
-    expect(boardData.extensions.roadmap).toEqual({ some: 'thing' });
   });
 
   it('round-trips with getTaskAttachments: what is set is what is returned', () => {
@@ -660,42 +407,6 @@ describe('calculateBoardAttachmentBytes', () => {
       }
     };
     expect(calculateBoardAttachmentBytes(boardData, { excludeTaskId: 2 })).toBe(100);
-  });
-
-  it('falls back to legacy extensions attachments for a task with no attachments array', () => {
-    const boardData = {
-      board: { tasks: [{ id: 1 }] },
-      extensions: { teamOsKanban: { taskAttachments: { 'task:1': [{ dataUrl: HELLO_DATA_URL, sizeBytes: 75 }] } } }
-    };
-    expect(calculateBoardAttachmentBytes(boardData)).toBe(75);
-  });
-
-  it('falls back to the legacy extensions map entirely when boardData has no board.tasks array', () => {
-    const boardData = {
-      extensions: {
-        teamOsKanban: {
-          taskAttachments: {
-            'task:1': [{ dataUrl: HELLO_DATA_URL, sizeBytes: 30 }],
-            'task:2': [{ dataUrl: HELLO_DATA_URL, sizeBytes: 20 }]
-          }
-        }
-      }
-    };
-    expect(calculateBoardAttachmentBytes(boardData)).toBe(50);
-  });
-
-  it('excludes a task key from the legacy-map fallback path via excludeTaskId', () => {
-    const boardData = {
-      extensions: {
-        teamOsKanban: {
-          taskAttachments: {
-            'task:1': [{ dataUrl: HELLO_DATA_URL, sizeBytes: 30 }],
-            'task:2': [{ dataUrl: HELLO_DATA_URL, sizeBytes: 20 }]
-          }
-        }
-      }
-    };
-    expect(calculateBoardAttachmentBytes(boardData, { excludeTaskId: 2 })).toBe(30);
   });
 
   it('treats a negative or non-numeric sizeBytes as 0 when summing', () => {

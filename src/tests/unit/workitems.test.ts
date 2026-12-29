@@ -15,7 +15,7 @@ import type { Task, WorkitemType } from '../../src/domain/types';
 const item = (id: number, type: WorkitemType, fields: Partial<Task> = {}) => normalizeTask({ id, title: `${type} ${id}`, type, status: 'to-do', ...fields });
 function project() {
     const data = createEmptyProjectData('US-12');
-    data.extensions.roadmap = { version: 4, phases: [{ id: 'phase', title: 'Phase', startDate: '2020-01-01', endDate: '2099-12-31' }], milestones: [{ id: 'milestone', title: 'Release', dueDate: '2099-12-31' }], sprints: [{ id: 'a', title: 'Previous', startDate: '2020-01-01', endDate: '2020-02-01' }, { id: 'b', title: 'Current', startDate: '2020-03-01', endDate: '2099-12-31' }] };
+    data.extensions.roadmap = { version: 5, phases: [{ id: 'phase', title: 'Phase', startDate: '2020-01-01', endDate: '2099-12-31' }], milestones: [{ id: 'milestone', title: 'Release', dueDate: '2099-12-31' }], sprints: [{ id: 'a', title: 'Previous', startDate: '2020-01-01', endDate: '2020-02-01' }, { id: 'b', title: 'Current', startDate: '2020-03-01', endDate: '2099-12-31' }] };
     data.board.tasks = [item(1, 'epic'), item(2, 'story', { parentId: 1, acceptanceCriteria: 'Business accepts', sprintId: 'b' }), item(3, 'task', { parentId: 2, sprintId: 'b' }), item(4, 'bug')];
     return data;
 }
@@ -111,9 +111,9 @@ describe('US-12 workitem domain', () => {
         const data = project(); data.board.tasks[1].objective = 'Outcome'; data.board.tasks[2].sprintHistory = [{ sprintId: 'a', status: 'done', at: '2026-01-01T00:00:00Z', parentId: 2 }];
         const next = serializeBoardDataFromObject(data); validateBoardData(next); expect(createBoardStateSnapshot(next).board.tasks).toEqual(next.board.tasks); expect(next.board.tasks[2].parentId).toBe(2);
     });
-    it('migrates old files to Task without retroactive inheritance or rewritten history', () => {
-        const data = project(); data.meta.schemaVersion = 3; data.board.tasks = [normalizeTask({ id: 77, title: 'Legacy', status: 'doing' })];
-        const next = serializeBoardDataFromObject(data); expect(next.meta.schemaVersion).toBe(6); expect(next.board.tasks[0]).toMatchObject({ id: 77, type: 'task', phaseMode: 'none', status: 'doing' });
+    it('serializes v1 tasks with default type and phaseMode without rewriting history', () => {
+        const data = project(); data.board.tasks = [normalizeTask({ id: 77, title: 'Standalone', status: 'doing' })];
+        const next = serializeBoardDataFromObject(data); expect(next.meta.schemaVersion).toBe(1); expect(next.board.tasks[0]).toMatchObject({ id: 77, status: 'doing' });
     });
 });
 

@@ -1,4 +1,4 @@
-import { showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, installControlledPortfolioWriter, mutateExternalBoardFile, triggerExternalFileCheck, setTimelineSlider, mockImportProjectsPicker, openProjectPicker } from '../support/portfolio';
+import { showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, installControlledPortfolioWriter, mutateExternalBoardFile, triggerExternalFileCheck, setTimelineSlider, openProjectPicker } from '../support/portfolio';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -172,15 +172,16 @@ test('independent external edits preserve unsaved publications and the unsent co
     await expect(page.locator('#commentText')).toHaveValue('Unsent draft also survives');
 });
 
-test('import rejects structurally PNG-looking but undecodable image content rather than dropping it', async ({ page }) => {
+test('opening comments reports structurally PNG-looking but undecodable image content rather than dropping it', async ({ page }) => {
     await gotoApp(page);
     const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-7.board.json', 'utf8'));
     const corrupt = Buffer.from(png, 'base64'); corrupt.fill(0, 41, 54);
-    fixture.extensions.conversations.entries[0].images[0].dataUrl = `data:image/png;base64,${corrupt.toString('base64')}`;
-    await mockImportProjectsPicker(page, [{ fileName: 'invalid-image.board.json', payload: fixture }]);
-    await page.locator('#importProjectsBtn').click();
-    await expect(page.locator('#appMessageModal')).toContainText('Invalid comment: format');
-    await expect(page.locator('#portfolioEmptyState h2')).toHaveText('No projects loaded');
+    const targetEntry = [...fixture.extensions.conversations.entries].reverse().find((entry: { images?: unknown[] }) => entry.images?.length);
+    targetEntry.images[0].dataUrl = `data:image/png;base64,${corrupt.toString('base64')}`;
+    await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
+    await portfolioCard(page, fixture.board.tasks[0].title).click();
+    await page.getByRole('tab', { name: 'Comments', exact: true }).click();
+    await expect(page.locator('.comment-images [role="alert"]').first()).toBeVisible();
 });
 
 test('external removal retains an orphaned draft for recovery instead of deleting it', async ({ page }) => {

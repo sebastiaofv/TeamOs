@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 6,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-11-06T09:00:00.000Z",
     "updatedAt": "2026-11-06T09:00:00.000Z"
@@ -63,7 +63,12 @@
         "milestoneId": "",
         "sprintId": "",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:1:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 2,
@@ -90,7 +95,11 @@
         "parentId": 1,
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:2:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 3,
@@ -116,7 +125,11 @@
         "sprintId": "",
         "parentId": 2,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:3:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 10,
@@ -141,7 +154,12 @@
         "milestoneId": "",
         "sprintId": "",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:10:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 11,
@@ -168,7 +186,11 @@
         "parentId": 10,
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:11:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 20,
@@ -193,7 +215,12 @@
         "milestoneId": "",
         "sprintId": "",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:20:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 21,
@@ -220,7 +247,11 @@
         "parentId": 20,
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:21:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 22,
@@ -246,7 +277,11 @@
         "sprintId": "",
         "parentId": 21,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:22:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 23,
@@ -272,7 +307,11 @@
         "sprintId": "",
         "parentId": 21,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:23:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 24,
@@ -298,7 +337,11 @@
         "sprintId": "",
         "parentId": 21,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:24:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 30,
@@ -323,7 +366,12 @@
         "milestoneId": "",
         "sprintId": "",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:30:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 31,
@@ -350,7 +398,11 @@
         "parentId": 30,
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:31:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 32,
@@ -376,7 +428,11 @@
         "sprintId": "",
         "parentId": 31,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:32:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 33,
@@ -403,7 +459,11 @@
         "parentId": 30,
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:33:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 40,
@@ -428,7 +488,12 @@
         "milestoneId": "",
         "sprintId": "",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:40:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 41,
@@ -455,7 +520,11 @@
         "parentId": 40,
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:41:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 42,
@@ -481,7 +550,11 @@
         "sprintId": "",
         "parentId": 41,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:42:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 50,
@@ -506,7 +579,12 @@
         "milestoneId": "",
         "sprintId": "",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:50:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 51,
@@ -533,7 +611,11 @@
         "parentId": 50,
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:51:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 52,
@@ -559,7 +641,11 @@
         "sprintId": "",
         "parentId": 51,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:52:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 60,
@@ -585,7 +671,12 @@
         "sprintId": "",
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:60:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 61,
@@ -611,7 +702,11 @@
         "sprintId": "",
         "parentId": 60,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:61:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 62,
@@ -637,7 +732,11 @@
         "sprintId": "",
         "parentId": 60,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:62:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 63,
@@ -664,7 +763,11 @@
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
         "responsibleId": "",
-        "parentId": 64
+        "parentId": 64,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:63:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 70,
@@ -689,7 +792,12 @@
         "milestoneId": "",
         "sprintId": "",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:70:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 71,
@@ -715,7 +823,12 @@
         "sprintId": "",
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:71:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 80,
@@ -741,7 +854,12 @@
         "sprintId": "",
         "acceptanceCriteria": "A validação funcional continua explícita.",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:80:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 81,
@@ -767,7 +885,11 @@
         "sprintId": "",
         "parentId": 80,
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:81:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 64,
@@ -792,7 +914,12 @@
         "milestoneId": "",
         "sprintId": "",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:64:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 90,
@@ -819,7 +946,11 @@
         "assigneeIds": [],
         "responsibleId": "",
         "parentId": null,
-        "acceptanceCriteria": "O fecho mantém o histórico e respeita as opções do projeto."
+        "acceptanceCriteria": "O fecho mantém o histórico e respeita as opções do projeto.",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:90:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 91,
@@ -845,7 +976,11 @@
         "sprintId": "us30-active",
         "assigneeIds": [],
         "responsibleId": "",
-        "parentId": 90
+        "parentId": 90,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:91:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 92,
@@ -872,7 +1007,11 @@
         "assigneeIds": [],
         "responsibleId": "",
         "parentId": null,
-        "acceptanceCriteria": "O fecho mantém o histórico e respeita as opções do projeto."
+        "acceptanceCriteria": "O fecho mantém o histórico e respeita as opções do projeto.",
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:92:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 93,
@@ -898,7 +1037,11 @@
         "sprintId": "us30-active",
         "assigneeIds": [],
         "responsibleId": "",
-        "parentId": 92
+        "parentId": 92,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:93:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 94,
@@ -924,7 +1067,11 @@
         "sprintId": "us30-active",
         "assigneeIds": [],
         "responsibleId": "",
-        "parentId": 92
+        "parentId": 92,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:94:2026-11-06T09:00:00.000Z"
       },
       {
         "id": 95,
@@ -950,7 +1097,11 @@
         "sprintId": "us30-active",
         "assigneeIds": [],
         "responsibleId": "",
-        "parentId": null
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "pullRequests": [],
+        "permanentId": "workitem:us30-automations:95:2026-11-06T09:00:00.000Z"
       }
     ]
   },

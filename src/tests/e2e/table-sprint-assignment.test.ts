@@ -12,10 +12,10 @@ test('adds multiple unplanned workitems to a Planned or Active sprint, preservin
     { id: 2, title: 'Second item', status: 'doing', assignees: ['Rui'], responsible: 'Rui' },
     { id: 3, title: 'Board selection', status: 'to-do' }, { id: 4, title: 'Completed item', status: 'done' },
     { id: 5, title: 'Already planned', status: 'to-do', sprintId: 'active' }
-  ], extensions: { roadmap: { version: 1, phases: [], milestones: [], sprints: [
-    { id: 'done', title: 'Finished', startDate: '2026-10-01', endDate: '2026-10-18' },
-    { id: 'active', title: 'Current', startDate: '2026-10-19', endDate: '2026-10-19' },
-    { id: 'planned', title: 'Next', startDate: '2026-10-20', endDate: '2026-11-01' }
+  ], extensions: { roadmap: { version: 5, phases: [], milestones: [], sprints: [
+    { id: 'done', title: 'Finished', status: 'done', startDate: '2026-10-01', endDate: '2026-10-18' },
+    { id: 'active', title: 'Current', status: 'active', startDate: '2026-10-19', endDate: '2026-10-19' },
+    { id: 'planned', title: 'Next', status: 'planned', startDate: '2026-10-20', endDate: '2026-11-01' }
   ] } } }], { selectedBoardId: 'p' });
   await expect(portfolioCard(page, 'Board selection').locator('input[type="checkbox"]')).toHaveCount(0);
   await page.locator('[data-view-mode="table"]').click();
@@ -82,8 +82,8 @@ for (const scenario of ['no sprints', 'all Done', 'read-only'] as const) {
     await toggleLanguage(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: 'Planeamento', hasHandle: scenario !== 'read-only', tasks: [
       { id: 1, title: 'Por planear', status: 'backlog' }
-    ], extensions: { roadmap: { version: 1, phases: [], milestones: [], sprints: scenario === 'no sprints' ? [] : [
-      { id: 'done', title: 'Terminado', startDate: '2026-10-01', endDate: '2026-10-18' }
+    ], extensions: { roadmap: { version: 5, phases: [], milestones: [], sprints: scenario === 'no sprints' ? [] : [
+      { id: 'done', title: 'Terminado', status: 'done', startDate: '2026-10-01', endDate: '2026-10-18' }
     ] } } }], { selectedBoardId: 'p' });
     await page.locator('[data-view-mode="table"]').click();
     await selectTableView(page, 'unplanned');
@@ -109,9 +109,9 @@ for (const view of ['Table']) {
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: 'Midnight assignment', hasHandle: true, tasks: [
       { id: 1, title: 'Unplanned item', status: 'backlog' }
-    ], extensions: { roadmap: { version: 1, phases: [], milestones: [], sprints: [
-      { id: 'ending', title: 'Ending', startDate: '2026-10-01', endDate: '2026-10-19' },
-      { id: 'next', title: 'Next', startDate: '2026-10-20', endDate: '2026-10-30' }
+    ], extensions: { roadmap: { version: 5, phases: [], milestones: [], sprints: [
+      { id: 'ending', title: 'Ending', status: 'active', startDate: '2026-10-01', endDate: '2026-10-19' },
+      { id: 'next', title: 'Next', status: 'planned', startDate: '2026-10-20', endDate: '2026-10-30' }
     ] } } }], { selectedBoardId: 'p' });
     if (view === 'Table') {
       await page.locator('[data-view-mode="table"]').click();

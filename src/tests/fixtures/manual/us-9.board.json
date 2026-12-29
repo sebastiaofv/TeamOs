@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 5,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-01T09:00:00.000Z",
     "updatedAt": "2026-10-30T12:00:00.000Z"
@@ -72,7 +72,11 @@
         "phaseMode": "explicit",
         "milestoneId": "",
         "milestoneMode": "none",
-        "sprintId": ""
+        "sprintId": "",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:901:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 902,
@@ -98,7 +102,11 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "active"
+        "sprintId": "active",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:902:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 903,
@@ -126,7 +134,13 @@
         "phaseMode": "inherit",
         "milestoneId": "release",
         "milestoneMode": "inherit",
-        "sprintId": "active"
+        "sprintId": "active",
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_ana"
+        ],
+        "responsibleId": "member_ana",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:903:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 904,
@@ -152,7 +166,11 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "active"
+        "sprintId": "active",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:904:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 905,
@@ -180,7 +198,13 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "active"
+        "sprintId": "active",
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_bruno"
+        ],
+        "responsibleId": "member_bruno",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:905:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 906,
@@ -206,7 +230,11 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "future"
+        "sprintId": "future",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:906:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 907,
@@ -232,7 +260,11 @@
         "phaseMode": "explicit",
         "milestoneId": "cancelled-milestone",
         "milestoneMode": "explicit",
-        "sprintId": ""
+        "sprintId": "",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:907:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 908,
@@ -260,7 +292,13 @@
         "phaseMode": "explicit",
         "milestoneId": "release",
         "milestoneMode": "explicit",
-        "sprintId": "past"
+        "sprintId": "past",
+        "pullRequests": [],
+        "assigneeIds": [
+          "member_ana"
+        ],
+        "responsibleId": "member_ana",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:908:2026-10-01T09:00:00.000Z"
       },
       {
         "id": 909,
@@ -286,7 +324,11 @@
         "phaseMode": "none",
         "milestoneId": "",
         "milestoneMode": "none",
-        "sprintId": ""
+        "sprintId": "",
+        "pullRequests": [],
+        "assigneeIds": [],
+        "responsibleId": "",
+        "permanentId": "workitem:project_us_9_atlas_project_dashboard:909:2026-10-01T09:00:00.000Z"
       }
     ]
   },
@@ -398,7 +440,7 @@
       }
     },
     "roadmap": {
-      "version": 4,
+      "version": 5,
       "phases": [
         {
           "id": "delivery",
@@ -455,19 +497,22 @@
           "id": "past",
           "title": "Discovery",
           "startDate": "2026-10-01",
-          "endDate": "2026-10-14"
+          "endDate": "2026-10-14",
+          "status": "done"
         },
         {
           "id": "active",
           "title": "Implementation",
           "startDate": "2026-10-15",
-          "endDate": "2026-11-05"
+          "endDate": "2026-11-05",
+          "status": "active"
         },
         {
           "id": "future",
           "title": "Hardening",
           "startDate": "2026-11-06",
-          "endDate": "2026-11-19"
+          "endDate": "2026-11-19",
+          "status": "planned"
         }
       ]
     },
@@ -494,7 +539,7 @@
           "summary": "First recorded project snapshot",
           "snapshot": {
             "meta": {
-              "schemaVersion": 5,
+              "schemaVersion": 1,
               "appId": "teamos-kanban",
               "createdAt": "2026-10-01T09:00:00.000Z",
               "updatedAt": "2026-10-30T12:00:00.000Z"
@@ -566,7 +611,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "",
                   "milestoneMode": "none",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:901:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 902,
@@ -592,7 +641,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:902:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 903,
@@ -620,7 +673,13 @@
                   "phaseMode": "inherit",
                   "milestoneId": "release",
                   "milestoneMode": "inherit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:903:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 904,
@@ -646,7 +705,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:904:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 905,
@@ -674,7 +737,13 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_bruno"
+                  ],
+                  "responsibleId": "member_bruno",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:905:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 906,
@@ -700,7 +769,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "active"
+                  "sprintId": "active",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:906:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 907,
@@ -726,7 +799,11 @@
                   "phaseMode": "explicit",
                   "milestoneId": "cancelled-milestone",
                   "milestoneMode": "explicit",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:907:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 908,
@@ -754,7 +831,13 @@
                   "phaseMode": "explicit",
                   "milestoneId": "release",
                   "milestoneMode": "explicit",
-                  "sprintId": "past"
+                  "sprintId": "past",
+                  "pullRequests": [],
+                  "assigneeIds": [
+                    "member_ana"
+                  ],
+                  "responsibleId": "member_ana",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:908:2026-10-01T09:00:00.000Z"
                 },
                 {
                   "id": 909,
@@ -780,7 +863,11 @@
                   "phaseMode": "none",
                   "milestoneId": "",
                   "milestoneMode": "none",
-                  "sprintId": ""
+                  "sprintId": "",
+                  "pullRequests": [],
+                  "assigneeIds": [],
+                  "responsibleId": "",
+                  "permanentId": "workitem:project_us_9_atlas_project_dashboard:909:2026-10-01T09:00:00.000Z"
                 }
               ]
             },
@@ -892,7 +979,7 @@
                 }
               },
               "roadmap": {
-                "version": 4,
+                "version": 5,
                 "phases": [
                   {
                     "id": "delivery",
@@ -949,19 +1036,22 @@
                     "id": "past",
                     "title": "Discovery",
                     "startDate": "2026-10-01",
-                    "endDate": "2026-10-14"
+                    "endDate": "2026-10-14",
+                    "status": "done"
                   },
                   {
                     "id": "active",
                     "title": "Implementation",
                     "startDate": "2026-10-15",
-                    "endDate": "2026-11-05"
+                    "endDate": "2026-11-05",
+                    "status": "active"
                   },
                   {
                     "id": "future",
                     "title": "Hardening",
                     "startDate": "2026-11-06",
-                    "endDate": "2026-11-19"
+                    "endDate": "2026-11-19",
+                    "status": "planned"
                   }
                 ]
               },
@@ -974,6 +1064,23 @@
                     "kind": "blocks"
                   }
                 ]
+              },
+              "project": {
+                "version": 1,
+                "id": "project_us_9_atlas_project_dashboard",
+                "description": "",
+                "status": null,
+                "members": [
+                  {
+                    "id": "member_ana",
+                    "name": "Ana"
+                  },
+                  {
+                    "id": "member_bruno",
+                    "name": "Bruno"
+                  }
+                ],
+                "tags": []
               }
             }
           }
@@ -1021,6 +1128,23 @@
           }
         }
       ]
+    },
+    "project": {
+      "version": 1,
+      "id": "project_us_9_atlas_project_dashboard",
+      "description": "",
+      "status": null,
+      "members": [
+        {
+          "id": "member_ana",
+          "name": "Ana"
+        },
+        {
+          "id": "member_bruno",
+          "name": "Bruno"
+        }
+      ],
+      "tags": []
     }
   }
 }

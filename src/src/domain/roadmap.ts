@@ -402,14 +402,13 @@ export function getVisibleRoadmapDateRange(roadmap: RoadmapExtension | null | un
 
 export function normalizeRoadmapExtension(value: unknown): RoadmapExtension | null {
     if (!isRecord(value)) return null;
-    if (![1, 2, 3, 4, ROADMAP_VERSION].includes(Number(value.version))) return null;
+    if (Number(value.version) !== ROADMAP_VERSION) return null;
     if (!hasExactKeys(value, ['version', 'milestones', 'phases', 'sprints'])) return null;
 
-    const milestones = normalizeRoadmapItems(value.milestones, ['dueDate'], ['dueDate'], false, Number(value.version) >= 3);
-    const phases = normalizeRoadmapItems(value.phases, ['startDate', 'endDate'], ['startDate', 'endDate'], true, Number(value.version) >= 4);
+    const milestones = normalizeRoadmapItems(value.milestones, ['dueDate'], ['dueDate'], false, true);
+    const phases = normalizeRoadmapItems(value.phases, ['startDate', 'endDate'], ['startDate', 'endDate'], true, true);
     const sprints = normalizeRoadmapItems(value.sprints, ['startDate', 'endDate'], ['startDate', 'endDate'], true, false, true);
     if (!milestones || !phases || !sprints) return null;
-    // Legacy statuses are inferred once on import and persisted on the next save.
     sprints.forEach((sprint) => { sprint.status ??= getSprintCalendarStatus(sprint, todayLocalIsoDate()); });
     try { recalculatePhaseDates(phases); } catch { return null; }
 

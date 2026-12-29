@@ -28,7 +28,7 @@ function project(...tasks: Task[]): BoardData {
 }
 const replicas = (base: BoardData) => ({ base, local: cloneSerializable(base), external: cloneSerializable(base) });
 const sprint = { id: 's1', title: 'S1', startDate: '2026-11-02', endDate: '2026-11-13', status: 'planned' as const };
-const withSprint = (data: BoardData) => { data.extensions.roadmap = { version: 1, milestones: [], phases: [], sprints: [cloneSerializable(sprint)] }; return data; };
+const withSprint = (data: BoardData) => { data.extensions.roadmap = { version: 5, milestones: [], phases: [], sprints: [cloneSerializable(sprint)] }; return data; };
 const epicAndStory = (storyStatus: string) => project(
     task({ id: 1, permanentId: 'e', displayId: 'INV-EP-1', type: 'epic', title: 'Epic', status: 'backlog' }),
     task({ id: 2, permanentId: 's', displayId: 'INV-US-2', type: 'story', parentId: 1, title: 'Story', status: storyStatus }));

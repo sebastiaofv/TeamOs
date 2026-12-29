@@ -3,11 +3,34 @@
 // drop flows with a fake File System Access disk, page queries, and file-picker
 // and disk mocks. Not a test file: Playwright only collects *.test.ts.
 
+import { createHash } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { getProjectData } from '../../src/domain/projectData';
+import { parseAttachmentReference } from '../../src/domain/attachmentReferences';
+import { validateBoardData } from '../../src/domain/board';
+import { retainControlContext } from '../../src/domain/controlHistory';
+import { controlRecords } from '../../src/domain/projectControl';
+import { projectNameKey, syncProjectAssignments } from '../../src/domain/projectData';
+import { attachmentsFromHashes, attachmentsToHashes, parseProjectText, toProjectFile } from '../../src/domain/projectFormat';
+import {
+  archivesFromRecordHistory,
+  createHistoryWriter,
+  eventFromFile,
+  eventToFile,
+  isHistoryFileV1,
+  serializeHistoryFile,
+  type Archives
+} from '../../src/domain/projectHistoryFormat';
+import { cloneSerializable } from '../../src/domain/serializable';
+import { hashTextContent, serializeBoardDataFromObject } from '../../src/domain/serialize';
 import { normalizeAssignees } from '../../src/domain/taskAssignments';
+import { ensureBoardTimelineBaseline } from '../../src/domain/timeline';
+import type { BoardData, LooseBoardData, TimelineEvent } from '../../src/domain/types';
+import { isRecord } from '../../src/domain/util';
+import { attachHistoryArchives } from '../../src/infrastructure/persistence/projectDirectory';
+import type { BoardFileHandle, ProjectDirectoryHandle } from '../../src/infrastructure/browser/types';
 
 const configuredSeedAcronyms = new WeakMap<Page, Set<string>>();
+const bridgedPages = new WeakSet<Page>();
 export const standaloneUrl = new URL('../../../build/dist-standalone/index.html', import.meta.url).href;
 
 // A task as a test describes it: only `title` is required, everything else
@@ -51,7 +74,187 @@ export type SeedBoard = {
   tags?: string[];
 };
 
-type SeededBoard = { label: string; title: string; hasHandle: boolean; fileName: string; text: string };
+type SeededBoard = {
+  label: string;
+  title: string;
+  hasHandle: boolean;
+  fileName: string;
+  projectJson: string;
+  historyJson: string;
+  attachments: Record<string, string>;
+  text: string;
+};
+
+type V1FolderBundle = {
+  projectJson: string;
+  historyJson: string;
+  attachments: Record<string, string>;
+  boardText: string;
+};
+
+function externalizeInlineDataUrls(value: unknown, projectId: string, attachments: Record<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((item) => externalizeInlineDataUrls(item, projectId, attachments));
+  if (!isRecord(value)) return value;
+  const result: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'dataUrl' && typeof child === 'string' && child.startsWith('data:')) {
+      const comma = child.indexOf(',');
+      const meta = comma >= 0 ? child.slice(5, comma) : '';
+      const raw = comma >= 0 ? child.slice(comma + 1) : '';
+      const bytes = meta.includes(';base64') ? Buffer.from(raw, 'base64') : Buffer.from(decodeURIComponent(raw), 'utf8');
+      const sha256 = createHash('sha256').update(bytes).digest('hex');
+      attachments[sha256] = bytes.toString('base64');
+      result[key] = `teamos-attachment:${encodeURIComponent(projectId)}/${sha256}`;
+    } else {
+      result[key] = externalizeInlineDataUrls(child, projectId, attachments);
+    }
+  }
+  return result;
+}
+
+function restoreInlineDataUrls(value: unknown, attachments: Record<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((item) => restoreInlineDataUrls(item, attachments));
+  if (!isRecord(value)) return value;
+  const result: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'dataUrl' && typeof child === 'string') {
+      const ref = parseAttachmentReference(child);
+      const base64 = ref ? attachments[ref.fileName] : undefined;
+      if (base64 !== undefined) {
+        const mime = typeof value.mime === 'string' && value.mime ? value.mime : 'application/octet-stream';
+        result[key] = `data:${mime};base64,${base64}`;
+        continue;
+      }
+    }
+    result[key] = restoreInlineDataUrls(child, attachments);
+  }
+  return result;
+}
+
+function detachFolderArchives(data: BoardData): Archives {
+  const archives: Archives = {};
+  for (const [id, history] of Object.entries(data.extensions.controlRecordHistory || {})) {
+    archives[`control:${id}`] = { history };
+  }
+  delete data.extensions.controlRecordHistory;
+  for (const record of controlRecords(data)) {
+    const key = `control:${record.id}`;
+    archives[key] = {
+      history: [...new Map([...(archives[key]?.history || []), ...record.history].map((entry) => [entry.id, entry])).values()]
+    };
+    record.history = [];
+  }
+  for (const operation of data.extensions.projectTransfers?.operations || []) {
+    archives[`transfer:${operation.id}`] = { history: operation.history };
+    operation.history = [];
+  }
+  return archives;
+}
+
+function mergeArchives(persisted: Archives, incoming: Archives): Archives {
+  const result = cloneSerializable(persisted);
+  for (const [key, entry] of Object.entries(incoming)) {
+    const existing = result[key];
+    const combined = [...(existing?.history || []), ...entry.history];
+    result[key] = { history: [...new Map(combined.map((item) => [item.id, item])).values()] };
+  }
+  return result;
+}
+
+function reconstructBoardFromV1Folder(
+  projectJsonText: string,
+  historyJsonText = '',
+  attachments: Record<string, string> = {}
+): string {
+  const parsed = parseProjectText(projectJsonText);
+  if (historyJsonText.trim()) {
+    try {
+      const rawHistory: unknown = JSON.parse(historyJsonText);
+      if (isHistoryFileV1(rawHistory)) {
+        const projectHash = hashTextContent(projectJsonText);
+        const baseEvents = (rawHistory.events || []) as (Record<string, unknown> & { id: string })[];
+        let archives = archivesFromRecordHistory(rawHistory.recordHistory);
+        const stages: { id: string; projectHash: string; events: (Record<string, unknown> & { id: string })[]; archives: Archives }[] = [];
+        const committed = new Set<string>();
+        for (const entry of (Array.isArray(rawHistory.transactions) ? rawHistory.transactions : []) as unknown[]) {
+          if (!isRecord(entry) || typeof entry.id !== 'string') continue;
+          if (entry.kind === 'commit') committed.add(entry.id);
+          else if (entry.kind === 'stage' && typeof entry.projectHash === 'string' && Array.isArray(entry.events)) {
+            stages.push({
+              id: entry.id,
+              projectHash: entry.projectHash,
+              events: entry.events as (Record<string, unknown> & { id: string })[],
+              archives: archivesFromRecordHistory(entry.recordHistory)
+            });
+          }
+        }
+        const known = new Map(baseEvents.map((event) => [event.id, event]));
+        for (const stage of stages) {
+          if (!committed.has(stage.id) && stage.projectHash !== projectHash) continue;
+          for (const event of stage.events) known.set(event.id, event);
+          archives = mergeArchives(archives, stage.archives);
+        }
+        const projectId = String(rawHistory.projectId || parsed.extensions.project?.id || '');
+        const events = [...known.values()].map((event) => eventFromFile(attachmentsFromHashes(event, projectId)) as TimelineEvent);
+        parsed.extensions.timeline = {
+          version: 1,
+          baselineEventId: String(rawHistory.baselineEventId || ''),
+          events
+        };
+        attachHistoryArchives(parsed, attachmentsFromHashes(archives, projectId), events);
+      }
+    } catch {
+      // Leave timeline unset if history.json is intentionally malformed.
+    }
+  }
+  return JSON.stringify(restoreInlineDataUrls(parsed, attachments), null, 2);
+}
+
+function boardToV1Folder(rawInput: unknown, existingAttachments: Record<string, string> = {}): V1FolderBundle {
+  const input = cloneSerializable(rawInput) as LooseBoardData;
+  if (!isRecord(input.meta)) input.meta = {};
+  input.meta.schemaVersion = 1;
+  if (isRecord(input.extensions) && isRecord(input.extensions.roadmap) && Number(input.extensions.roadmap.version) >= 1 && Number(input.extensions.roadmap.version) < 5) {
+    input.extensions.roadmap.version = 5;
+  }
+  const hadUpdatedAt = typeof input.meta.updatedAt === 'string' ? input.meta.updatedAt : undefined;
+  const hadRevision = typeof input.meta.revision === 'number' ? input.meta.revision : undefined;
+  const data = serializeBoardDataFromObject(input, { reuseTimeline: true });
+  if (hadUpdatedAt) data.meta.updatedAt = hadUpdatedAt;
+  if (hadRevision !== undefined) data.meta.revision = hadRevision;
+  ensureBoardTimelineBaseline(data);
+  retainControlContext(data, input, data.extensions.timeline?.events);
+  const projectId = data.extensions.project!.id;
+  const attachments: Record<string, string> = { ...existingAttachments };
+  const externalized = externalizeInlineDataUrls(data, projectId, attachments) as BoardData;
+  const archives = detachFolderArchives(externalized);
+  const timeline = externalized.extensions.timeline!;
+  delete externalized.extensions.timeline;
+  const writer = createHistoryWriter(undefined, undefined, externalized);
+  const historyEvents = timeline.events.map((event) => eventToFile(event, writer));
+  externalized.extensions.projectStorage = {
+    version: 1,
+    baselineEventId: timeline.baselineEventId,
+    checkpointBytes: writer.checkpointBytes,
+    patchBytes: writer.patchBytes
+  };
+  const historyJson = serializeHistoryFile(projectId, timeline.baselineEventId, historyEvents, archives);
+  const projectJson = JSON.stringify(attachmentsToHashes(toProjectFile(externalized)), null, 2);
+  const boardText = reconstructBoardFromV1Folder(projectJson, historyJson, attachments);
+  return { projectJson, historyJson, attachments, boardText };
+}
+
+async function ensureV1FolderBridge(page: Page) {
+  if (bridgedPages.has(page)) return;
+  bridgedPages.add(page);
+  await page.exposeFunction('__teamosReconstructV1Board', (projectJson: string, historyJson: string, attachments: Record<string, string>) => {
+    try {
+      return reconstructBoardFromV1Folder(projectJson, historyJson, attachments || {});
+    } catch {
+      return projectJson;
+    }
+  });
+}
 
 const FIXED_TIMESTAMP = '2026-02-26T00:00:00.000Z';
 const BOARD_APP_ID = 'teamos-kanban';
@@ -102,10 +305,14 @@ function buildTaskPayload(task: SeedTask, index: number) {
 }
 
 function buildBoardPayload({ title, tasks = [], extensions = {}, members, tags, acronym }: { acronym?: string; title: string; tasks?: SeedTask[]; extensions?: Record<string, unknown>; members?: string[]; tags?: string[] }) {
-  const workflow = (extensions as { workflow?: { states: { id: string; name: string }[] } }).workflow;
-  const payload = {
+  const clonedExtensions = JSON.parse(JSON.stringify(extensions)) as Record<string, any>;
+  if (clonedExtensions.roadmap && typeof clonedExtensions.roadmap === 'object' && Number(clonedExtensions.roadmap.version) >= 1 && Number(clonedExtensions.roadmap.version) < 5) {
+    clonedExtensions.roadmap.version = 5;
+  }
+  const workflow = clonedExtensions.workflow as { states: { id: string; name: string }[] } | undefined;
+  const payload: any = {
     meta: {
-      schemaVersion: workflow ? 3 : tasks.some((task) => Object.hasOwn(task, 'pullRequests')) ? 3 : tasks.some((task) => Object.hasOwn(task, 'responsible')) ? 2 : BOARD_SCHEMA_VERSION,
+      schemaVersion: BOARD_SCHEMA_VERSION,
       appId: BOARD_APP_ID,
       createdAt: FIXED_TIMESTAMP,
       updatedAt: FIXED_TIMESTAMP
@@ -120,46 +327,120 @@ function buildBoardPayload({ title, tasks = [], extensions = {}, members, tags, 
         archiveFilter: 'active'
       }
     },
-    extensions: JSON.parse(JSON.stringify(extensions))
+    extensions: clonedExtensions
   };
+  const taskMemberNames = payload.board.tasks.flatMap((task: any) => [
+    ...normalizeAssignees(task.assignees),
+    ...(typeof task.responsible === 'string' && task.responsible.trim() ? [task.responsible.trim()] : [])
+  ]);
+  const taskTags = payload.board.tasks.flatMap((task: any) => (Array.isArray(task.tags) ? task.tags : [])
+    .filter((tag: unknown): tag is string => typeof tag === 'string' && Boolean(tag.trim()))
+    .map((tag: string) => tag.trim().toLowerCase()));
+
   if (members || tags) {
-    const names = [...new Set([...(members || []), ...payload.board.tasks.flatMap((task) => task.assignees)])];
+    const names = [...new Set([...(members || []), ...taskMemberNames])];
     const directory = names.map((name, index) => ({ id: `member-${index}`, name }));
-    payload.extensions.project = { version: 1, id: `project-${title}`, description: '', status: null, members: directory,
-      tags: [...new Set([...(tags || []), ...payload.board.tasks.flatMap((task) => task.tags)])] };
-    payload.board.tasks = payload.board.tasks.map((task) => ({ ...task,
-      assigneeIds: task.assignees.map((name) => directory.find((member) => member.name === name)!.id),
-      responsibleId: directory.find((member) => member.name === task.responsible)?.id || ''
-    }));
-  }
-  if (acronym !== undefined) {
-    if (!payload.extensions.project) {
-      const project = getProjectData(payload);
-      payload.extensions.project = project;
-      payload.board.tasks = payload.board.tasks.map((task) => {
-        const assignees = normalizeAssignees(task.assignees);
-        return { ...task, assignees,
-          assigneeIds: assignees.map((name) => project.members.find((member) => member.name === name)!.id),
-          responsibleId: project.members.find((member) => member.name === task.responsible)?.id || ''
-        };
-      });
+    payload.extensions.project = {
+      version: 1,
+      id: `project-${title}`,
+      description: '',
+      status: null,
+      members: directory,
+      tags: [...new Set([...(tags || []).map((tag) => tag.trim().toLowerCase()), ...taskTags])]
+    };
+  } else if (!payload.extensions.project) {
+    const project: { version: 1; id: string; description: string; status: null; members: { id: string; name: string }[]; tags: string[]; acronym?: string } = {
+      version: 1,
+      id: `project-${title}`,
+      description: '',
+      status: null,
+      members: [],
+      tags: []
+    };
+    const seenMembers = new Set<string>();
+    for (const name of taskMemberNames) {
+      const key = projectNameKey(name);
+      if (seenMembers.has(key)) continue;
+      seenMembers.add(key);
+      project.members.push({ id: `member-${project.members.length}`, name: name.trim() });
     }
+    const seenTags = new Set<string>();
+    for (const tag of taskTags) {
+      if (!seenTags.has(tag)) {
+        seenTags.add(tag);
+        project.tags.push(tag);
+      }
+    }
+    payload.extensions.project = project;
+  } else {
+    const project = payload.extensions.project;
+    if (!Array.isArray(project.members)) project.members = [];
+    if (!Array.isArray(project.tags)) project.tags = [];
+    const seenMembers = new Set(project.members.map((member: { name: string }) => projectNameKey(member.name)));
+    for (const name of taskMemberNames) {
+      const key = projectNameKey(name);
+      if (seenMembers.has(key)) continue;
+      seenMembers.add(key);
+      project.members.push({ id: `member-${project.members.length}`, name: name.trim() });
+    }
+    const seenTags = new Set(project.tags.map((tag: string) => projectNameKey(tag)));
+    for (const tag of taskTags) {
+      if (!seenTags.has(tag)) {
+        seenTags.add(tag);
+        project.tags.push(tag);
+      }
+    }
+  }
+
+  if (acronym !== undefined) {
     payload.extensions.project.acronym ||= acronym;
   }
-  if (members === undefined) {
-    if (!payload.extensions.project) {
-      payload.extensions.project = getProjectData(payload);
-      payload.board.tasks = payload.board.tasks.map((task) => ({ ...task, assigneeIds: task.assignees.map((name) => payload.extensions.project.members.find((member: { name: string }) => member.name === name)!.id), responsibleId: payload.extensions.project.members.find((member: { name: string }) => member.name === task.responsible)?.id || '' }));
-    }
-    if (!payload.extensions.project.members.length)
+  if (members === undefined && !payload.extensions.project.members.length) {
     payload.extensions.project.members.push({ id: 'test-user', name: 'Test user' });
+  }
+  syncProjectAssignments(payload);
+  // Ensure any seeded timeline baseline snapshots also have a valid project extension matching their tasks.
+  const timelineEvents = payload.extensions.timeline?.events;
+  if (Array.isArray(timelineEvents)) {
+    for (const event of timelineEvents) {
+      if (event?.snapshot?.board && Array.isArray(event.snapshot.board.tasks)) {
+        if (!event.snapshot.extensions) event.snapshot.extensions = {};
+        if (!event.snapshot.extensions.project) {
+          event.snapshot.extensions.project = cloneSerializable(payload.extensions.project);
+        }
+        const snapProject = event.snapshot.extensions.project;
+        const snapSeenMembers = new Set((snapProject.members || []).map((member: { name: string }) => projectNameKey(member.name)));
+        const snapSeenTags = new Set((snapProject.tags || []).map((tag: string) => projectNameKey(tag)));
+        for (const task of event.snapshot.board.tasks) {
+          const names = [
+            ...normalizeAssignees(task.assignees),
+            ...(typeof task.responsible === 'string' && task.responsible.trim() ? [task.responsible.trim()] : [])
+          ];
+          for (const name of names) {
+            const key = projectNameKey(name);
+            if (!snapSeenMembers.has(key)) {
+              snapSeenMembers.add(key);
+              snapProject.members.push({ id: `member-${snapProject.members.length}`, name: name.trim() });
+            }
+          }
+          for (const tag of Array.isArray(task.tags) ? task.tags : []) {
+            if (typeof tag !== 'string' || !tag.trim()) continue;
+            const key = projectNameKey(tag);
+            if (!snapSeenTags.has(key)) {
+              snapSeenTags.add(key);
+              snapProject.tags.push(tag.trim().toLowerCase());
+            }
+          }
+        }
+        syncProjectAssignments(event.snapshot);
+      }
+    }
   }
   return payload;
 }
 
 async function gotoApp(page: Page) {
-  // Legacy file fixtures use the compatibility picker; folder suites install a directory picker.
-  await page.addInitScript(() => { window.showDirectoryPicker = undefined; });
+  await ensureV1FolderBridge(page);
   await page.goto('/');
   await expect(page.locator('#portfolioView')).toBeVisible();
   await expect(page.locator('#boardView')).toHaveCount(0);
@@ -205,8 +486,9 @@ async function identifyOpenProjects(page: Page) {
 async function seedPortfolioBoards(
   page: Page,
   boards: SeedBoard[],
-  { selectedBoardId = '', sortKey = '', identify = true, boardScope = 'all' }: { selectedBoardId?: string; sortKey?: string; identify?: boolean; boardScope?: 'all' | 'default' } = {}
+  { selectedBoardId = '', sortKey = '', identify = true, boardScope = 'all', loadHistory }: { selectedBoardId?: string; sortKey?: string; identify?: boolean; boardScope?: 'all' | 'default'; loadHistory?: boolean } = {}
 ) {
+  await ensureV1FolderBridge(page);
   const usedAcronyms = configuredSeedAcronyms.get(page) || new Set<string>();
   configuredSeedAcronyms.set(page, usedAcronyms);
   for (const board of boards) {
@@ -224,111 +506,270 @@ async function seedPortfolioBoards(
     usedAcronyms.add(acronym);
     return acronym;
   };
-  const seededBoards: SeededBoard[] = boards.map((board) => ({
-    label: board.id,
-    title: board.title,
-    hasHandle: Boolean(board.hasHandle),
-    fileName: board.fileName || `${board.id}.board.json`,
-    text: JSON.stringify(buildBoardPayload({
+  const seededBoards: SeededBoard[] = boards.map((board) => {
+    const payload = buildBoardPayload({
       title: board.title,
       tasks: board.tasks || [],
-      extensions: board.extensions || {}, members: board.members, tags: board.tags,
+      extensions: board.extensions || {},
+      members: board.members,
+      tags: board.tags,
       acronym: board.acronym === null ? undefined : board.acronym || nextAcronym()
-    }), null, 2)
-  }));
+    });
+    const folder = boardToV1Folder(payload);
+    return {
+      label: board.id,
+      title: board.title,
+      hasHandle: Boolean(board.hasHandle),
+      fileName: board.fileName || board.id,
+      projectJson: folder.projectJson,
+      historyJson: folder.historyJson,
+      attachments: folder.attachments,
+      text: folder.boardText
+    };
+  });
   const writableBoards = seededBoards.filter((board) => board.hasHandle);
   const readOnlyBoards = seededBoards.filter((board) => !board.hasHandle);
 
-  await page.evaluate((writableBoards) => {
-    window.showDirectoryPicker = undefined;
-    window.__portfolioTestWrites = [];
-    window.__portfolioDiskByBoardId = window.__portfolioDiskByBoardId || {};
-    window.__portfolioFileOpensByBoardId = window.__portfolioFileOpensByBoardId || {};
-    window.__portfolioFileReadsByBoardId = window.__portfolioFileReadsByBoardId || {};
+  const installDirectory = async (batch: SeededBoard[], readOnly: boolean) => {
+    await page.evaluate(({ batch, readOnly }) => {
+      window.__portfolioTestWrites = window.__portfolioTestWrites || [];
+      window.__portfolioDiskByBoardId = window.__portfolioDiskByBoardId || {};
+      window.__portfolioFileOpensByBoardId = window.__portfolioFileOpensByBoardId || {};
+      window.__portfolioFileReadsByBoardId = window.__portfolioFileReadsByBoardId || {};
 
-    const handles = writableBoards.map((board) => {
-      const label = board.label;
-      window.__portfolioDiskByBoardId[label] = { text: board.text, lastModified: Date.now() };
-      window.__portfolioFileOpensByBoardId[label] = 0;
-      window.__portfolioFileReadsByBoardId[label] = 0;
+      const decodeBase64 = (base64: string) => {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+      };
+      const encodeBase64 = (bytes: Uint8Array) => {
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary);
+      };
 
-      async function recordWrite(text: string) {
-        const serialized = String(text);
-        const ctl = window.__portfolioWriteControl;
-        const controlled = ctl && ctl.boardId === label;
-        let attempt: number | undefined;
-        if (controlled) {
-          ctl.attempts += 1;
-          attempt = ctl.attempts;
-          ctl.active += 1;
-          ctl.maxActive = Math.max(ctl.maxActive, ctl.active);
-        }
-        try {
-          if (controlled && ctl.failRemaining > 0) {
-            ctl.failRemaining -= 1;
-            throw new Error(`Simulated save failure #${attempt}`);
+      const folderDirs = new Map<string, ProjectDirectoryHandle>();
+      for (const board of batch) {
+        const label = board.label;
+        const folderName = board.fileName.replace(/\.board\.json$/i, '');
+        const attachments: Record<string, string> = { ...board.attachments };
+        const disk = {
+          text: board.text,
+          projectJson: board.projectJson,
+          historyJson: board.historyJson,
+          attachments,
+          lastModified: Date.now()
+        };
+        window.__portfolioDiskByBoardId[label] = disk;
+        window.__portfolioFileOpensByBoardId[label] = 0;
+        window.__portfolioFileReadsByBoardId[label] = 0;
+
+        const attachmentHandles = new Map<string, BoardFileHandle>();
+        const getAttachmentHandle = (sha256: string, create = false): BoardFileHandle => {
+          const existing = attachmentHandles.get(sha256);
+          if (existing) return existing;
+          if (!Object.hasOwn(attachments, sha256)) {
+            if (!create) throw new DOMException(`${sha256}: missing attachment`, 'NotFoundError');
+            attachments[sha256] = '';
           }
-          if (controlled && ctl.holdWrites) {
-            await new Promise<void>((resolve) => ctl.pendingResolvers.push(resolve));
-          }
-          window.__portfolioTestWrites.push(controlled
-            ? { boardId: label, text: serialized, attempt }
-            : { boardId: label, text: serialized });
-          const disk = window.__portfolioDiskByBoardId[label];
-          disk.text = serialized;
-          disk.lastModified = Date.now();
-        } finally {
-          if (controlled) ctl.active -= 1;
-        }
-      }
-
-      return {
-        name: board.fileName,
-        async getFile() {
-          window.__portfolioFileOpensByBoardId[label] += 1;
-          const disk = window.__portfolioDiskByBoardId[label];
-          const text = String(disk.text);
-          return {
-            name: board.fileName,
-            size: new Blob([text]).size,
-            lastModified: Number(disk.lastModified) || Date.now(),
-            async text() {
-              window.__portfolioFileReadsByBoardId[label] += 1;
-              return text;
+          const handle: BoardFileHandle = {
+            name: sha256,
+            async isSameEntry(other) { return other === handle; },
+            async getFile() {
+              if (!Object.hasOwn(attachments, sha256)) throw new DOMException(`${sha256}: missing attachment`, 'NotFoundError');
+              return new File([decodeBase64(attachments[sha256])], sha256, { lastModified: disk.lastModified });
+            },
+            async createWritable() {
+              let bytes = new Uint8Array();
+              return {
+                async write(value) {
+                  bytes = typeof value === 'string'
+                    ? new TextEncoder().encode(value)
+                    : value instanceof Blob
+                      ? new Uint8Array(await value.arrayBuffer())
+                      : new Uint8Array(value);
+                },
+                async close() { attachments[sha256] = encodeBase64(bytes); }
+              };
             }
           };
+          attachmentHandles.set(sha256, handle);
+          return handle;
+        };
+
+        const attachmentsDir: ProjectDirectoryHandle = {
+          kind: 'directory',
+          name: 'attachments',
+          async *entries() {
+            for (const name of Object.keys(attachments)) yield [name, { name, kind: 'file' }];
+          },
+          async getFileHandle(name, options = {}) {
+            return getAttachmentHandle(name, Boolean(options.create));
+          },
+          async getDirectoryHandle(name) {
+            throw new DOMException(`${name}: missing directory`, 'NotFoundError');
+          }
+        };
+
+        const historyHandle: BoardFileHandle = {
+          name: 'history.json',
+          async isSameEntry(other) { return other === historyHandle; },
+          async getFile() {
+            return new File([new TextEncoder().encode(disk.historyJson || '')], 'history.json', { lastModified: disk.lastModified });
+          },
+          async createWritable(options = {}) {
+            let bytes = options.keepExistingData ? new TextEncoder().encode(disk.historyJson || '') : new Uint8Array();
+            let position = 0;
+            return {
+              async write(value) {
+                const incoming = typeof value === 'string'
+                  ? new TextEncoder().encode(value)
+                  : value instanceof Blob
+                    ? new Uint8Array(await value.arrayBuffer())
+                    : new Uint8Array(value);
+                const next = new Uint8Array(Math.max(bytes.length, position + incoming.length));
+                next.set(bytes);
+                next.set(incoming, position);
+                bytes = next;
+                position += incoming.length;
+              },
+              async seek(next) { position = next; },
+              async truncate(size) { bytes = bytes.slice(0, size); },
+              async close() {
+                disk.historyJson = new TextDecoder().decode(bytes);
+              }
+            };
+          }
+        };
+
+        const projectHandle: BoardFileHandle = {
+          name: 'project.json',
+          async isSameEntry(other) { return other === projectHandle; },
+          async getFile() {
+            window.__portfolioFileOpensByBoardId[label] += 1;
+            const snapshot = String(disk.projectJson ?? '');
+            const file = new File([new TextEncoder().encode(snapshot)], 'project.json', { lastModified: Number(disk.lastModified) || Date.now() });
+            const origText = file.text.bind(file);
+            file.text = async () => {
+              window.__portfolioFileReadsByBoardId[label] += 1;
+              return origText();
+            };
+            return file;
+          },
+          async createWritable() {
+            let pending = '';
+            return {
+              async write(value) {
+                pending = typeof value === 'string'
+                  ? value
+                  : value instanceof Blob
+                    ? await value.text()
+                    : new TextDecoder().decode(value);
+              },
+              async close() {
+                const ctl = window.__portfolioWriteControl;
+                const controlled = ctl && ctl.boardId === label;
+                let attempt: number | undefined;
+                if (controlled) {
+                  ctl.attempts += 1;
+                  attempt = ctl.attempts;
+                  ctl.active += 1;
+                  ctl.maxActive = Math.max(ctl.maxActive, ctl.active);
+                }
+                try {
+                  if (controlled && ctl.failRemaining > 0) {
+                    ctl.failRemaining -= 1;
+                    throw new Error(`Simulated save failure #${attempt}`);
+                  }
+                  if (controlled && ctl.holdWrites) {
+                    if ((ctl.pendingReleases || 0) > 0) {
+                      ctl.pendingReleases = (ctl.pendingReleases || 0) - 1;
+                    } else {
+                      await new Promise<void>((resolve) => ctl.pendingResolvers.push(resolve));
+                    }
+                  }
+                  disk.projectJson = pending;
+                  disk.lastModified = Date.now();
+                  const reconstructed = window.__teamosReconstructV1Board
+                    ? await window.__teamosReconstructV1Board(disk.projectJson, disk.historyJson || '', attachments)
+                    : pending;
+                  disk.text = reconstructed;
+                  window.__portfolioTestWrites.push(controlled
+                    ? { boardId: label, text: reconstructed, attempt }
+                    : { boardId: label, text: reconstructed });
+                } finally {
+                  if (controlled) ctl.active -= 1;
+                }
+              }
+            };
+          }
+        };
+
+        const projectDir: ProjectDirectoryHandle = {
+          kind: 'directory',
+          name: folderName,
+          async requestPermission(options) {
+            if (readOnly && options?.mode === 'readwrite') return 'denied';
+            return 'granted';
+          },
+          async *entries() {
+            yield ['project.json', { name: 'project.json', kind: 'file' }];
+            yield ['history.json', { name: 'history.json', kind: 'file' }];
+            yield ['attachments', { name: 'attachments', kind: 'directory' }];
+          },
+          async getFileHandle(name) {
+            if (name === 'project.json') return projectHandle;
+            if (name === 'history.json') return historyHandle;
+            throw new DOMException(`${name}: missing file`, 'NotFoundError');
+          },
+          async getDirectoryHandle(name) {
+            if (name === 'attachments') return attachmentsDir;
+            throw new DOMException(`${name}: missing directory`, 'NotFoundError');
+          }
+        };
+        folderDirs.set(folderName, projectDir);
+      }
+
+      const rootDir: ProjectDirectoryHandle = {
+        kind: 'directory',
+        name: readOnly ? 'portfolio-readonly' : 'portfolio-writable',
+        async requestPermission(options) {
+          if (readOnly && options?.mode === 'readwrite') return 'denied';
+          return 'granted';
         },
-        async createWritable() {
-          return {
-            write: recordWrite,
-            async close() {}
-          };
+        async *entries() {
+          for (const name of folderDirs.keys()) yield [name, { name, kind: 'directory' }];
+        },
+        async getFileHandle(name) {
+          throw new DOMException(`${name}: missing file`, 'NotFoundError');
+        },
+        async getDirectoryHandle(name) {
+          const child = folderDirs.get(name);
+          if (!child) throw new DOMException(`${name}: missing directory`, 'NotFoundError');
+          return child;
         }
       };
-    });
 
-    window.showOpenFilePicker = async () => handles;
-  }, writableBoards);
+      window.showDirectoryPicker = async () => rootDir;
+    }, { batch, readOnly });
+  };
+
+  await page.evaluate(() => { window.__portfolioTestWrites = []; });
 
   if (writableBoards.length > 0) {
+    await installDirectory(writableBoards, false);
     await page.locator('#importProjectsBtn').click();
     await expect(page.locator('#projectPickerBtn')).toBeVisible();
-    // Import reads each file once to build the record, then the app reads it
-    // again to take its external-change baseline. Wait for that second read so
-    // a test's later disk mutation is detected as a change, not taken as baseline.
     await expect.poll(() => page.evaluate((labels) => (
       labels.every((label) => window.__portfolioFileReadsByBoardId[label] >= 2)
     ), writableBoards.map((board) => board.label))).toBe(true);
+    if (identify && readOnlyBoards.length > 0) await identifyOpenProjects(page);
   }
 
   if (readOnlyBoards.length > 0) {
-    await page.evaluate((readOnlyBoards) => {
-      const dt = new DataTransfer();
-      readOnlyBoards.forEach((board) => {
-        dt.items.add(new File([board.text], board.fileName, { type: 'application/json' }));
-      });
-      window.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
-    }, readOnlyBoards);
+    await installDirectory(readOnlyBoards, true);
+    await page.locator('#importProjectsBtn').click();
     await expect(page.locator('#projectPickerBtn')).toBeVisible();
   }
 
@@ -341,6 +782,19 @@ async function seedPortfolioBoards(
   const selectedBoard = seededBoards.find((board) => board.label === selectedBoardId);
   if (selectedBoard) {
     await selectPortfolioBoard(page, selectedBoard.title);
+    const loadBtn = page.locator('#portfolioTimelinePanel > button.btn');
+    if (await loadBtn.count()) {
+      await loadBtn.click();
+      await expect(loadBtn).toHaveCount(0);
+    } else {
+      const shouldLoadHistory = loadHistory ?? boards.some((board) => board.id === selectedBoardId && Boolean(board.extensions?.timeline));
+      if (shouldLoadHistory) {
+        await showTimeline(page);
+        await page.locator('#appSettingsBtn').click();
+        await page.locator('#appSettingsModal input[type="checkbox"]').first().uncheck();
+        await page.keyboard.press('Escape');
+      }
+    }
   } else {
     await page.locator('#projectPickerBtn').click();
     await page.locator('#portfolioBoardsChips [data-action="select-board"][data-board-id=""]').click();
@@ -381,12 +835,23 @@ async function selectPortfolioBoard(page: Page, title: string) {
 // Parsed contents of a seeded board's file on the fake disk: the last write, or
 // the seeded text if the app has not saved yet.
 async function readSavedBoard(page: Page, boardLabel: string) {
-  const text = await page.evaluate((label) => {
-    const disk = window.__portfolioDiskByBoardId && window.__portfolioDiskByBoardId[label];
-    if (!disk) throw new Error(`Disk state not found for board: ${label}`);
-    return disk.text;
+  const held = await page.evaluate(() => Boolean(window.__portfolioWriteControl?.holdWrites));
+  if (!held) {
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll('.chip-save-state.saving').length), { timeout: 5000, intervals: [10, 25, 50] }).toBe(0);
+  }
+  const disk = await page.evaluate((label) => {
+    const entry = window.__portfolioDiskByBoardId && window.__portfolioDiskByBoardId[label];
+    if (!entry) throw new Error(`Disk state not found for board: ${label}`);
+    return { text: entry.text, projectJson: entry.projectJson, historyJson: entry.historyJson, attachments: entry.attachments };
   }, boardLabel);
-  return JSON.parse(text);
+  if (disk.projectJson) {
+    try {
+      return JSON.parse(reconstructBoardFromV1Folder(disk.projectJson, disk.historyJson || '', disk.attachments || {}));
+    } catch {
+      // Fall back to disk.text if projectJson was intentionally corrupted.
+    }
+  }
+  return JSON.parse(disk.text);
 }
 
 // Waits until the app has written to the fake disk at least `minCount` times
@@ -475,10 +940,17 @@ async function renameTaskViaEditor(page: Page, fromTitle: string, toTitle: strin
   await expect(page.locator('#taskDetailModal')).toBeHidden();
 }
 
-async function showTimeline(page: Page) {
-  await page.getByRole('button', { name: 'App settings', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Show timeline bar', exact: true }).check();
+async function showTimeline(page: Page, { load = true }: { load?: boolean } = {}) {
+  await page.locator('#appSettingsBtn').click();
+  await page.locator('#appSettingsModal input[type="checkbox"]').first().check();
   await page.keyboard.press('Escape');
+  if (load) {
+    const loadBtn = page.locator('#portfolioTimelinePanel > button.btn');
+    if (await loadBtn.count()) {
+      await loadBtn.click();
+      await expect(loadBtn).toHaveCount(0);
+    }
+  }
 }
 
 async function setTimelineSlider(page: Page, value: number) {
@@ -556,89 +1028,298 @@ async function dragWithMouse(
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)));
 }
 
-// Fakes the save picker for New Project. The project name prompt still has to
-// be answered with answerAppMessage.
-async function mockNewProjectFlow(page: Page, { fileName = 'new-project.json' }: { fileName?: string } = {}) {
+// Fakes the directory picker for New Project. Every project.json written inside
+// the fake folder is also mirrored as reconstructed BoardData into __newProjectWrites.
+async function mockNewProjectFlow(page: Page, _options: { fileName?: string } = {}) {
+  await ensureV1FolderBridge(page);
   await page.addLocatorHandler(page.locator('#projectIdentityModal'), async () => {
     if (await page.locator('#appMessageModal').count()) return;
     await identifyOpenProjects(page);
     if (await page.locator('.board-active-sprints input').count()) await page.locator('.board-active-sprints input').uncheck();
   }, { noWaitAfter: true });
-  await page.evaluate(({ fileName }) => {
-    window.showDirectoryPicker = undefined; // These legacy compatibility scenarios exercise the file fallback.
+  await page.evaluate(() => {
     window.__newProjectWrites = [];
-    const disk = {
-      text: '',
-      lastModified: Date.now()
+    const files: Record<string, Uint8Array> = {};
+    const directories = new Set<string>(['']);
+    const handles = new Map<string, BoardFileHandle>();
+    const makeFile = (path: string): BoardFileHandle => {
+      const existing = handles.get(path);
+      if (existing) return existing;
+      const handle: BoardFileHandle = {
+        name: path.split('/').at(-1)!,
+        async isSameEntry(other) { return other === handle; },
+        async getFile() {
+          if (!Object.hasOwn(files, path)) throw new DOMException(`${path}: missing file`, 'NotFoundError');
+          return new File([new Uint8Array(files[path])], handle.name, { lastModified: Date.now() });
+        },
+        async createWritable(options = {}) {
+          let bytes = options.keepExistingData && files[path] ? new Uint8Array(files[path]) : new Uint8Array();
+          let position = 0;
+          return {
+            async write(value) {
+              const incoming = typeof value === 'string'
+                ? new TextEncoder().encode(value)
+                : value instanceof Blob
+                  ? new Uint8Array(await value.arrayBuffer())
+                  : new Uint8Array(value);
+              const next = new Uint8Array(Math.max(bytes.length, position + incoming.length));
+              next.set(bytes);
+              next.set(incoming, position);
+              bytes = next;
+              position += incoming.length;
+            },
+            async seek(next) { position = next; },
+            async truncate(size) { bytes = bytes.slice(0, size); },
+            async close() {
+              files[path] = bytes;
+              if (path.endsWith('/project.json')) {
+                const projectText = new TextDecoder().decode(bytes);
+                const historyPath = path.replace(/project\.json$/, 'history.json');
+                const historyText = files[historyPath] ? new TextDecoder().decode(files[historyPath]) : '';
+                const reconstructed = window.__teamosReconstructV1Board
+                  ? await window.__teamosReconstructV1Board(projectText, historyText, {})
+                  : projectText;
+                window.__newProjectWrites.push(reconstructed);
+              }
+            }
+          };
+        }
+      };
+      handles.set(path, handle);
+      return handle;
     };
-    window.showSaveFilePicker = async () => ({
-      name: fileName,
-      async getFile() {
-        const text = String(disk.text || '');
-        const lastModified = Number(disk.lastModified) || Date.now();
-        return {
-          name: fileName,
-          size: new Blob([text]).size,
-          lastModified,
-          async text() {
-            return text;
+    const makeDir = (path: string): ProjectDirectoryHandle => {
+      const childPath = (name: string) => (path ? `${path}/${name}` : name);
+      return {
+        kind: 'directory',
+        name: path.split('/').at(-1) || 'new-projects',
+        async requestPermission() { return 'granted'; },
+        async *entries() {
+          for (const child of [...directories, ...Object.keys(files)]) {
+            if (child === path) continue;
+            const relative = path ? (child.startsWith(`${path}/`) ? child.slice(path.length + 1) : '') : child;
+            if (relative && !relative.includes('/')) {
+              yield [relative, { name: relative, kind: directories.has(child) ? 'directory' : 'file' }];
+            }
           }
-        };
-      },
-      async createWritable() {
-        return {
-          async write(text: string) {
-            const serialized = String(text);
-            window.__newProjectWrites.push(serialized);
-            disk.text = serialized;
-            disk.lastModified = Date.now();
-          },
-          async close() {}
-        };
-      }
-    });
-  }, { fileName });
+        },
+        async getFileHandle(name, options = {}) {
+          const next = childPath(name);
+          if (directories.has(next)) throw new DOMException(`${name}: expected file`, 'TypeMismatchError');
+          if (!Object.hasOwn(files, next)) {
+            if (!options.create) throw new DOMException(`${name}: missing file`, 'NotFoundError');
+            files[next] = new Uint8Array();
+          }
+          return makeFile(next);
+        },
+        async getDirectoryHandle(name, options = {}) {
+          const next = childPath(name);
+          if (Object.hasOwn(files, next)) throw new DOMException(`${name}: expected directory`, 'TypeMismatchError');
+          if (!directories.has(next)) {
+            if (!options.create) throw new DOMException(`${name}: missing directory`, 'NotFoundError');
+            directories.add(next);
+          }
+          return makeDir(next);
+        }
+      };
+    };
+    window.showDirectoryPicker = async () => makeDir('');
+  });
 }
 
-// The picker handles are read-only: they can be read but not written.
+// Exposes payloads as v1 project subfolders under a directory picker.
 async function mockImportProjectsPicker(page: Page, payloads: { fileName: string; payload: unknown }[]) {
+  await ensureV1FolderBridge(page);
   await page.addLocatorHandler(page.locator('#projectIdentityModal'), async () => {
     if (await page.locator('#appMessageModal').count()) return;
     await identifyOpenProjects(page);
     if (await page.locator('.board-active-sprints input').count()) await page.locator('.board-active-sprints input').uncheck();
   }, { noWaitAfter: true });
-  await page.evaluate((payloads) => {
-    window.showDirectoryPicker = undefined;
-    (window as any).showOpenFilePicker = async () => payloads.map((entry) => ({
-      name: entry.fileName,
-      async getFile() {
-        return {
-          name: entry.fileName,
-          async text() {
-            return JSON.stringify(entry.payload);
+  const folders = payloads.map((entry) => {
+    try {
+      const candidate = cloneSerializable(entry.payload) as LooseBoardData;
+      if (isRecord(candidate.meta) && candidate.meta.appId && candidate.meta.appId !== BOARD_APP_ID) {
+        throw new Error('Invalid appId');
+      }
+      validateBoardData(candidate);
+      const bundle = boardToV1Folder(candidate);
+      return { name: entry.fileName, projectJson: bundle.projectJson, historyJson: bundle.historyJson, attachments: bundle.attachments };
+    } catch {
+      return { name: entry.fileName, projectJson: JSON.stringify(entry.payload), historyJson: '{}', attachments: {} as Record<string, string> };
+    }
+  });
+  await page.evaluate((folders) => {
+    const decodeBase64 = (base64: string) => {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    };
+    const encodeBase64 = (bytes: Uint8Array) => {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    };
+    const folderDirs = new Map<string, ProjectDirectoryHandle>();
+    for (const entry of folders) {
+      const state = { projectJson: entry.projectJson, historyJson: entry.historyJson, attachments: { ...entry.attachments } };
+      const makeTextHandle = (fileName: 'project.json' | 'history.json'): BoardFileHandle => {
+        const key = fileName === 'project.json' ? 'projectJson' : 'historyJson';
+        const handle: BoardFileHandle = {
+          name: fileName,
+          async isSameEntry(other) { return other === handle; },
+          async getFile() { return new File([new TextEncoder().encode(state[key])], fileName, { lastModified: Date.now() }); },
+          async createWritable(options = {}) {
+            let bytes = options.keepExistingData ? new TextEncoder().encode(state[key]) : new Uint8Array();
+            let position = 0;
+            return {
+              async write(value) {
+                const incoming = typeof value === 'string'
+                  ? new TextEncoder().encode(value)
+                  : value instanceof Blob
+                    ? new Uint8Array(await value.arrayBuffer())
+                    : new Uint8Array(value);
+                const next = new Uint8Array(Math.max(bytes.length, position + incoming.length));
+                next.set(bytes);
+                next.set(incoming, position);
+                bytes = next;
+                position += incoming.length;
+              },
+              async seek(next) { position = next; },
+              async truncate(size) { bytes = bytes.slice(0, size); },
+              async close() { state[key] = new TextDecoder().decode(bytes); }
+            };
           }
         };
+        return handle;
+      };
+      const projectHandle = makeTextHandle('project.json');
+      const historyHandle = makeTextHandle('history.json');
+      const attachmentHandles = new Map<string, BoardFileHandle>();
+      const attachmentsDir: ProjectDirectoryHandle = {
+        kind: 'directory',
+        name: 'attachments',
+        async *entries() {
+          for (const name of Object.keys(state.attachments)) yield [name, { name, kind: 'file' }];
+        },
+        async getFileHandle(name, options = {}) {
+          const existing = attachmentHandles.get(name);
+          if (existing) return existing;
+          if (!Object.hasOwn(state.attachments, name)) {
+            if (!options.create) throw new DOMException(`${name}: missing attachment`, 'NotFoundError');
+            state.attachments[name] = '';
+          }
+          const handle: BoardFileHandle = {
+            name,
+            async isSameEntry(other) { return other === handle; },
+            async getFile() { return new File([decodeBase64(state.attachments[name])], name, { lastModified: Date.now() }); },
+            async createWritable() {
+              let bytes = new Uint8Array();
+              return {
+                async write(value) {
+                  bytes = typeof value === 'string'
+                    ? new TextEncoder().encode(value)
+                    : value instanceof Blob
+                      ? new Uint8Array(await value.arrayBuffer())
+                      : new Uint8Array(value);
+                },
+                async close() { state.attachments[name] = encodeBase64(bytes); }
+              };
+            }
+          };
+          attachmentHandles.set(name, handle);
+          return handle;
+        },
+        async getDirectoryHandle(name) { throw new DOMException(`${name}: missing directory`, 'NotFoundError'); }
+      };
+      folderDirs.set(entry.name, {
+        kind: 'directory',
+        name: entry.name,
+        async requestPermission() { return 'granted'; },
+        async *entries() {
+          yield ['project.json', { name: 'project.json', kind: 'file' }];
+          yield ['history.json', { name: 'history.json', kind: 'file' }];
+          yield ['attachments', { name: 'attachments', kind: 'directory' }];
+        },
+        async getFileHandle(name) {
+          if (name === 'project.json') return projectHandle;
+          if (name === 'history.json') return historyHandle;
+          throw new DOMException(`${name}: missing file`, 'NotFoundError');
+        },
+        async getDirectoryHandle(name) {
+          if (name === 'attachments') return attachmentsDir;
+          throw new DOMException(`${name}: missing directory`, 'NotFoundError');
+        }
+      });
+    }
+    window.showDirectoryPicker = async () => ({
+      kind: 'directory',
+      name: 'imported-projects',
+      async requestPermission() { return 'granted'; },
+      async *entries() {
+        for (const name of folderDirs.keys()) yield [name, { name, kind: 'directory' }];
+      },
+      async getFileHandle(name) { throw new DOMException(`${name}: missing file`, 'NotFoundError'); },
+      async getDirectoryHandle(name) {
+        const child = folderDirs.get(name);
+        if (!child) throw new DOMException(`${name}: missing directory`, 'NotFoundError');
+        return child;
       }
-    }));
-  }, payloads);
+    });
+  }, folders);
 }
 
 async function mutateExternalBoardFile(
   page: Page,
   { boardId, payload, invalidText = null, preserveRevision = false }: { boardId: string; payload?: unknown; invalidText?: string | null; preserveRevision?: boolean }
 ) {
-  await page.evaluate(({ boardId, payload, invalidText, preserveRevision }) => {
-    if (!window.__portfolioDiskByBoardId || !window.__portfolioDiskByBoardId[boardId]) {
-      throw new Error(`Disk state not found for board: ${boardId}`);
-    }
-    const disk = window.__portfolioDiskByBoardId[boardId];
-    // Simulate a current cooperating writer unless a revision is explicitly supplied.
-    const version = payload as { meta?: { revision?: number } } | undefined;
-    if (version?.meta && !preserveRevision) version.meta.revision = Math.max(version.meta.revision || 0, JSON.parse(disk.text).meta.revision || 0) + 1;
-    const nextText = typeof invalidText === 'string' ? invalidText : JSON.stringify(payload, null, 2);
-    disk.text = nextText;
+  if (typeof invalidText === 'string') {
+    await page.evaluate(({ boardId, invalidText }) => {
+      const disk = window.__portfolioDiskByBoardId?.[boardId];
+      if (!disk) throw new Error(`Disk state not found for board: ${boardId}`);
+      disk.projectJson = invalidText;
+      disk.text = invalidText;
+      disk.lastModified = (Number(disk.lastModified) || Date.now()) + 1000;
+    }, { boardId, invalidText });
+    return;
+  }
+  const current = await page.evaluate((boardId) => {
+    const disk = window.__portfolioDiskByBoardId?.[boardId];
+    if (!disk) throw new Error(`Disk state not found for board: ${boardId}`);
+    return { projectJson: disk.projectJson || '', historyJson: disk.historyJson || '', attachments: disk.attachments || {} };
+  }, boardId);
+  let currentRevision = 0;
+  let currentBaseline = '';
+  try {
+    const parsedCurrent = JSON.parse(current.projectJson) as { meta?: { revision?: number }; system?: { storage?: { baselineEventId?: string } } };
+    currentRevision = parsedCurrent.meta?.revision || 0;
+    currentBaseline = parsedCurrent.system?.storage?.baselineEventId || '';
+  } catch { /* ignore invalid prior disk */ }
+  const draft = cloneSerializable(payload) as LooseBoardData;
+  if (!isRecord(draft.meta)) draft.meta = {};
+  if (!preserveRevision) {
+    draft.meta.revision = Math.max(Number(draft.meta.revision) || 0, currentRevision) + 1;
+  }
+  const bundle = boardToV1Folder(draft, current.attachments);
+  let nextProjectJson = bundle.projectJson;
+  let nextHistoryJson = bundle.historyJson;
+  // Keep baselineEventId consistent if payload had no timeline of its own.
+  if (currentBaseline && !draft.extensions?.timeline) {
+    const proj = JSON.parse(nextProjectJson) as { system?: { storage?: { baselineEventId?: string } } };
+    if (proj.system?.storage) proj.system.storage.baselineEventId = currentBaseline;
+    nextProjectJson = JSON.stringify(proj, null, 2);
+    nextHistoryJson = current.historyJson;
+  }
+  const reconstructed = reconstructBoardFromV1Folder(nextProjectJson, nextHistoryJson, bundle.attachments);
+  await page.evaluate(({ boardId, nextProjectJson, nextHistoryJson, attachments, reconstructed }) => {
+    const disk = window.__portfolioDiskByBoardId?.[boardId];
+    if (!disk) throw new Error(`Disk state not found for board: ${boardId}`);
+    disk.projectJson = nextProjectJson;
+    disk.historyJson = nextHistoryJson;
+    disk.attachments = attachments;
+    disk.text = reconstructed;
     disk.lastModified = (Number(disk.lastModified) || Date.now()) + 1000;
-  }, { boardId, payload, invalidText, preserveRevision });
+  }, { boardId, nextProjectJson, nextHistoryJson, attachments: bundle.attachments, reconstructed });
 }
 
 // Runs the app's external-change check the way the browser does: a window
@@ -681,21 +1362,27 @@ async function installControlledPortfolioWriter(
       attempts: 0,
       active: 0,
       maxActive: 0,
-      pendingResolvers: []
+      pendingResolvers: [],
+      pendingReleases: 0
     };
     window.__releaseNextPortfolioWrite = () => {
-      const next = window.__portfolioWriteControl?.pendingResolvers?.shift();
+      const ctl = window.__portfolioWriteControl;
+      if (!ctl) return false;
+      const next = ctl.pendingResolvers.shift();
       if (typeof next === 'function') {
         next();
         return true;
       }
-      return false;
+      ctl.pendingReleases = (ctl.pendingReleases || 0) + 1;
+      return true;
     };
   }, { boardId, holdWrites, failWrites });
 }
 
 export {
   FIXED_TIMESTAMP,
+  boardToV1Folder,
+  reconstructBoardFromV1Folder,
   buildBoardPayload,
   gotoApp,
   seedPortfolioBoards,

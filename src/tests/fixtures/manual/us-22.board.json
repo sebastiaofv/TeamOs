@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 6,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-11-04T12:00:00.000Z",
     "updatedAt": "2026-11-04T12:00:00.000Z"
@@ -81,7 +81,9 @@
         "displayId": "SPR-EP-1",
         "objective": "Melhorar checkout",
         "scope": "Pagamentos",
-        "businessValue": "Reduzir abandono"
+        "businessValue": "Reduzir abandono",
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       },
       {
         "type": "story",
@@ -118,7 +120,9 @@
         "permanentId": "us22-workitem-2",
         "displayId": "SPR-US-2",
         "acceptanceCriteria": "Pagamento e comprovativo validados funcionalmente.",
-        "storyPoints": 8
+        "storyPoints": 8,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       },
       {
         "type": "task",
@@ -153,7 +157,9 @@
         "responsibleId": "us12-checkout-member-1",
         "parentId": 2,
         "permanentId": "us22-workitem-3",
-        "displayId": "SPR-TK-3"
+        "displayId": "SPR-TK-3",
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       },
       {
         "type": "task",
@@ -188,7 +194,9 @@
         "responsibleId": "us12-checkout-member-1",
         "parentId": 2,
         "permanentId": "us22-workitem-4",
-        "displayId": "SPR-TK-4"
+        "displayId": "SPR-TK-4",
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       },
       {
         "type": "task",
@@ -224,7 +232,9 @@
         "parentId": null,
         "permanentId": "us22-workitem-5",
         "displayId": "SPR-TK-5",
-        "storyPoints": 3
+        "storyPoints": 3,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       },
       {
         "type": "bug",
@@ -260,7 +270,9 @@
         "parentId": null,
         "permanentId": "us22-workitem-6",
         "displayId": "SPR-BG-6",
-        "storyPoints": 5
+        "storyPoints": 5,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       },
       {
         "type": "story",
@@ -297,7 +309,9 @@
         "permanentId": "us22-workitem-7",
         "displayId": "SPR-US-7",
         "acceptanceCriteria": "Pagamento e comprovativo validados funcionalmente.",
-        "storyPoints": 2
+        "storyPoints": 2,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       },
       {
         "type": "story",
@@ -334,7 +348,9 @@
         "permanentId": "us22-workitem-8",
         "displayId": "SPR-US-8",
         "acceptanceCriteria": "Pagamento e comprovativo validados funcionalmente.",
-        "storyPoints": 5
+        "storyPoints": 5,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       },
       {
         "type": "task",
@@ -370,7 +386,9 @@
         "parentId": null,
         "permanentId": "us22-workitem-9",
         "displayId": "SPR-TK-9",
-        "storyPoints": 1
+        "storyPoints": 1,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit"
       }
     ],
     "settings": {

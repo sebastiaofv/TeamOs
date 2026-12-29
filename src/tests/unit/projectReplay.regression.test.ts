@@ -92,10 +92,10 @@ it('does not start reconstruction from a partial legacy columns snapshot', () =>
     expect(reconstructBoardStateFromTimeline(data, 1).board.tasks.map((task) => task.id)).toEqual([1]);
 });
 
-it('retains control comment bodies and proven membership through restore and legacy conversion', async () => {
-    const { convertLegacyProject, archivesFromRecordHistory } = await import('../../src/domain/projectHistoryFormat');
-    const { fromProjectFile } = await import('../../src/domain/projectFormat');
-    const { attachHistoryArchives } = await import('../../src/infrastructure/persistence/projectDirectory');
+it('retains control comment bodies and proven membership through restore and v1 folder round-trip', async () => {
+    const { attachHistoryArchives, createProjectDirectory, openProjectDirectory, readDirectoryHistory } = await import('../../src/infrastructure/persistence/projectDirectory');
+    const { projectStorage } = await import('../../src/infrastructure/persistence/projectStorage');
+    const { MemoryDirectory } = await import('../support/projectDirectory');
     const data = fixture();
     const risk = saveControlRecord(data, { ...newControlRecord('risks'), title: 'Restored risk' }, 'Ana');
     risk.comments.push({ id: 'c1', at: data.meta.createdAt, author: { name: 'Ana', kind: 'local' }, text: 'First', images: [] });
@@ -109,14 +109,16 @@ it('retains control comment bodies and proven membership through restore and leg
     restored.extensions.timeline = data.extensions.timeline;
     appendTimelineEvent(restored, { id: 'restore-empty', kind: 'board.restored', entityType: 'board', entityId: 'board', summary: 'No records', snapshot: createBoardStateSnapshot(restored) });
     const expected = restored.extensions.timeline!.events.map((_, index) => reconstructBoardStateFromTimeline(restored, index).extensions.projectControl?.records || []);
-    const converted = convertLegacyProject({ project: restored, events: restored.extensions.timeline!.events, archives: {}, projectHash: 'h1' });
-    expect(converted.project.comments.filter((comment) => (comment.subject as { kind: string }).kind === 'control').map((comment) => comment.id)).toEqual(['c1', 'c2']);
-    const reopened = fromProjectFile(converted.project);
-    const raw = JSON.parse(converted.historyText);
-    reopened.extensions.timeline = { version: 1, baselineEventId: raw.baselineEventId, events: raw.events.map(eventFromFile) };
-    attachHistoryArchives(reopened, archivesFromRecordHistory(raw.recordHistory));
+    const parent = new MemoryDirectory('projects');
+    await createProjectDirectory(parent, 'restore-test', restored);
+    const dir = await parent.getDirectoryHandle('restore-test');
+    const handle = await openProjectDirectory(dir);
+    const reopened = await projectStorage.createRecordFromHandle(handle);
+    const persisted = (await readDirectoryHistory(handle))!;
+    reopened.data.extensions.timeline = persisted.timeline;
+    attachHistoryArchives(reopened.data, persisted.archives);
     for (const [index, records] of expected.entries()) {
-        const actual = reconstructBoardStateFromTimeline(reopened, index).extensions.projectControl?.records || [];
+        const actual = reconstructBoardStateFromTimeline(reopened.data, index).extensions.projectControl?.records || [];
         expect(actual.map((record) => ({ id: record.id, comments: record.comments, history: record.history })), `event ${index}`).toEqual(records.map((record) => ({ id: record.id, comments: record.comments, history: record.history })));
     }
 });

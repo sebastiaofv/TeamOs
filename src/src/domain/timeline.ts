@@ -1,5 +1,4 @@
 import { dashboardActivityLayout } from './dashboardActivityLayout';
-import { unconvertedTimeline } from './legacySequences';
 import { workitemLabelFor } from '@/domain/taskIdentity';
 import type {
     BoardData,
@@ -30,7 +29,7 @@ import { isNormalizedTimeline, rememberNormalizedTimeline, normalizeTimelineEven
 import { normalizeSprintCatalog, parseSprintCatalog } from '@/domain/sprintCatalog';
 import { getWorkflow } from './workflow';
 import { parseBoardView } from './boardView';
-import { inheritLegacyTaskIdentities, reserveTaskIdentities } from './taskIdentity';
+import { reserveTaskIdentities } from './taskIdentity';
 import { commentsThrough } from './comments';
 
 export { normalizeTimelineChanges, normalizeTimelineEvent, normalizeTimelineExtension } from './timelineSchema';
@@ -323,7 +322,6 @@ export function* iterateBoardTimeline(boardData: BoardData, include: (event: Tim
                 const input = snapshotExtensions && replay ? { ...replay, extensions: Object.fromEntries(snapshotExtensions.flatMap(key => replay.extensions?.[key] === undefined ? [] : [[key, replay.extensions[key]]])) } : replay;
                 snapshot = createBoardStateSnapshot(input);
                 if (snapshot.extensions.project && boardData.extensions.project) snapshot.extensions.project.id = boardData.extensions.project.id;
-                inheritLegacyTaskIdentities(snapshot, replay as LooseBoardData, boardData);
             }
             return snapshot;
         } };
@@ -407,10 +405,9 @@ export function reconstructBoardStateFromTimeline(boardData: LooseBoardData | nu
     if (snapshot.extensions.project && boardData?.extensions?.project) {
         snapshot.extensions.project.id = (boardData.extensions.project as { id: string }).id;
     }
-    inheritLegacyTaskIdentities(snapshot, state as LooseBoardData, boardData);
     // Identities are project-wide reservations, not mutable planning state.
     // Preview/restore may change membership, but must not renumber or reuse identities.
-    const knownCatalog = normalizeSprintCatalog(boardData?.extensions?.sprintCatalog, getRoadmapExtension(boardData)?.sprints || [], unconvertedTimeline(boardData));
+    const knownCatalog = normalizeSprintCatalog(boardData?.extensions?.sprintCatalog, getRoadmapExtension(boardData)?.sprints || []);
     if (knownCatalog) snapshot.extensions.sprintCatalog = normalizeSprintCatalog(knownCatalog, snapshot.extensions.roadmap?.sprints || []);
     reserveTaskIdentities(snapshot, boardData || undefined);
     if (boardData?.extensions?.projectStorage) applyCurrentRecordContext(snapshot, boardData as LooseBoardData, timeline.events, targetIndex);

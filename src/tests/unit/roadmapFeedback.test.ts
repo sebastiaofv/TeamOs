@@ -43,11 +43,11 @@ describe('phase colour persistence', () => {
         expect(serializeBoardDataFromObject(saved).extensions.roadmap).toEqual(saved.extensions.roadmap);
         expect(saved.extensions.timeline).toEqual(board.extensions.timeline);
     });
-    it('rejects invalid colours and colours in older phase schemas', () => {
-        const roadmap = { version: 4, milestones: [], sprints: [], phases: [{ id: 'p', title: 'Phase', startDate: '2026-10-01', endDate: '2026-10-30', color: 'invalid' }] };
+    it('rejects invalid colours and older phase schemas', () => {
+        const roadmap = { version: 5, milestones: [], sprints: [], phases: [{ id: 'p', title: 'Phase', startDate: '2026-10-01', endDate: '2026-10-30', color: 'invalid' }] };
         expect(normalizeRoadmapExtension(roadmap)).toBeNull();
         roadmap.phases[0].color = '#7c3aed';
         expect(normalizeRoadmapExtension(roadmap)?.phases[0].color).toBe('#7c3aed');
-        expect(normalizeRoadmapExtension({ ...roadmap, version: 3 })).toBeNull();
+        expect(normalizeRoadmapExtension({ ...roadmap, version: 4 })).toBeNull();
     });
 });

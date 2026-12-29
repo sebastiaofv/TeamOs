@@ -112,7 +112,6 @@ export const controlRecordFileSchema = z.looseObject({
     attachments: z.array(z.custom<Attachment>(value => attachmentFileSchema.safeParse(value).success)).optional(),
     related: z.custom<ControlRelated>(value => recordSchema.safeParse(value).success), dueDate: z.string().nullable(),
     createdAt: timestampSchema, updatedAt: timestampSchema,
-    legacyWorkitemIds: z.custom<number[]>(Array.isArray).optional(),
     probability: assessmentSchema.optional(), impact: assessmentSchema.optional(), mitigationPlan: z.string().optional(),
     contingencyPlan: z.string().optional(), materializedDate: z.string().nullable().optional(), actualImpact: z.string().optional(),
     decisionMaker: z.string().optional(), decisionDate: z.string().nullable().optional(), rationale: z.string().optional(),
@@ -120,7 +119,6 @@ export const controlRecordFileSchema = z.looseObject({
 }).superRefine((value, context) => {
     for (const field of CONTROL_TYPE_FIELDS[value.type]) if (value[field] === undefined) context.addIssue({ code: 'custom', path: [field], message: 'Missing type-specific field.' });
     if ('attachments' in value && value.attachments === undefined) context.addIssue({ code: 'custom', path: ['attachments'], message: 'Invalid present field.' });
-    if ('legacyWorkitemIds' in value && value.legacyWorkitemIds === undefined) context.addIssue({ code: 'custom', path: ['legacyWorkitemIds'], message: 'Invalid present field.' });
 });
 export type ControlRecordFile = z.infer<typeof controlRecordFileSchema>;
 

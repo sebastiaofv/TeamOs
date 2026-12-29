@@ -94,9 +94,9 @@ test('preview URLs are released when the dialog closes and recreated when reopen
   const card = portfolioCard(page, fixture.board.tasks[0].title);
   await card.click();
   await page.getByRole('tab', { name: 'Attachments', exact: true }).click();
-  const open = page.locator('#detailAttachments .attachment-open').first();
-  await expect(open).toHaveAttribute('href', /^blob:/);
-  const previousUrl = await open.getAttribute('href');
+  const thumb = page.locator('#detailAttachments img').first();
+  await expect(thumb).toHaveAttribute('src', /^blob:/);
+  const previousUrl = await thumb.getAttribute('src');
   await page.locator('#taskDetailModalCloseBtn').click();
   const released = await page.evaluate(async (url) => {
     try { await fetch(url!); return false; } catch { return true; }
@@ -104,8 +104,8 @@ test('preview URLs are released when the dialog closes and recreated when reopen
   expect(released).toBe(true);
   await card.click();
   await page.getByRole('tab', { name: 'Attachments', exact: true }).click();
-  await expect(open).toHaveAttribute('href', /^blob:/);
-  expect(await open.getAttribute('href')).not.toBe(previousUrl);
+  await expect(thumb).toHaveAttribute('src', /^blob:/);
+  expect(await thumb.getAttribute('src')).not.toBe(previousUrl);
 });
 
 for (const surface of ['details', 'read-only details']) {

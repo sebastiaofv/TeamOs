@@ -55,7 +55,7 @@ describe('three-way project merge', () => {
         const { base, local, external } = versions();
         local.board.tasks[0].title = external.board.tasks[0].title = 'Same';
         external.board.tasks.pop();
-        local.extensions.roadmap = { version: 1, phases: [{ id: 'phase', title: 'Phase', startDate: '2026-11-01', endDate: '2026-11-05' }], milestones: [], sprints: [] };
+        local.extensions.roadmap = { version: 5, phases: [{ id: 'phase', title: 'Phase', startDate: '2026-11-01', endDate: '2026-11-05' }], milestones: [], sprints: [] };
         const result = mergeProject(base, local, external);
         expect(result.conflicts).toEqual([]);
         expect(result.merged.board.tasks).toHaveLength(1);
@@ -101,7 +101,7 @@ describe('three-way project merge', () => {
     });
     it('turns incompatible hierarchy changes into an explicit integrity conflict', () => {
         const { base, local, external } = versions();
-        base.extensions.roadmap = { version: 1, phases: ['a', 'b'].map((id) => ({ id, title: id, startDate: '2026-11-01', endDate: '2026-11-05' })), milestones: [], sprints: [] };
+        base.extensions.roadmap = { version: 5, phases: ['a', 'b'].map((id) => ({ id, title: id, startDate: '2026-11-01', endDate: '2026-11-05' })), milestones: [], sprints: [] };
         local.extensions.roadmap = cloneSerializable(base.extensions.roadmap); external.extensions.roadmap = cloneSerializable(base.extensions.roadmap);
         local.extensions.roadmap.phases[0].parentId = 'b'; external.extensions.roadmap.phases[1].parentId = 'a';
         validateBoardData(local); validateBoardData(external);

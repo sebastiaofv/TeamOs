@@ -1,21 +1,18 @@
 import { dashboardActivityLayout } from './dashboardActivityLayout';
-import { unconvertedTimeline } from './legacySequences';
 import { parseHierarchyAutomations } from './hierarchyAutomations';
 import { parseSprintResults } from './sprintResults';
 import { parseProjectControl } from './projectControl';
 import type { BoardData, BoardExtensions, BoardMeta, LooseBoardData, Task, TimelineExtension } from './types';
 import { BOARD_APP_ID, BOARD_SCHEMA_VERSION, DAY_PLANNER_EXTENSION_KEY, DEFAULT_BOARD_TITLE, ROADMAP_EXTENSION_KEY, TIMELINE_EXTENSION_KEY, defaultColumns } from './constants';
-import { getLegacyTaskAttachmentsFromExtensions, stripLegacyTaskAttachmentsFromExtensions } from './attachments';
 import { normalizeColumns } from './board';
 import { normalizeDayPlannerExtension } from './dayPlanner';
 import { normalizeRoadmapExtension, roadmapTaskRefIds } from './roadmap';
 import { normalizeTask } from './task';
-import { migrateBoardData, migrateWorkflowTypes } from './boardMigrations';
 import { isNormalizedTimeline, rememberNormalizedTimeline, normalizeTimelineExtension } from './timelineSchema';
 import { normalizeTimestamp, nowIso } from './util';
 import { parseTaskRelations } from '@/domain/taskRelations';
 import { normalizeSprintCatalog } from '@/domain/sprintCatalog';
-import { migrateProjectData, parseProjectData, syncProjectAssignments } from '@/domain/projectData';
+import { ensureProjectData, parseProjectData, syncProjectAssignments } from '@/domain/projectData';
 import { validatePullRequestTimeline } from './pullRequests';
 import { getWorkflow, withWorkflowReadCache, parseWorkflow, parseWorkflowTypes } from './workflow';
 import { parseBoardView } from './boardView';
@@ -23,7 +20,7 @@ import { ensurePermanentTaskIdentities, reserveTaskIdentities } from './taskIden
 import { parsePermanentRelations } from './permanentRelations';
 import { parseProjectTransfers } from './projectTransfers';
 import { parseConversations } from './comments';
-export { getBoardExtensionsObject, getTeamOsExtensionsObject } from './extensions';
+export { getBoardExtensionsObject } from './extensions';
 export { areSerializableValuesEqual, cloneSerializable } from './serializable';
 
 type LooseMeta = Partial<Record<keyof BoardMeta, unknown>>;
@@ -44,9 +41,8 @@ export function normalizeBoardExtensionsValue(
     options: { includeTimeline?: boolean; taskIds?: ReadonlySet<number>; reuseTimeline?: boolean } = {}
 ): BoardExtensions {
     const includeTimeline = options.includeTimeline !== false;
-    const base = stripLegacyTaskAttachmentsFromExtensions(extensionsValue);
-    const nextExtensions = ((base && typeof base === 'object' && !Array.isArray(base))
-        ? { ...base }
+    const nextExtensions = ((extensionsValue && typeof extensionsValue === 'object' && !Array.isArray(extensionsValue))
+        ? { ...(extensionsValue as Record<string, unknown>) }
         : {}) as BoardExtensions;
     let timeline: TimelineExtension | null | undefined;
     const getTimeline = () => {
@@ -88,7 +84,7 @@ export function normalizeBoardExtensionsValue(
         }
     }
 
-    const sprintCatalog = normalizeSprintCatalog(nextExtensions.sprintCatalog, nextExtensions.roadmap?.sprints || [], unconvertedTimeline({ extensions: nextExtensions }));
+    const sprintCatalog = normalizeSprintCatalog(nextExtensions.sprintCatalog, nextExtensions.roadmap?.sprints || []);
     if (sprintCatalog) nextExtensions.sprintCatalog = sprintCatalog;
 
     if (Object.prototype.hasOwnProperty.call(nextExtensions, DAY_PLANNER_EXTENSION_KEY)) {
@@ -117,17 +113,9 @@ export function normalizeBoardExtensionsValue(
     return nextExtensions;
 }
 
-function migratedWorkitemStatus(input: LooseBoardData, task: import('./types').TaskInput) {
-    if (task.type !== 'bug') return task;
-    const workflow = getWorkflow(input, task);
-    if (workflow.states.some((state) => state.id === task.status)) return task;
-    const category = getWorkflow(input).states.find((state) => state.id === task.status)?.category || 'to-do';
-    return { ...task, status: workflow.references[category] || workflow.entryStateId };
-}
-
 export function createBoardStateSnapshot(boardData: unknown): BoardData {
     return withWorkflowReadCache(() => {
-        const input = migrateWorkflowTypes(migrateProjectData(migrateBoardData((boardData && typeof boardData === 'object' ? boardData : {}) as LooseBoardData)));
+        const input = ensureProjectData((boardData && typeof boardData === 'object' ? boardData : {}) as LooseBoardData);
         const meta = (input.meta && typeof input.meta === 'object' ? input.meta : {}) as LooseMeta;
         const board = (input.board && typeof input.board === 'object' ? input.board : {}) as LooseBoard;
         const settings = (board.settings && typeof board.settings === 'object' ? board.settings : {}) as { title?: unknown };
@@ -136,8 +124,7 @@ export function createBoardStateSnapshot(boardData: unknown): BoardData {
         const roadmapRefs = roadmapTaskRefIds(roadmap);
         const normalizedColumns = input.extensions?.workflow ? getWorkflow(input).states.map((s) => ({ status: s.id, title: s.name })) : normalizeColumns(Array.isArray(board.columns) ? board.columns : defaultColumns);
         const normalizedTasks = Array.isArray(board.tasks)
-            ? board.tasks.map((task) => normalizeTask(migratedWorkitemStatus(input, task), {
-                fallbackAttachments: getLegacyTaskAttachmentsFromExtensions(input, task?.id),
+            ? board.tasks.map((task) => normalizeTask(task, {
                 includeStatusChangedAt: false,
                 workflow: getWorkflow(input, task),
                 roadmap,
@@ -200,7 +187,7 @@ export function createBoardAnalysisSnapshot(
     options: { includeProjectControl?: boolean } = {}
 ): BoardData {
     return withWorkflowReadCache(() => {
-        const input = migrateWorkflowTypes(migrateProjectData(migrateBoardData((boardData && typeof boardData === 'object' ? boardData : {}) as LooseBoardData)));
+        const input = ensureProjectData((boardData && typeof boardData === 'object' ? boardData : {}) as LooseBoardData);
         const board = (input.board && typeof input.board === 'object' ? input.board : {}) as LooseBoard;
         const extensions = (input.extensions && typeof input.extensions === 'object' ? input.extensions : {}) as Record<string, unknown>;
         const context = [input.meta?.schemaVersion, board.columns, ...ANALYSIS_EXTENSIONS.map((key) => extensions[key])];
@@ -213,7 +200,7 @@ export function createBoardAnalysisSnapshot(
         const tasks = (Array.isArray(board.tasks) ? board.tasks : []).map((task) => {
             const cached = task && typeof task === 'object' ? cache.tasks.get(task) : undefined;
             if (cached) return cached;
-            const normalized = normalizeTask(migratedWorkitemStatus(input, task), { includeStatusChangedAt: false, workflow: getWorkflow(input, task), roadmap: cache.roadmap, roadmapRefs: cache.refs });
+            const normalized = normalizeTask(task, { includeStatusChangedAt: false, workflow: getWorkflow(input, task), roadmap: cache.roadmap, roadmapRefs: cache.refs });
             if (task && typeof task === 'object') cache.tasks.set(task, normalized);
             return normalized;
         });
@@ -245,7 +232,7 @@ export function createBoardAnalysisSnapshot(
 export function serializeBoardDataFromObject(boardData: unknown, options: { reuseTimeline?: boolean } = {}): BoardData {
     return withWorkflowReadCache(() => {
         const now = nowIso();
-        const input = migrateWorkflowTypes(migrateProjectData(migrateBoardData((boardData && typeof boardData === 'object' ? boardData : {}) as LooseBoardData)));
+        const input = ensureProjectData((boardData && typeof boardData === 'object' ? boardData : {}) as LooseBoardData);
         const reservedInput = { ...input, extensions: { ...input.extensions } };
         reserveTaskIdentities(reservedInput);
         const meta = (input.meta && typeof input.meta === 'object' ? input.meta : {}) as LooseMeta;
@@ -256,8 +243,7 @@ export function serializeBoardDataFromObject(boardData: unknown, options: { reus
 
         const normalizedColumns = input.extensions?.workflow ? getWorkflow(input).states.map((s) => ({ status: s.id, title: s.name })) : normalizeColumns(Array.isArray(board.columns) ? board.columns : defaultColumns);
         const normalizedTasks = Array.isArray(board.tasks)
-            ? board.tasks.map(task => normalizeTask(migratedWorkitemStatus(input, task), {
-                fallbackAttachments: getLegacyTaskAttachmentsFromExtensions(input, task?.id),
+            ? board.tasks.map(task => normalizeTask(task, {
                 includeStatusChangedAt: true,
                 workflow: getWorkflow(input, task),
                 roadmap,

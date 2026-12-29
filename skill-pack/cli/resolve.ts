@@ -91,7 +91,7 @@ export function resolveProject(
         if (discovered.legacyFiles.length) {
             throw new CliError(
                 'LEGACY_ONLY',
-                `No v1 project folders found in ${root} (found legacy files: ${discovered.legacyFiles.join(', ')}). Open them in TeamOS to convert first.`
+                `No v1 project folders found in ${root} (found unsupported legacy files: ${discovered.legacyFiles.join(', ')}). TeamOS v1 supports project folders (project.json, history.json, attachments/) only.`
             );
         }
         throw new CliError('NO_PROJECTS', `No valid TeamOS v1 project folders found in ${root}.`);

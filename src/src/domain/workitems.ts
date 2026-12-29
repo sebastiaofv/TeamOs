@@ -1,7 +1,7 @@
 import { parseHierarchyAutomations } from './hierarchyAutomations';
 import type { BoardData, Task, WorkitemType, WorkitemAutomation } from './types';
 import { createWorkitemDisplayId } from './taskIdentity';
-import { canTransition, getWorkflow, LEGACY_FUNCTIONAL_TYPES, statusCategory, workflowKind } from './workflow';
+import { canTransition, DEFAULT_FUNCTIONAL_TYPES, getWorkflow, statusCategory, workflowKind } from './workflow';
 import { getSprintStatus } from './roadmap';
 import { nowIso, todayLocalIsoDate } from './util';
 
@@ -245,7 +245,7 @@ export function sprintMembers(data: BoardData, sprintId: string): Task[] {
 export function consultSprintParticipation(data: BoardData, sprintId: string) {
     const members = structuredClone(sprintMembers(data, sprintId));
     const closure = data.extensions.sprintResults?.closures.find((entry) => entry.sprintId === sprintId);
-    const boardData = { ...data, extensions: { ...data.extensions, ...(closure ? { workflow: closure.workflow, functionalWorkflow: closure.functionalWorkflow, workflowTypes: closure.workflowTypes || { version: 1, functional: [...LEGACY_FUNCTIONAL_TYPES] } } : {}) }, board: { ...data.board, tasks: members } };
+    const boardData = { ...data, extensions: { ...data.extensions, ...(closure ? { workflow: closure.workflow, functionalWorkflow: closure.functionalWorkflow, workflowTypes: closure.workflowTypes || { version: 1, functional: [...DEFAULT_FUNCTIONAL_TYPES] } } : {}) }, board: { ...data.board, tasks: members } };
     const currentIds = new Set(eligibleSprint(data, sprintId)
         ? data.board.tasks.filter((task) => task.sprintId === sprintId).map((task) => task.id) : []);
     return {

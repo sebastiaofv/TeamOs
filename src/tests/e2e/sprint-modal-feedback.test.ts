@@ -30,7 +30,7 @@ for (const entry of ['roadmap', 'table'] as const) test(`deleting a Sprint from 
     await remove();
     await answerAppMessage(page, { button: 'Delete' });
     await expect(page.locator('#appMessageModal')).toHaveCount(0);
-    await expect.poll(async () => (await readSavedBoard(page, 'p')).extensions.roadmap.sprints.length).toBe(0);
+    await expect.poll(async () => (await readSavedBoard(page, 'p')).extensions.roadmap?.sprints.length ?? 0).toBe(0);
     const tasks = (await readSavedBoard(page, 'p')).board.tasks;
     expect(tasks.map((task: { sprintId: string }) => task.sprintId)).toEqual(['', '', '']);
     expect(tasks.map((task: { status: string }) => task.status)).toEqual(['to-do', 'doing', 'backlog']);

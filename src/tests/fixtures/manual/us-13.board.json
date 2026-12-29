@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 6,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-01T09:00:00.000Z",
     "updatedAt": "2026-10-01T09:00:00.000Z"
@@ -219,7 +219,7 @@
       }
     },
     "roadmap": {
-      "version": 1,
+      "version": 5,
       "phases": [
         {
           "id": "structure",
@@ -286,7 +286,7 @@
           "summary": "Estado inicial US-13",
           "snapshot": {
             "meta": {
-              "schemaVersion": 6,
+              "schemaVersion": 1,
               "appId": "teamos-kanban",
               "createdAt": "2026-10-01T09:00:00.000Z",
               "updatedAt": "2026-10-01T09:00:00.000Z"
@@ -505,7 +505,7 @@
                 }
               },
               "roadmap": {
-                "version": 1,
+                "version": 5,
                 "phases": [
                   {
                     "id": "structure",

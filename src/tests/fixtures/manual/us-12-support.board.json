@@ -1,6 +1,6 @@
 {
   "meta": {
-    "schemaVersion": 4,
+    "schemaVersion": 1,
     "appId": "teamos-kanban",
     "createdAt": "2026-10-28T10:00:00.000Z",
     "updatedAt": "2026-10-28T10:00:00.000Z"
@@ -72,7 +72,11 @@
         "assigneeIds": [
           "us12-support-member-1"
         ],
-        "responsibleId": "us12-support-member-1"
+        "responsibleId": "us12-support-member-1",
+        "parentId": null,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit",
+        "permanentId": "workitem:us12-support:1201:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "story",
@@ -111,7 +115,8 @@
           "us12-support-member-1",
           "us12-support-member-2"
         ],
-        "responsibleId": "us12-support-member-1"
+        "responsibleId": "us12-support-member-1",
+        "permanentId": "workitem:us12-support:1202:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -144,7 +149,8 @@
         "assigneeIds": [
           "us12-support-member-2"
         ],
-        "responsibleId": "us12-support-member-2"
+        "responsibleId": "us12-support-member-2",
+        "permanentId": "workitem:us12-support:1203:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -179,7 +185,8 @@
         "assigneeIds": [
           "us12-support-member-2"
         ],
-        "responsibleId": "us12-support-member-2"
+        "responsibleId": "us12-support-member-2",
+        "permanentId": "workitem:us12-support:1204:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "story",
@@ -212,7 +219,9 @@
         "assigneeIds": [
           "us12-support-member-1"
         ],
-        "responsibleId": "us12-support-member-1"
+        "responsibleId": "us12-support-member-1",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1205:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -244,7 +253,9 @@
         "assigneeIds": [
           "us12-support-member-2"
         ],
-        "responsibleId": "us12-support-member-2"
+        "responsibleId": "us12-support-member-2",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1206:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "bug",
@@ -283,7 +294,11 @@
           "us12-support-member-3",
           "us12-support-member-2"
         ],
-        "responsibleId": "us12-support-member-3"
+        "responsibleId": "us12-support-member-3",
+        "parentId": null,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit",
+        "permanentId": "workitem:us12-support:1207:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -315,7 +330,11 @@
         "assigneeIds": [
           "us12-support-member-1"
         ],
-        "responsibleId": "us12-support-member-1"
+        "responsibleId": "us12-support-member-1",
+        "parentId": null,
+        "phaseMode": "explicit",
+        "milestoneMode": "explicit",
+        "permanentId": "workitem:us12-support:1208:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -347,7 +366,11 @@
         "assigneeIds": [
           "us12-support-member-2"
         ],
-        "responsibleId": "us12-support-member-2"
+        "responsibleId": "us12-support-member-2",
+        "parentId": null,
+        "phaseMode": "explicit",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1209:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "epic",
@@ -374,7 +397,11 @@
         "sprintId": "",
         "status": "backlog",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1210:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "story",
@@ -413,7 +440,8 @@
         "assigneeIds": [
           "us12-support-member-1"
         ],
-        "responsibleId": "us12-support-member-1"
+        "responsibleId": "us12-support-member-1",
+        "permanentId": "workitem:us12-support:1211:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -445,7 +473,9 @@
         "assigneeIds": [
           "us12-support-member-2"
         ],
-        "responsibleId": "us12-support-member-2"
+        "responsibleId": "us12-support-member-2",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1212:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "bug",
@@ -473,7 +503,11 @@
         "sprintId": "",
         "status": "discarded",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1213:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -503,7 +537,11 @@
         "assigneeIds": [
           "us12-support-member-2"
         ],
-        "responsibleId": "us12-support-member-2"
+        "responsibleId": "us12-support-member-2",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1214:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -531,7 +569,11 @@
         "sprintId": "",
         "status": "backlog",
         "assigneeIds": [],
-        "responsibleId": ""
+        "responsibleId": "",
+        "parentId": null,
+        "phaseMode": "none",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1215:2026-10-28T10:00:00.000Z"
       },
       {
         "type": "task",
@@ -563,7 +605,11 @@
         "assigneeIds": [
           "us12-support-member-1"
         ],
-        "responsibleId": "us12-support-member-1"
+        "responsibleId": "us12-support-member-1",
+        "parentId": null,
+        "phaseMode": "explicit",
+        "milestoneMode": "none",
+        "permanentId": "workitem:us12-support:1216:2026-10-28T10:00:00.000Z"
       }
     ],
     "settings": {
@@ -696,7 +742,7 @@
       }
     },
     "roadmap": {
-      "version": 4,
+      "version": 5,
       "milestones": [
         {
           "id": "release",

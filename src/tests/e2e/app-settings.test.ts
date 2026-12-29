@@ -16,7 +16,7 @@ test('timeline is hidden by default and its app setting persists both choices ac
   await expect(page.locator('#portfolioTimelinePanel')).toHaveCount(0);
   await expect(page.locator('#appSettingsBtn')).toBeVisible();
 
-  await showTimeline(page);
+  await showTimeline(page, { load: false });
   await expect(page.locator('#appSettingsBtn')).toBeFocused();
   await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
   await page.reload();

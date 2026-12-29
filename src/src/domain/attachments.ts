@@ -1,9 +1,8 @@
 import { isAttachmentSource } from './attachmentReferences';
 import { controlRecords } from './projectControl';
 import type { Attachment, AttachmentKind, LooseBoardData, TaskInput } from './types';
-import { TEAMOS_EXTENSIONS_KEY, TASK_ATTACHMENTS_EXTENSIONS_KEY, ATTACHMENT_MAX_COUNT } from './constants';
+import { ATTACHMENT_MAX_COUNT } from './constants';
 import { hasExactKeys, isRecord, normalizeTimestamp, nowIso } from './util';
-import { getTeamOsExtensionsObject, getBoardExtensionsObject } from './extensions';
 import { findTaskInBoardData } from './boardData';
 import { getComments } from './comments';
 
@@ -16,10 +15,6 @@ export function attachmentDuplicateKey(input: { name?: unknown; mime?: unknown; 
     const sizeBytes = Number.isFinite(Number(input.sizeBytes)) ? Math.max(0, Math.round(Number(input.sizeBytes))) : 0;
     if (!name) return '';
     return `${name}::${mime}::${sizeBytes}`;
-}
-
-export function attachmentTaskKey(taskId: unknown): string {
-    return `task:${Number(taskId)}`;
 }
 
 export function classifyAttachmentKind(mime: unknown, fileName: unknown): AttachmentKind {
@@ -96,25 +91,6 @@ export function estimateAttachmentDataUrlSizeBytes(dataUrl: unknown): number {
     }
 }
 
-export function stripLegacyTaskAttachmentsFromExtensions(extensionsValue: unknown): Record<string, unknown> {
-    const extensions = isRecord(extensionsValue) ? extensionsValue : {};
-    const teamOs = extensions[TEAMOS_EXTENSIONS_KEY];
-    if (!isRecord(teamOs)) return extensions;
-    if (!Object.prototype.hasOwnProperty.call(teamOs, TASK_ATTACHMENTS_EXTENSIONS_KEY)) {
-        return extensions;
-    }
-
-    const nextExtensions = { ...extensions };
-    const nextTeamOs = { ...teamOs };
-    delete nextTeamOs[TASK_ATTACHMENTS_EXTENSIONS_KEY];
-    if (Object.keys(nextTeamOs).length === 0) {
-        delete nextExtensions[TEAMOS_EXTENSIONS_KEY];
-    } else {
-        nextExtensions[TEAMOS_EXTENSIONS_KEY] = nextTeamOs;
-    }
-    return nextExtensions;
-}
-
 export function validateAttachmentRecord(attachment: unknown): void {
     const keys = ['id', 'name', 'mime', 'sizeBytes', 'kind', 'dataUrl', 'createdAt'];
     if (isRecord(attachment) && Object.prototype.hasOwnProperty.call(attachment, 'uploadedBy')) keys.push('uploadedBy');
@@ -176,51 +152,9 @@ export function normalizeAttachmentList(value: readonly unknown[]): Attachment[]
     return value.map(normalizeAttachmentRecord).filter(isAttachment);
 }
 
-export function getTaskAttachmentsMap(boardData: LooseBoardData | null | undefined, options: { create?: boolean } = {}): Record<string, unknown> | null {
-    const create = Boolean(options.create);
-    const teamOs = getTeamOsExtensionsObject(boardData, { create });
-    if (!teamOs) return null;
-    const map = teamOs[TASK_ATTACHMENTS_EXTENSIONS_KEY];
-    if (!map || typeof map !== 'object' || Array.isArray(map)) {
-        if (!create) return null;
-        const created = {};
-        teamOs[TASK_ATTACHMENTS_EXTENSIONS_KEY] = created;
-        return created;
-    }
-    return map;
-}
-
-export function getLegacyTaskAttachmentsFromExtensions(boardData: LooseBoardData | null | undefined, taskId: unknown): Attachment[] {
-    if (taskId === null || taskId === undefined || taskId === '') return [];
-    const map = getTaskAttachmentsMap(boardData);
-    if (!map) return [];
-    const rawList = map[attachmentTaskKey(taskId)];
-    if (!Array.isArray(rawList)) return [];
-    return normalizeAttachmentList(rawList);
-}
-
 export function normalizeTaskAttachments(value: unknown): Attachment[] {
     if (!Array.isArray(value)) return [];
     return normalizeAttachmentList(value).slice(0, ATTACHMENT_MAX_COUNT);
-}
-
-export function removeLegacyTaskAttachmentsFromExtensions(boardData: LooseBoardData | null | undefined, taskId: unknown): void {
-    if (taskId === null || taskId === undefined || taskId === '') return;
-    const key = attachmentTaskKey(taskId);
-    const map = getTaskAttachmentsMap(boardData);
-    if (!map || !Object.prototype.hasOwnProperty.call(map, key)) return;
-    delete map[key];
-
-    if (Object.keys(map).length > 0) return;
-
-    const teamOs = getTeamOsExtensionsObject(boardData);
-    if (teamOs && Object.prototype.hasOwnProperty.call(teamOs, TASK_ATTACHMENTS_EXTENSIONS_KEY)) {
-        delete teamOs[TASK_ATTACHMENTS_EXTENSIONS_KEY];
-    }
-    const extensions = getBoardExtensionsObject(boardData);
-    if (teamOs && Object.keys(teamOs).length === 0 && extensions && Object.prototype.hasOwnProperty.call(extensions, TEAMOS_EXTENSIONS_KEY)) {
-        delete extensions[TEAMOS_EXTENSIONS_KEY];
-    }
 }
 
 export function calculateBoardAttachmentBytes(boardData: LooseBoardData | null | undefined, options: { excludeTaskId?: unknown; excludeControlId?: string } = {}): number {
@@ -242,39 +176,19 @@ export function calculateBoardAttachmentBytes(boardData: LooseBoardData | null |
         taskList.forEach((task: TaskInput | null) => {
             if (!task) return;
             if (excludeTaskNum !== null && Number(task.id) === excludeTaskNum) return;
-            const items = Array.isArray(task.attachments)
-                ? normalizeTaskAttachments(task.attachments)
-                : getLegacyTaskAttachmentsFromExtensions(boardData, task.id);
+            const items = normalizeTaskAttachments(task.attachments);
             items.forEach((att) => {
                 total += Math.max(0, Number(att.sizeBytes) || 0);
             });
         });
-        return total;
     }
-
-    const map = getTaskAttachmentsMap(boardData);
-    if (!map) return total;
-    Object.entries(map).forEach(([key, list]) => {
-        if (excludeTaskNum !== null && key === attachmentTaskKey(excludeTaskNum)) return;
-        if (!Array.isArray(list)) return;
-        list.forEach((entry) => {
-            const att = normalizeAttachmentRecord(entry);
-            if (att) total += Math.max(0, Number(att.sizeBytes) || 0);
-        });
-    });
     return total;
 }
 
 export function getTaskAttachments(boardData: LooseBoardData | null | undefined, taskId: unknown): Attachment[] {
     if (taskId === null || taskId === undefined || taskId === '') return [];
     const task = findTaskInBoardData(boardData, taskId);
-    if (task) {
-        if (Array.isArray(task.attachments)) {
-            return normalizeTaskAttachments(task.attachments);
-        }
-        return getLegacyTaskAttachmentsFromExtensions(boardData, taskId);
-    }
-    return getLegacyTaskAttachmentsFromExtensions(boardData, taskId);
+    return task ? normalizeTaskAttachments(task.attachments) : [];
 }
 
 export function setTaskAttachments(boardData: LooseBoardData | null | undefined, taskId: unknown, attachments: unknown): void {
@@ -285,5 +199,4 @@ export function setTaskAttachments(boardData: LooseBoardData | null | undefined,
     if (task) {
         task.attachments = normalized;
     }
-    removeLegacyTaskAttachmentsFromExtensions(boardData, taskId);
 }

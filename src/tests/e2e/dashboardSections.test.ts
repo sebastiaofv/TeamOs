@@ -1,5 +1,5 @@
 import { closeSprint } from '../../src/domain/sprintResults';
-import { ACTIVITY_WIDGETS, DASHBOARD_WIDGETS } from '../../src/domain/dashboardActivityLayout';
+import { DASHBOARD_WIDGETS } from '../../src/domain/dashboardActivityLayout';
 import { setDashboardDate } from '../support/dashboard';
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
@@ -10,7 +10,7 @@ import { LANGUAGE_STORAGE_KEY } from '../../src/domain/constants';
 const section = (page: Page, key: string) => page.locator(`[data-dashboard-section="${key}"]`);
 async function seed(page: Page, writable = true, independentLists = true) {
     const data = JSON.parse(readFileSync('tests/fixtures/manual/us-9-sections.board.json', 'utf8'));
-    if (independentLists) data.extensions.dashboardActivity = { version: 1, order: [...ACTIVITY_WIDGETS], hidden: [] };
+    if (independentLists) data.extensions.dashboardActivity = { version: 2, order: [...DASHBOARD_WIDGETS], hidden: [] };
     await page.clock.setFixedTime(new Date('2026-11-04T12:00:00Z'));
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'sections', title: data.board.settings.title, hasHandle: writable, tasks: data.board.tasks, extensions: data.extensions }], { selectedBoardId: 'sections' });
@@ -49,7 +49,7 @@ for (const width of [1840, 390]) test(`activity selection shares one detail widg
     const tasks = ['2026-10-31T23:59:59Z', '2026-11-01T00:00:00Z', '2026-11-04T23:59:59Z', '2026-11-05T00:00:00Z'].map((createdAt, index) => ({ ...template, id: 1200 + index, displayId: `ATL-US-${1200 + index}`, permanentId: `created-${index}`, title: `Created Story ${index}`, parentId: null, phaseId: '', phaseMode: 'none', milestoneId: '', milestoneMode: 'none', sprintId: '', createdAt, status: index === 1 ? 'accepted' : 'to-do' }));
     await page.clock.setFixedTime(new Date('2026-11-04T12:00:00Z'));
     await gotoApp(page);
-    await seedPortfolioBoards(page, [{ id: 'created', title: 'Created Stories', hasHandle: false, tasks, extensions: { workflow: data.extensions.workflow, timeline: { version: 1, baselineEventId: 'created-baseline', events: [{ id: 'created-baseline', at: '2026-10-31T00:00:00Z', kind: 'board.baseline', entityType: 'board', entityId: 'board', summary: 'Baseline', snapshot: createBoardStateSnapshot({ ...data, board: { ...data.board, tasks }, extensions: { workflow: data.extensions.workflow } }) }] } } }], { selectedBoardId: 'created' });
+    await seedPortfolioBoards(page, [{ id: 'created', title: 'Created Stories', hasHandle: false, tasks, extensions: { workflow: data.extensions.workflow, project: data.extensions.project, timeline: { version: 1, baselineEventId: 'created-baseline', events: [{ id: 'created-baseline', at: '2026-10-31T00:00:00Z', kind: 'board.baseline', entityType: 'board', entityId: 'board', summary: 'Baseline', snapshot: createBoardStateSnapshot({ ...data, board: { ...data.board, tasks }, extensions: { workflow: data.extensions.workflow, project: data.extensions.project } }) }] } } }], { selectedBoardId: 'created' });
     await page.locator('[data-view-mode="dashboard"]').click();
     await setDashboardDate(page, 'Start date', '01/11/2026');
     const summary = section(page, 'activitySummary');
@@ -302,7 +302,7 @@ test('all activity rows scroll internally, show compact current details and supp
     ] };
     await page.clock.setFixedTime(new Date('2026-11-04T12:00:00Z'));
     await gotoApp(page);
-    await seedPortfolioBoards(page, [{ id: 'activity', title: 'Activity previews', hasHandle: true, tasks, extensions: { workflow: data.extensions.workflow, timeline: data.extensions.timeline, dashboardActivity: { version: 1, hidden: [] } } }], { selectedBoardId: 'activity' });
+    await seedPortfolioBoards(page, [{ id: 'activity', title: 'Activity previews', hasHandle: true, tasks, extensions: { workflow: data.extensions.workflow, timeline: data.extensions.timeline, dashboardActivity: { version: 2, order: [...DASHBOARD_WIDGETS], hidden: [] } } }], { selectedBoardId: 'activity' });
     await page.locator('[data-view-mode="dashboard"]').click();
     const before = await readSavedBoard(page, 'activity');
     await expect(section(page, 'started').locator('[data-dashboard-workitem]')).toHaveCount(8);

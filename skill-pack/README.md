@@ -7,7 +7,7 @@ Because the CLI is compiled directly from `src/src/domain/` + Zod, every write v
 ## Requirements
 
 - **Node.js 22+** (no `npm install` needed in your project folder)
-- **TeamOS v1 Project Folders** (`project.json`, `history.json`, `attachments/`). Legacy `.board.json` files must be imported and converted in TeamOS first.
+- **TeamOS v1 Project Folders** (`project.json`, `history.json`, `attachments/`).
 
 ## Installation
 

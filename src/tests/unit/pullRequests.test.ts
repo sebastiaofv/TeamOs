@@ -37,18 +37,14 @@ describe('local pull request links', () => {
         const data = fixture(); validateBoardData(data);
         expect(data.board.tasks[0].pullRequests?.[0]).toBe(data.board.tasks[1].pullRequests?.[0]);
     });
-    it('round-trips the manual board exactly and migrates v1/v2 without fabricating links or rewriting history', () => {
+    it('round-trips the manual board exactly and rejects non-v1 board schema versions', () => {
         const data = fixture(); validateBoardData(data);
         const reopened = serializeBoardDataFromObject(data); validateBoardData(reopened);
         expect(reopened.board.tasks.map((task) => task.pullRequests)).toEqual(data.board.tasks.map((task) => task.pullRequests));
         expect(reopened.extensions.timeline).toEqual(data.extensions.timeline);
-        for (const version of [1, 2]) {
-            const legacy = structuredClone(data); legacy.meta.schemaVersion = version; legacy.board.tasks.forEach((task) => { delete task.pullRequests; });
-            const migrated = serializeBoardDataFromObject(legacy);
-            expect(migrated.meta.schemaVersion).toBe(6);
-            expect(migrated.board.tasks.map((task) => task.id)).toEqual(legacy.board.tasks.map((task) => task.id));
-            expect(migrated.board.tasks.every((task) => task.pullRequests?.length === 0)).toBe(true);
-            expect(migrated.extensions.timeline).toEqual(legacy.extensions.timeline);
+        for (const version of [2, 3, 6]) {
+            const legacy = structuredClone(data); legacy.meta.schemaVersion = version;
+            expect(() => validateBoardData(legacy)).toThrow(/Unsupported schemaVersion/);
         }
     });
     it('does not silently discard malformed associations in current tasks or timeline snapshots/changes', () => {

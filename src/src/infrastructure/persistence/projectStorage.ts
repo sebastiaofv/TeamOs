@@ -1,19 +1,18 @@
-// Deep project persistence module: owns handle I/O (folder projects and legacy
-// *.board.json files), baseline tracking, conditional save/reconciliation,
-// deferred history hydration, recovery drafts, and cross-tab watch notifications.
+// Deep project persistence module: owns v1 project folder handle I/O,
+// baseline tracking, conditional save/reconciliation, deferred history
+// hydration, recovery drafts, and cross-tab watch notifications.
 
 import { validateBoardData, nextPortfolioProjectId } from '@/domain/board';
 import { cloneBoardForMutation } from '@/domain/boardMutation';
 import { parseConversations } from '@/domain/comments';
-import { BOARD_FILE_EXTENSION, PROJECT_FILE_EXTERNAL_BADGE_MS } from '@/domain/constants';
+import { PROJECT_FILE_EXTERNAL_BADGE_MS } from '@/domain/constants';
 import { parseProjectText } from '@/domain/projectFormat';
 import { mergeProject, type MergeDecisions } from '@/domain/projectMerge';
 import { cloneSerializable } from '@/domain/serializable';
 import { createBoardStateSnapshot, hashTextContent, serializeBoardDataFromObject } from '@/domain/serialize';
-import { inheritLegacyTaskIdentities } from '@/domain/taskIdentity';
 import { appendTimelineEvent } from '@/domain/timeline';
 import type { BoardData, LooseBoardData } from '@/domain/types';
-import { assertRequiredExtension, formatErrorMessage, nowIso } from '@/domain/util';
+import { formatErrorMessage, nowIso } from '@/domain/util';
 import type { BoardRecord } from '@/features/portfolio/types';
 import { useAppStore, type AppStore } from '@/features/portfolio/state/store';
 import { isProjectReaderBinding } from '@/features/portfolio/projects/projectIdentityModel';
@@ -33,6 +32,7 @@ import {
     ProjectFolderExistsError,
     readDirectoryHistory,
     refreshDirectoryHistory,
+    registerReadOnlyAttachmentDirectory,
     resolveAttachmentBlob,
     writeDirectoryProject
 } from './projectDirectory';
@@ -87,14 +87,6 @@ export type ProjectStorageAdapters = {
     withLock?: <T>(identity: string, operation: () => Promise<T>) => Promise<T>;
 };
 
-function getLooseFileSourceKey(file: BoardFile): string {
-    return JSON.stringify([
-        String(file?.name || ''),
-        Number(file?.size) || 0,
-        Number(file?.lastModified) || 0
-    ]);
-}
-
 export function createPortfolioRecord({ handle = null, sourceKey = '', fileName = '', data }: {
     handle?: BoardFileHandle | null;
     sourceKey?: string;
@@ -116,12 +108,10 @@ export function createPortfolioRecord({ handle = null, sourceKey = '', fileName 
     };
 }
 
-/** Normalize legacy input without making its import time a content change. */
-export function normalizeProjectVersion(parsed: BoardData, current?: BoardData): BoardData {
+/** Normalize project data without making its load time a content change. */
+export function normalizeProjectVersion(parsed: BoardData): BoardData {
     const data = serializeBoardDataFromObject(parsed, { reuseTimeline: true });
     data.meta.updatedAt = parsed.meta.updatedAt;
-    if (!parsed.extensions.project && current?.extensions.project) data.extensions.project!.id = current.extensions.project.id;
-    inheritLegacyTaskIdentities(data, parsed, current);
     return data;
 }
 
@@ -193,33 +183,42 @@ export function createProjectStorage({
         return snapshot;
     }
 
-    async function writeHandle(fileHandle: BoardFileHandle, data: unknown): Promise<{ text: string; data: BoardData } | undefined> {
-        if (getDirectoryProject(fileHandle)) return writeDirectoryProject(fileHandle, data as BoardData);
-        const writable = await fileHandle.createWritable();
-        await writable.write(JSON.stringify(data, null, 2));
-        await writable.close();
-        return undefined;
+    async function writeHandle(fileHandle: BoardFileHandle, data: unknown): Promise<{ text: string; data: BoardData }> {
+        if (!getDirectoryProject(fileHandle)) throw new Error('Only v1 project folders can be saved.');
+        return writeDirectoryProject(fileHandle, data as BoardData);
     }
 
     async function createRecordFromFile({ file, handle = null }: { file: BoardFile; handle?: BoardFileHandle | null }): Promise<BoardRecord> {
         const directory = getDirectoryProject(handle);
-        if (file.name === 'project.json' && !directory) throw new Error('Open the project folder to validate history.json and attachments/.');
-        if (!directory) assertRequiredExtension(file?.name || '', BOARD_FILE_EXTENSION, 'Project file');
+        if (!directory || !handle) throw new Error('Open a v1 project folder containing project.json, history.json and attachments/.');
         const text = await file.text();
-        const parsed = parseProjectText(text);
+        const parsed = parseProjectText(text) as BoardData;
         validateBoardData(parsed);
-        await validateConversationPixels(parsed as BoardData);
-        if (handle) {
-            attachDirectoryHistory(handle, parsed as BoardData);
-            importedSnapshots.set(handle, {
-                parsed: parsed as BoardData,
-                fileMeta: { lastModified: Number(file.lastModified) || 0, size: Number(file.size) || 0, textHash: hashTextContent(text) }
+        await validateConversationPixels(parsed);
+        if (directory.readOnly) {
+            const persisted = await readDirectoryHistory(handle);
+            if (persisted) {
+                parsed.extensions.timeline = persisted.timeline;
+                attachHistoryArchives(parsed, persisted.archives);
+                validateBoardData(parsed);
+                parseConversations(parsed.extensions.conversations, parsed.extensions.timeline?.events);
+            }
+            registerReadOnlyAttachmentDirectory(directory.projectId, handle);
+            return createPortfolioRecord({
+                handle: null,
+                sourceKey: directory.projectId,
+                fileName: directory.directory.name,
+                data: parsed
             });
         }
+        attachDirectoryHistory(handle, parsed);
+        importedSnapshots.set(handle, {
+            parsed,
+            fileMeta: { lastModified: Number(file.lastModified) || 0, size: Number(file.size) || 0, textHash: hashTextContent(text) }
+        });
         return createPortfolioRecord({
             handle,
-            ...(!handle ? { sourceKey: getLooseFileSourceKey(file) } : {}),
-            fileName: directory?.directory.name || file.name,
+            fileName: directory.directory.name,
             data: parsed
         });
     }
@@ -236,20 +235,7 @@ export function createProjectStorage({
             try {
                 loaded.push(await createRecordFromHandle(handle));
             } catch (error) {
-                errors.push(`${handle.name || 'Unknown file'}: ${formatErrorMessage(error)}`);
-            }
-        }
-        return { loaded, errors };
-    }
-
-    async function importFromLooseFiles(files: BoardFile[]): Promise<ImportResult> {
-        const loaded: BoardRecord[] = [];
-        const errors: string[] = [];
-        for (const file of files) {
-            try {
-                loaded.push(await createRecordFromFile({ file, handle: null }));
-            } catch (error) {
-                errors.push(`${file.name || 'Unknown file'}: ${formatErrorMessage(error)}`);
+                errors.push(`${handle.name || 'Unknown folder'}: ${formatErrorMessage(error)}`);
             }
         }
         return { loaded, errors };
@@ -259,9 +245,6 @@ export function createProjectStorage({
         if (!boardRecord || !parsed) return false;
         const boardId = boardRecord.id;
         const payload = serializeBoardDataFromObject(parsed);
-        const raw = parsed as LooseBoardData;
-        if (!raw.extensions?.project && boardRecord.data.extensions.project) payload.extensions.project!.id = boardRecord.data.extensions.project.id;
-        inheritLegacyTaskIdentities(payload, raw, payload.extensions.project?.id === boardRecord.data.extensions.project?.id ? boardRecord.data : undefined);
         store.setState((state) => ({
             portfolioBoards: state.portfolioBoards.map((board) => board.id === boardId
                 ? { ...board, data: payload, title: payload.board.settings.title } : board)
@@ -348,8 +331,8 @@ export function createProjectStorage({
         if (changed) targetStore.setState({ projectSaveStateById: saveStates });
     }
 
-    function setBaseline(runtime: ProjectFileState, snapshot: BoardSnapshot, current?: BoardData): void {
-        runtime.base = normalizeProjectVersion(snapshot.parsed, current);
+    function setBaseline(runtime: ProjectFileState, snapshot: BoardSnapshot): void {
+        runtime.base = normalizeProjectVersion(snapshot.parsed);
         runtime.lastTextHash = snapshot.fileMeta.textHash;
         runtime.lastModified = snapshot.fileMeta.lastModified;
         runtime.size = snapshot.fileMeta.size;
@@ -385,10 +368,10 @@ export function createProjectStorage({
         const runtime = getFileState(boardRecord.id)!;
         if (runtime.base) return null;
         const imported = importedSnapshots.get(boardRecord.handle);
-        if (imported) setBaseline(runtime, imported, boardRecord.data);
+        if (imported) setBaseline(runtime, imported);
         try {
             const snapshot = await readHandleSnapshot(boardRecord.handle);
-            if (!runtime.base) setBaseline(runtime, snapshot, boardRecord.data);
+            if (!runtime.base) setBaseline(runtime, snapshot);
             return imported || snapshot;
         } catch (error) {
             if (options.markError !== false) dispatchSave(boardRecord.id, { type: 'diskUnreadable', error: formatErrorMessage(error) });
@@ -422,9 +405,7 @@ export function createProjectStorage({
         if (runtime.inFlight || projectHasUnsavedChanges(boardId)) return false;
         if (!isValidRecoveryVersion(draft.base) || !isValidRecoveryVersion(draft.local)) return false;
         runtime.base = cloneSerializable(draft.base);
-        const directory = getDirectoryProject(board.handle);
-        const metadata = board.data.extensions.projectStorage;
-        runtime.lastTextHash = directory?.projectHash && metadata?.convertedFromHash === draft.baseHash ? directory.projectHash : draft.baseHash;
+        runtime.lastTextHash = draft.baseHash;
         applySnapshotToBoardRecord(board, draft.local);
         dispatchSave(boardId, { type: 'draftRestored' });
         persistLocalRecovery(boardId);
@@ -468,7 +449,7 @@ export function createProjectStorage({
         const runtime = getFileState(boardId)!;
         const current = getBoardRecord(boardId)!;
         if (!runtime.base) throw new Error('Project file baseline is not ready. Retry the save.');
-        const external = normalizeProjectVersion(snapshot.parsed, runtime.base);
+        const external = normalizeProjectVersion(snapshot.parsed);
         const result = mergeProject(runtime.base, current.data, external, {
             decisions,
             regression: (external.meta.revision || 0) <= (runtime.base.meta.revision || 0)
@@ -487,7 +468,7 @@ export function createProjectStorage({
             snapshot: createBoardStateSnapshot(result.merged)
         });
         publishData(boardId, result.merged);
-        setBaseline(runtime, snapshot, current.data);
+        setBaseline(runtime, snapshot);
         runtime.external = null;
         dispatchSave(boardId, { type: 'merged', merge: result });
         persistLocalRecovery(boardId);
@@ -518,8 +499,8 @@ export function createProjectStorage({
                         if (!projectHasUnsavedChanges(boardId) && !isInConflict(getSaveState(boardId))
                             && (disk.parsed.meta.revision || 0) > (runtime.base.meta.revision || 0)) {
                             options.onReload?.(boardId);
-                            publishData(boardId, normalizeProjectVersion(disk.parsed, current.data));
-                            setBaseline(runtime, disk, current.data);
+                            publishData(boardId, normalizeProjectVersion(disk.parsed));
+                            setBaseline(runtime, disk);
                             dispatchSave(boardId, { type: 'reloaded' });
                             return true;
                         }
@@ -654,7 +635,6 @@ export function createProjectStorage({
         createRecordFromFile,
         createRecordFromHandle,
         importFromHandles,
-        importFromLooseFiles,
         createFolder: (parent: ProjectDirectoryHandle, name: string, data: BoardData) => createProjectDirectory(parent, name, data),
         findFolders: (directory: ProjectDirectoryHandle) => findProjectDirectories(directory),
         attachRecord,

@@ -774,21 +774,9 @@ describe('captureTaskTimelineSnapshot', () => {
     expect('statusChangedAt' in snapshot!).toBe(false);
   });
 
-  it('falls back to getTaskAttachments when the task has no attachments array of its own', () => {
-    const board = boardWithTask();
-    board.extensions = {
-      teamOsKanban: {
-        taskAttachments: { 'task:1': [{ id: 'legacy-1', name: 'legacy.png', dataUrl: 'data:image/png;base64,AA==', sizeBytes: 2 }] }
-      }
-    };
-    const snapshot = captureTaskTimelineSnapshot(board, 1);
-    expect(snapshot!.attachments).toHaveLength(1);
-    expect(snapshot!.attachments[0].id).toBe('legacy-1');
-  });
-
   it('resolves roadmap task refs against the board roadmap extension, dropping refs that do not exist', () => {
     const board = boardWithTask({ milestoneId: 'does-not-exist' });
-    board.extensions = { roadmap: { version: 1, milestones: [], phases: [], sprints: [] } };
+    board.extensions = { roadmap: { version: 5, milestones: [], phases: [], sprints: [] } };
     const snapshot = captureTaskTimelineSnapshot(board, 1);
     expect(snapshot!.milestoneId).toBe('');
   });
@@ -1020,6 +1008,7 @@ describe('reconstructBoardStateFromTimeline', () => {
     const result = reconstructBoardStateFromTimeline(board, 0);
     const expected = createBoardStateSnapshot(board);
     expected.extensions.project!.id = result.extensions.project!.id;
+    expected.board.tasks[0].permanentId = result.board.tasks[0].permanentId;
     expect(result).toEqual(expected);
   });
 
@@ -1029,6 +1018,7 @@ describe('reconstructBoardStateFromTimeline', () => {
     const result = reconstructBoardStateFromTimeline(board, 0);
     const expected = createBoardStateSnapshot(board);
     expected.extensions.project!.id = result.extensions.project!.id;
+    expected.board.tasks[0].permanentId = result.board.tasks[0].permanentId;
     expect(result).toEqual(expected);
   });
 

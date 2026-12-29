@@ -21,7 +21,7 @@ function createBoard(id: string, title: string, options: { sprints?: any[]; hand
     }));
     if (options.sprints) {
         data.extensions.roadmap = {
-            version: 1,
+            version: 5,
             phases: [],
             milestones: [],
             sprints: options.sprints

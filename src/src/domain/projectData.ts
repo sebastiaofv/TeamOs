@@ -1,5 +1,4 @@
-import type { BoardData, LooseBoardData, ProjectData, ProjectMember, Task, TaskInput } from './types';
-import { normalizeAssignees } from './taskAssignments';
+import type { BoardData, LooseBoardData, ProjectData, ProjectMember, Task } from './types';
 
 export const PROJECT_STATUSES = ['planned', 'active', 'paused', 'completed', 'archived'] as const;
 export const DEFAULT_PROJECT_TAGS = ['bug', 'feature', 'improvement', 'documentation'];
@@ -65,32 +64,17 @@ export function parseProjectData(value: unknown): ProjectData | undefined {
     return { ...(typeof value.productName === 'string' && value.productName.trim() ? { productName: value.productName.trim() } : {}), version: 1, id: value.id, description: value.description, status: value.status as ProjectData['status'], members, tags: [...tags], ...(value.acronym === undefined ? {} : { acronym: value.acronym as string }) };
 }
 
-/** Missing extension → v1. Legacy names become local identities without inventing a lifecycle state. */
-export function migrateProjectData(input: LooseBoardData): LooseBoardData {
+/** Ensure every in-memory board has a valid v1 project extension (used for minimal test/draft inputs). */
+export function ensureProjectData(input: LooseBoardData): LooseBoardData {
     if (input.extensions?.project !== undefined) {
         parseProjectData(input.extensions.project);
         return input;
     }
-    const members: ProjectMember[] = [];
-    const tags = new Set<string>();
-    const tasks: TaskInput[] = Array.isArray(input.board?.tasks) ? input.board.tasks : [];
-    tasks.forEach((task) => {
-        normalizeAssignees(task.assignees ?? task.assignee).forEach((name) => {
-            if (!members.some((member) => projectNameKey(member.name) === projectNameKey(name))) {
-                members.push({ id: `legacy-member_${encodeURIComponent(projectNameKey(name))}`, name });
-            }
-        });
-        if (Array.isArray(task.tags)) task.tags.forEach((tag: unknown) => {
-            if (typeof tag === 'string' && tag.trim() && tag.trim().length <= 30) tags.add(projectNameKey(tag));
-        });
-    });
-    return { ...input, extensions: { ...input.extensions, project: {
-        version: 1, id: `legacy-project_${encodeURIComponent(String(input.meta?.createdAt || ''))}_${encodeURIComponent(String((input.board?.settings as { title?: string })?.title || ''))}`, description: '', status: null, members, tags: [...tags]
-    } satisfies ProjectData } };
+    return { ...input, extensions: { ...input.extensions, project: createProjectData() } };
 }
 
 export function getProjectData(data: LooseBoardData): ProjectData {
-    return parseProjectData(migrateProjectData(data).extensions?.project)!;
+    return parseProjectData(ensureProjectData(data).extensions?.project)!;
 }
 
 /** All write paths use this gate, not just the task editor. */

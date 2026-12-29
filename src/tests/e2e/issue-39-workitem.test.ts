@@ -17,28 +17,25 @@ test('an attachment can be the first change to an imported legacy project', asyn
 });
 
 test('first attachment requests write permission before reading files consumes user activation', async ({ page }) => {
-  await mockImportProjectsPicker(page, [{ fileName: 'imported.board.json', payload: fixture }]);
+  await mockImportProjectsPicker(page, [{ fileName: 'imported', payload: fixture }]);
   await page.evaluate(async () => {
-    const [original] = await window.showOpenFilePicker!();
-    let text = await (await original.getFile()).text();
+    const root = await window.showDirectoryPicker!();
+    const dir = await root.getDirectoryHandle('imported');
+    const original = await dir.getFileHandle('project.json');
     let granted = false;
     let readStarted = false;
     const read = FileReader.prototype.readAsDataURL;
     FileReader.prototype.readAsDataURL = function (file) { readStarted = true; read.call(this, file); };
-    window.showOpenFilePicker = async () => [{
-      name: original.name,
-      async getFile() { return { name: original.name, size: new Blob([text]).size, lastModified: 1, async text() { return text; } }; },
-      async requestPermission(options) {
-        if (options.mode !== 'readwrite' || readStarted || !navigator.userActivation.isActive) throw new DOMException('Write permission requires user activation before reading', 'SecurityError');
-        granted = true;
-        return 'granted';
-      },
-      async createWritable() {
-        // Model the browser's first-write prompt after FileReader has lost activation.
-        if (!granted) throw new DOMException('Write permission requires user activation', 'SecurityError');
-        return { async write(value: string) { text = value; }, async close() {} };
-      }
-    }];
+    const origCreateWritable = original.createWritable.bind(original);
+    original.requestPermission = async (options) => {
+      if (options.mode !== 'readwrite' || readStarted || !navigator.userActivation.isActive) throw new DOMException('Write permission requires user activation before reading', 'SecurityError');
+      granted = true;
+      return 'granted';
+    };
+    original.createWritable = async (options) => {
+      if (!granted) throw new DOMException('Write permission requires user activation', 'SecurityError');
+      return origCreateWritable(options);
+    };
   });
   await page.locator('#importProjectsBtn').click();
   await portfolioCard(page, 'Files and todo').click();
@@ -48,8 +45,20 @@ test('first attachment requests write permission before reading files consumes u
   await (await chooser).setFiles({ name: 'first-change.txt', mimeType: 'text/plain', buffer: Buffer.from('first change after import') });
   await expect(page.locator('#taskAttachmentsEditor')).toHaveAttribute('aria-busy', 'false', { timeout: 10000 });
   const saved = await page.evaluate(async () => {
-    const [handle] = await window.showOpenFilePicker!();
-    return JSON.parse(await (await handle.getFile()).text());
+    const root = await window.showDirectoryPicker!();
+    const dir = await root.getDirectoryHandle('imported');
+    const projectJson = await (await (await dir.getFileHandle('project.json')).getFile()).text();
+    const historyJson = await (await (await dir.getFileHandle('history.json')).getFile()).text();
+    const attachmentsDir = await dir.getDirectoryHandle('attachments');
+    const attachments: Record<string, string> = {};
+    for await (const [name] of attachmentsDir.entries()) {
+      const file = await (await attachmentsDir.getFileHandle(name)).getFile();
+      const bytes = new Uint8Array(await (file as unknown as Blob).arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      attachments[name] = btoa(binary);
+    }
+    return JSON.parse(await window.__teamosReconstructV1Board!(projectJson, historyJson, attachments));
   });
   expect(saved.board.tasks[0].attachments).toHaveLength(4);
   expect(saved.board.tasks[0].attachments[3].dataUrl).toBe(`data:text/plain;base64,${Buffer.from('first change after import').toString('base64')}`);
@@ -58,17 +67,18 @@ test('first attachment requests write permission before reading files consumes u
 
 for (const permission of ['denied', 'error'] as const) {
   test(`first attachment leaves the project unchanged when write permission is ${permission}`, async ({ page }) => {
-    await mockImportProjectsPicker(page, [{ fileName: 'imported.board.json', payload: fixture }]);
-    await page.evaluate(async (permission) => {
-      const [original] = await window.showOpenFilePicker!();
-      window.showOpenFilePicker = async () => [{
-        ...original,
-        async requestPermission() {
-          if (permission === 'error') throw new DOMException('Permission unavailable', 'SecurityError');
-          return 'denied';
-        },
-        async createWritable() { throw new Error('Must not write without permission'); }
-      }];
+    await mockImportProjectsPicker(page, [{ fileName: 'imported', payload: fixture }]);
+    const before = await page.evaluate(async (permission) => {
+      const root = await window.showDirectoryPicker!();
+      const dir = await root.getDirectoryHandle('imported');
+      const original = await dir.getFileHandle('project.json');
+      const initialText = await (await original.getFile()).text();
+      original.requestPermission = async () => {
+        if (permission === 'error') throw new DOMException('Permission unavailable', 'SecurityError');
+        return 'denied';
+      };
+      original.createWritable = async () => { throw new Error('Must not write without permission'); };
+      return initialText;
     }, permission);
     await page.locator('#importProjectsBtn').click();
     await portfolioCard(page, 'Files and todo').click();
@@ -79,11 +89,12 @@ for (const permission of ['denied', 'error'] as const) {
     await answerAppMessage(page, { expectText: permission === 'denied' ? 'Allow changes to the project JSON' : 'Permission unavailable' });
     expect(pickerOpened).toBe(false);
     await expect(page.locator('#detailAttachments tbody tr')).toHaveCount(3);
-    const saved = await page.evaluate(async () => {
-      const [handle] = await window.showOpenFilePicker!();
-      return JSON.parse(await (await handle.getFile()).text());
+    const after = await page.evaluate(async () => {
+      const root = await window.showDirectoryPicker!();
+      const dir = await root.getDirectoryHandle('imported');
+      return (await (await dir.getFileHandle('project.json')).getFile()).text();
     });
-    expect(saved).toEqual(fixture);
+    expect(after).toEqual(before);
   });
 }
 
@@ -98,16 +109,15 @@ test('creation shows details only and saved workitems accept attachments directl
   await page.setInputFiles('#taskAttachmentsInput', { name: 'new.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
   await expect(page.locator('#detailAttachments tbody tr')).toHaveCount(1);
   await expect(page.locator('#detailAttachments')).toContainText('Test user');
-  await waitForBoardWrites(page);
-  expect((await readSavedBoard(page, 'p1')).board.tasks[0].attachments[0].uploadedBy).toBe('Test user');
+  await expect(page.locator('#taskAttachmentsEditor')).toHaveAttribute('aria-busy', 'false');
+  await expect.poll(async () => (await readSavedBoard(page, 'p1')).board.tasks[0]?.attachments?.[0]?.uploadedBy).toBe('Test user');
   await page.getByRole('button', { name: 'Remove attachment new.txt' }).click();
   await answerAppMessage(page, { button: 'Cancel' });
   await expect(page.locator('#detailAttachments tbody tr')).toHaveCount(1);
   await page.getByRole('button', { name: 'Remove attachment new.txt' }).click();
   await answerAppMessage(page, { button: 'Remove' });
   await expect(page.locator('#detailAttachments tbody tr')).toHaveCount(0);
-  await waitForBoardWrites(page);
-  expect((await readSavedBoard(page, 'p1')).board.tasks[0].attachments).toEqual([]);
+  await expect.poll(async () => (await readSavedBoard(page, 'p1')).board.tasks[0].attachments).toEqual([]);
 });
 
 for (const entryPoint of ['details', 'card']) {
@@ -136,11 +146,11 @@ for (const entryPoint of ['details', 'card']) {
     await expect(page.locator('#detailAttachments .detail-attachment-name')).toHaveText(['new.txt', 'middle.txt', 'old.txt']);
     await page.setInputFiles('#taskAttachmentsInput', { name: 'after-edit.txt', mimeType: 'text/plain', buffer: Buffer.from('after edit') });
     await expect(page.locator('#detailAttachments tbody tr')).toHaveCount(4);
-    await waitForBoardWrites(page);
-    expect((await readSavedBoard(page, 'p1')).board.tasks[0].attachments).toHaveLength(4);
+    await expect(page.locator('#taskAttachmentsEditor')).toHaveAttribute('aria-busy', 'false');
+    await expect.poll(async () => (await readSavedBoard(page, 'p1')).board.tasks[0].attachments.length).toBe(4);
     await page.getByRole('button', { name: 'Remove attachment after-edit.txt' }).click();
     await answerAppMessage(page, { button: 'Remove' });
-    await waitForBoardWrites(page);
+    await expect.poll(async () => (await readSavedBoard(page, 'p1')).board.tasks[0].attachments.length).toBe(3);
     expect((await readSavedBoard(page, 'p1')).board.tasks[0].attachments).toEqual(originalAttachments);
   });
 }
