@@ -107,7 +107,7 @@ export function App() {
     const { theme } = useTheme();
     const { showTimeline, setShowTimeline } = useAppSettings();
     const { t } = useI18n();
-    const fileDropActive = usePortfolioFileIntegration();
+    usePortfolioFileIntegration();
 
     const viewMode = useAppStore((state) => state.selectedPortfolioViewMode);
     const hasBoards = useAppStore((state) => state.portfolioBoards.length > 0);
@@ -138,7 +138,7 @@ export function App() {
             <AppHeader theme={theme} />
             {/* Hidden, not unmounted, while the documentation is open: the
                 workspace keeps its selection, view, filters and drafts. */}
-            <main className={`view${fileDropActive ? ' file-drop-active' : ''}`} id="portfolioView" aria-labelledby="appTitle" hidden={docsOpen}>
+            <main className="view" id="portfolioView" aria-labelledby="appTitle" hidden={docsOpen}>
                 <div className="view-main" id="portfolioMain" tabIndex={-1}>
                     {hasBoards && <PortfolioToolbar />}
                     <div className={`portfolio-board-wrap${hasBoards ? '' : ' is-empty'}${tableActive || controlActive ? ' table-active' : ''}${dashboardActive ? ' dashboard-active' : ''}`} id="portfolioBoardWrap">
@@ -160,7 +160,6 @@ export function App() {
                         </>}
                     </div>
                 </div>
-                <div className="file-drop-overlay" id="portfolioDropOverlay" aria-hidden="true">{t('app.dropProjectFiles')}</div>
             </main>
             <MountOnFirstOpen active={docsOpen} fallback={<main className="docs-view" id="docsView" hidden={!docsOpen} />}>
                 <DocsView />

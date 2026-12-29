@@ -1,6 +1,6 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, openTaskEditor, readSavedBoard, setTimelineSlider } from '../support/portfolio';
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 
 
 test('multi-field saves form one read-only history operation; filters and tabs preserve the project', async ({ page }) => {
@@ -31,7 +31,7 @@ test('multi-field saves form one read-only history operation; filters and tabs p
 
 for (const language of ['en', 'pt'] as const) {
     test(`history titles count the complete grouped operation and preserve specific operations (${language})`, async ({ page }) => {
-        const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-6.board.json', 'utf8'));
+        const fixture = loadV1Fixture('tests/fixtures/manual/us-6');
         const baseline = fixture.extensions.timeline.events[0];
         const initialTask = baseline.snapshot.board.tasks[0];
         baseline.snapshot.board.tasks = baseline.snapshot.board.tasks.filter((task: { id: number }) => task.id !== 601);
@@ -83,7 +83,7 @@ for (const language of ['en', 'pt'] as const) {
 }
 
 test('historical history uses the canonical position even with equal or inverted timestamps', async ({ page }) => {
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-6.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-6');
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await showTimeline(page);
@@ -101,7 +101,7 @@ test('historical history uses the canonical position even with equal or inverted
 });
 
 test('read-only partial files show evidence limits and do not invent an author', async ({ page }) => {
-    const fixture = JSON.parse(readFileSync('tests/fixtures/us-6-partial.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/us-6-partial');
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: false, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await portfolioCard(page, 'Partial item').click();

@@ -6,7 +6,7 @@ export type BoardFileHandle = {
     name: string;
     getFile(): Promise<BoardFile>;
     createWritable(options?: { keepExistingData?: boolean }): Promise<BoardWritable>;
-    requestPermission?(options: { mode: 'readwrite' }): Promise<PermissionState>;
+    requestPermission?(options: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
     isSameEntry?(other: unknown): Promise<boolean>;
 };
 
@@ -16,5 +16,5 @@ export type ProjectDirectoryHandle = {
     getFileHandle(name: string, options?: { create?: boolean }): Promise<BoardFileHandle>;
     getDirectoryHandle(name: string, options?: { create?: boolean }): Promise<ProjectDirectoryHandle>;
     entries(): AsyncIterableIterator<[string, { kind: 'file' | 'directory'; name: string }]>;
-    requestPermission?(options: { mode: 'readwrite' }): Promise<PermissionState>;
+    requestPermission?(options: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
 };

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it, vi } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { validateBoardData } from '../../src/domain/board';
@@ -7,7 +7,7 @@ import { dashboardHistorySummary, dashboardMetrics, dashboardPlanning, dashboard
 import type { BoardData } from '../../src/domain/types';
 import { createAppStore } from '../../src/features/portfolio/state/store';
 
-const fixture = (): BoardData => JSON.parse(readFileSync('tests/fixtures/manual/us-9.board.json', 'utf8'));
+const fixture = (): BoardData => loadV1Fixture('tests/fixtures/manual/us-9');
 const ids = (tasks: { id: number }[]) => tasks.map((task) => task.id);
 
 describe('project dashboard', () => {

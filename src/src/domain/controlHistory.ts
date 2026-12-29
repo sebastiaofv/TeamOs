@@ -36,7 +36,10 @@ const records = (state: unknown) => (state as LooseBoardData | undefined)?.exten
 export function retainControlContext(target: BoardData, source: LooseBoardData, events: readonly TimelineEvent[] = []): void {
     const comments = new Map<string, { recordId: string; comment: ControlComment }>();
     const history = new Map<string, Map<string, ControlHistory>>();
+    let highestLastNumber = Math.max(records(target)?.lastNumber || 0, records(source)?.lastNumber || 0);
     const include = (state: LooseBoardData | undefined) => {
+        const control = records(state);
+        if (control && control.lastNumber > highestLastNumber) highestLastNumber = control.lastNumber;
         for (const item of state?.extensions?.controlComments as BoardData['extensions']['controlComments'] || []) comments.set(`${item.recordId}:${item.comment.id}`, item);
         const addHistory = (id: string, entries: readonly ControlHistory[]) => {
             let stored = history.get(id);
@@ -44,13 +47,17 @@ export function retainControlContext(target: BoardData, source: LooseBoardData, 
             entries.forEach((entry) => stored.set(entry.id, entry));
         };
         for (const [id, entries] of Object.entries(state?.extensions?.controlRecordHistory as BoardData['extensions']['controlRecordHistory'] || {})) addHistory(id, entries);
-        for (const record of records(state)?.records || []) {
+        for (const record of control?.records || []) {
             record.comments.forEach((comment) => comments.set(`${record.id}:${comment.id}`, { recordId: record.id, comment }));
             addHistory(record.id, record.history);
         }
     };
     events.forEach((event) => include(event.snapshot));
     include(source); include(target);
+    if (highestLastNumber > (records(target)?.lastNumber || 0)) {
+        const current = records(target);
+        target.extensions.projectControl = current ? { ...current, lastNumber: highestLastNumber } : { version: 3, lastNumber: highestLastNumber, records: [] };
+    }
     if (comments.size) target.extensions.controlComments = [...comments.values()];
     if (history.size) target.extensions.controlRecordHistory = Object.fromEntries([...history].map(([id, entries]) => [id, [...entries.values()]]));
 }

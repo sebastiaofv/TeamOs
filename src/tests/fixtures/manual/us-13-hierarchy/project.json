@@ -1,0 +1,492 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-01T09:00:00.000Z",
+    "updatedAt": "2026-10-01T09:00:00.000Z"
+  },
+  "project": {
+    "id": "us13-hierarchy",
+    "title": "US-13 · Hierarquia",
+    "acronym": "HIR",
+    "productName": "House",
+    "description": "Navegação após criação, tabelas hierárquicas e movimento de descendentes.",
+    "status": "active",
+    "tags": [
+      "feature"
+    ],
+    "members": [
+      {
+        "id": "person-1",
+        "name": "Ana"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "A fazer",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "Em curso",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Concluído",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "A fazer",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "Em curso",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Concluído",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 3701,
+      "permanentId": "us13:hierarchy:3701",
+      "displayId": "HIR-EP-3701",
+      "type": "epic",
+      "title": "Entrega do produto",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "to-do",
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "dueDate": "2026-11-15",
+      "phaseMode": "explicit",
+      "phaseId": "exterior",
+      "milestoneMode": "explicit",
+      "milestoneId": "handover",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "attachments": [],
+      "objective": "Entregar o produto com rastreabilidade.",
+      "scope": "Planeamento e execução do lançamento.",
+      "businessValue": "Organização clara do trabalho.",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3702,
+      "permanentId": "us13:hierarchy:3702",
+      "displayId": "HIR-US-3702",
+      "type": "story",
+      "title": "Preparar lançamento",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "to-do",
+      "parentId": 3701,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-11-15",
+      "sprintId": "sprint-1",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "Os resultados acordados estão disponíveis e validados.",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3703,
+      "permanentId": "us13:hierarchy:3703",
+      "displayId": "HIR-TK-3703",
+      "type": "task",
+      "title": "Preparar documentação",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "to-do",
+      "parentId": 3702,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-11-15",
+      "sprintId": "sprint-1",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3704,
+      "permanentId": "us13:hierarchy:3704",
+      "displayId": "HIR-TK-3704",
+      "type": "task",
+      "title": "Rever acessibilidade",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "backlog",
+      "parentId": 3702,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-11-15",
+      "sprintId": "sprint-1",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3705,
+      "permanentId": "us13:hierarchy:3705",
+      "displayId": "HIR-TK-3705",
+      "type": "task",
+      "title": "Configurar ambiente",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "to-do",
+      "parentId": 3701,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-11-15",
+      "sprintId": null,
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3706,
+      "permanentId": "us13:hierarchy:3706",
+      "displayId": "HIR-TK-3706",
+      "type": "task",
+      "title": "Task independente",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-11-15",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "exterior",
+      "milestoneMode": "explicit",
+      "milestoneId": "handover",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3707,
+      "permanentId": "us13:hierarchy:3707",
+      "displayId": "HIR-BG-3707",
+      "type": "bug",
+      "title": "Corrigir navegação",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-11-15",
+      "sprintId": "sprint-1",
+      "phaseMode": "explicit",
+      "phaseId": "exterior",
+      "milestoneMode": "explicit",
+      "milestoneId": "handover",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "stepsToReproduce": "",
+      "expectedResult": "",
+      "actualResult": "",
+      "environment": "",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3708,
+      "permanentId": "us13:hierarchy:3708",
+      "displayId": "HIR-EP-3708",
+      "type": "epic",
+      "title": "Movimento bloqueado",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "to-do",
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "dueDate": "2026-11-15",
+      "phaseMode": "explicit",
+      "phaseId": "exterior",
+      "milestoneMode": "explicit",
+      "milestoneId": "handover",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "attachments": [],
+      "objective": "Entregar o produto com rastreabilidade.",
+      "scope": "Planeamento e execução do lançamento.",
+      "businessValue": "Organização clara do trabalho.",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3709,
+      "permanentId": "us13:hierarchy:3709",
+      "displayId": "HIR-US-3709",
+      "type": "story",
+      "title": "Story com execução iniciada",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "to-do",
+      "parentId": 3708,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-11-15",
+      "sprintId": null,
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "Os resultados acordados estão disponíveis e validados.",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 3710,
+      "permanentId": "us13:hierarchy:3710",
+      "displayId": "HIR-TK-3710",
+      "type": "task",
+      "title": "Task em curso impede movimento",
+      "description": "Dados fictícios para rever os comentários da US-13.",
+      "status": "doing",
+      "parentId": 3709,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-11-15",
+      "sprintId": null,
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "handover",
+        "title": "Entrega",
+        "dueDate": "2026-11-15"
+      }
+    ],
+    "phases": [
+      {
+        "id": "structure",
+        "title": "Estrutura",
+        "startDate": "2026-10-01",
+        "endDate": "2026-11-30"
+      },
+      {
+        "id": "exterior",
+        "title": "Exterior",
+        "parentId": "structure",
+        "startDate": "2026-10-01",
+        "endDate": "2026-11-30"
+      }
+    ],
+    "sprints": [
+      {
+        "id": "sprint-1",
+        "title": "Sprint de construção",
+        "startDate": "2026-10-26",
+        "endDate": "2026-11-06",
+        "status": "done"
+      }
+    ],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 3710
+      },
+      "sprints": {
+        "lastNumber": 1
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [
+      {
+        "sprintId": "sprint-1",
+        "number": 1,
+        "createdAt": null
+      }
+    ],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

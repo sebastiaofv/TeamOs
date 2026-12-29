@@ -159,11 +159,6 @@ export function getBoardTagSuggestions(boardData: LooseBoardData | null | undefi
     return Array.from(all).sort();
 }
 
-export function isAcceptedLegacyAssigneeValue(value: unknown): boolean {
-    return typeof value === 'string'
-        || (Array.isArray(value) && value.every((name) => typeof name === 'string'));
-}
-
 export function nextTaskIdForBoard(boardRecord: BoardRecordLike): number {
     const reserved = reservedTaskHighWaterMark(boardRecord?.data);
     if (reserved >= Number.MAX_SAFE_INTEGER) throw new Error('No more safe workitem IDs are available in this project.');

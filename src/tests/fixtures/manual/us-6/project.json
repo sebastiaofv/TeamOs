@@ -1,0 +1,282 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-19T09:00:00.000Z",
+    "updatedAt": "2026-10-19T11:00:00.000Z"
+  },
+  "project": {
+    "id": "project_us_6_local_workitem_history",
+    "title": "US-6 · Local workitem history",
+    "description": "",
+    "status": null,
+    "tags": [],
+    "members": [
+      {
+        "id": "member_ana",
+        "name": "Ana"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "Ready",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "Doing",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Current delivery name",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "Ready",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "Doing",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Current delivery name",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 601,
+      "permanentId": "workitem:project_us_6_local_workitem_history:601:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Release ready",
+      "description": "Clarified acceptance",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-19T10:00:00.000Z"
+    },
+    {
+      "id": 602,
+      "permanentId": "workitem:project_us_6_local_workitem_history:602:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Archived investigation",
+      "description": "Available with the archive filter.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-19T11:00:00.000Z"
+    },
+    {
+      "id": 603,
+      "permanentId": "workitem:project_us_6_local_workitem_history:603:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Initial snapshot only",
+      "description": "No creation or edits are invented.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "release",
+        "title": "Release at date",
+        "dueDate": "2026-11-01"
+      }
+    ],
+    "phases": [
+      {
+        "id": "build",
+        "title": "Build at date",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-30"
+      }
+    ],
+    "sprints": [],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": [
+      {
+        "id": "block601",
+        "date": "2026-10-19",
+        "start": "09:00",
+        "end": "10:00",
+        "workitemId": 601
+      }
+    ]
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 603
+      },
+      "sprints": {
+        "lastNumber": 0
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [],
+    "storage": {
+      "baselineEventId": "us6-baseline",
+      "checkpointBytes": 3577,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

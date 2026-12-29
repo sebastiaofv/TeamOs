@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it } from 'vitest';
 import { validateBoardData } from '../../src/domain/board';
 import { serializeBoardDataFromObject } from '../../src/domain/serialize';
@@ -6,22 +6,13 @@ import { normalizeRoadmapExtension } from '../../src/domain/roadmap';
 import { layoutMilestones, MILESTONE_MARKER_WIDTH, MILESTONE_COLORS, milestoneColor, nextMilestoneColor } from '../../src/domain/milestonePresentation';
 
 describe('milestone colours and compatibility', () => {
-    it.each([1, 2, 3])('migrates v%i without changing work, IDs or historical events', (version) => {
-        const board = JSON.parse(readFileSync('tests/fixtures/manual/us-5.board.json', 'utf8'));
+    it.each([1, 2, 3, 4])('rejects legacy roadmap version %i', (version) => {
+        const board = loadV1Fixture('tests/fixtures/manual/us-5');
         board.extensions.roadmap.version = version;
-        board.extensions.roadmap.milestones.forEach((item: { color?: string }) => delete item.color);
-        board.extensions.roadmap.phases.forEach((item: { color?: string }) => delete item.color);
-        const original = structuredClone(board);
-        const saved = serializeBoardDataFromObject(board);
-        validateBoardData(saved);
-        expect(saved.extensions.roadmap).toEqual(normalizeRoadmapExtension(original.extensions.roadmap));
-        expect(saved.board.tasks.map((task) => [task.id, task.phaseId, task.milestoneId, task.sprintId, task.status])).toEqual(
-            original.board.tasks.map((task: { id: number; phaseId?: string; milestoneId?: string; sprintId?: string; status: string }) => [task.id, task.phaseId || '', task.milestoneId || '', task.sprintId || '', task.status]));
-        expect(saved.extensions.timeline).toEqual(original.extensions.timeline);
-        expect(board).toEqual(original);
+        expect(normalizeRoadmapExtension(board.extensions.roadmap)).toBeNull();
     });
     it('round-trips the coloured board and rejects unsupported colours', () => {
-        const board = JSON.parse(readFileSync('tests/fixtures/manual/us-5.board.json', 'utf8'));
+        const board = loadV1Fixture('tests/fixtures/manual/us-5');
         const saved = serializeBoardDataFromObject(board); validateBoardData(saved);
         expect(serializeBoardDataFromObject(saved).extensions.roadmap).toEqual(normalizeRoadmapExtension(board.extensions.roadmap));
         board.extensions.roadmap.milestones[0].color = 'invalid';

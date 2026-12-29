@@ -97,7 +97,7 @@ describe('portfolio mutation actions', () => {
     const alert = vi.fn();
     const { actions, store, enqueueSave } = createActions({ openDialogFn, alert });
     const board = createBoard();
-    board.data.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [
+    board.data.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [
       { id: 'done', title: 'Finished sprint', startDate: '2000-01-01', endDate: '2000-01-14' },
       { id: 'target', title: 'Planned sprint', startDate: '2099-01-01', endDate: '2099-01-14' }
     ] };
@@ -122,7 +122,7 @@ describe('portfolio mutation actions', () => {
       const { actions, store, enqueueSave, markDirty } = createActions({ alert });
       const board = createBoard();
       board.data.board.tasks.push({ ...board.data.board.tasks[0], id: 2, title: 'Second item' });
-      board.data.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [
+      board.data.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [
         { id: 'target', title: 'Target', startDate: '2099-01-01', endDate: '2099-01-14' }
       ] };
       store.setState({ portfolioBoards: [fromAny(board)] });
@@ -157,7 +157,7 @@ describe('portfolio mutation actions', () => {
     const board = createBoard();
     board.data.board.tasks.push({ ...board.data.board.tasks[0], id: 2, title: 'Second item', status: 'doing' },
       { ...board.data.board.tasks[0], id: 3, title: 'Board selection' });
-    board.data.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [
+    board.data.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [
       { id: 'target', title: 'Existing sprint', startDate: '2099-01-01', endDate: '2099-01-14' }
     ] };
     store.setState({ portfolioBoards: [fromAny(board)] });

@@ -1,10 +1,10 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { showTimeline, toggleTheme, gotoApp, seedPortfolioBoards, readSavedBoard, answerAppMessage } from '../support/portfolio';
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 
 
 async function seed(page: Page, writable = true) {
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-5.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-5');
     await page.clock.setFixedTime(new Date('2026-10-19T12:00:00Z'));
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: writable, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
@@ -159,7 +159,7 @@ test('leaf workitem tables omit perspective controls and the User Story column',
     expect(await ids(work)).toEqual([501, 502]);
     await expect(work.locator('.roadmap-perspectives, .table-summary')).toHaveCount(0);
     await expect(work.getByRole('columnheader', { name: 'User Story', exact: true })).toHaveCount(0);
-    expect((await readSavedBoard(page, 'p')).extensions.timeline).toBeUndefined();
+    expect((await readSavedBoard(page, 'p')).extensions.timeline.events.map((event: { kind: string }) => event.kind)).toEqual(['board.baseline']);
 });
 
 test('phase detail navigation preserves zoom, width, selection and scroll', async ({ page }) => {

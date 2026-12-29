@@ -45,13 +45,11 @@ export type ProjectStorageMetadata = {
     version: 1;
     baselineEventId: string;
     historyTransactionId?: string;
-    legacyFileName?: string;
-    convertedFromHash?: string;
     checkpointBytes?: number;
     patchBytes?: number;
 };
 type ProjectFileMeta = { schemaVersion: 1; appId: string; revision: number; createdAt: string; updatedAt: string };
-type ProjectFileProject = Omit<ProjectData, 'version'> & { title: string; derived?: true };
+type ProjectFileProject = Omit<ProjectData, 'version'> & { title: string };
 type ProjectFileWorkflow = {
     technical: Omit<Workflow, 'version'>;
     functional: Omit<Workflow, 'version'>;
@@ -101,8 +99,8 @@ const persistedPlanningMode = (mode: Task['phaseMode'], id: string) => (mode ===
 
 export const isProjectFileV1 = (raw: unknown): raw is ProjectFileV1 =>
     isRecord(raw) && isRecord(raw.meta) && raw.meta.schemaVersion === PROJECT_FILE_SCHEMA_VERSION
+    && raw.meta.appId === BOARD_APP_ID
     && Array.isArray(raw.workitems) && !('board' in raw);
-export const isLegacyProjectFile = (raw: unknown): boolean => isRecord(raw) && 'board' in raw && !('workitems' in raw);
 
 function memberIndex(members: readonly ProjectMember[]): MemberIndex {
     return {
@@ -258,7 +256,6 @@ export function controlToFile(record: ControlRecord, index: MemberIndex): Contro
         related: record.related,
         dueDate: emptyToNull(record.dueDate),
         ...typeFields,
-        ...(record.legacyWorkitemIds ? { legacyWorkitemIds: record.legacyWorkitemIds } : {}),
         createdAt: record.createdAt,
         updatedAt: record.updatedAt
     };
@@ -291,8 +288,7 @@ export function controlFromFile(value: Rec, index: MemberIndex, comments: Contro
         createdAt: value.createdAt,
         updatedAt: value.updatedAt,
         comments,
-        history: [],
-        ...(value.legacyWorkitemIds ? { legacyWorkitemIds: value.legacyWorkitemIds } : {})
+        history: []
     };
 }
 
@@ -503,8 +499,7 @@ function projectBlockToFile(project: ProjectData, members: ProjectMember[], titl
 }
 
 export function projectBlockFromFile(block: Rec | ProjectFileProject): { project: ProjectData; title: string } {
-    const { title, derived: _derived, ...project } = block as ProjectFileProject;
-    void _derived;
+    const { title, ...project } = block as ProjectFileProject;
     return { project: { version: 1, ...project }, title };
 }
 
@@ -714,8 +709,6 @@ export function fromProjectFile(file: ProjectFileV1 | ProjectCheckpoint): BoardD
         ...(file.views?.board ? { boardView: boardViewFromFile(file.views.board.hiddenStateIds) } : {}),
         ...systemFromFile(system)
     };
-    // A checkpoint taken before projects existed: replay keeps deriving members, as it always has.
-    if (file.project.derived) delete extensions.project;
     const columns = (workflow.workflow as Workflow).states.map((state) => ({ status: state.id, title: state.name }));
     return {
         meta: {
@@ -730,12 +723,12 @@ export function fromProjectFile(file: ProjectFileV1 | ProjectCheckpoint): BoardD
     };
 }
 
-/** Parse any project text: v1 becomes runtime, older shapes pass through to the legacy path. */
-export function parseProjectText(text: string): unknown {
+/** Parse persisted project.json strictly in TeamOS format v1. */
+export function parseProjectText(text: string): BoardData {
     const raw: unknown = JSON.parse(text);
     if (isRecord(raw) && 'board' in raw && 'workitems' in raw) throw new Error('Ambiguous project file: it contains both board and workitems.');
-    if (isRecord(raw) && Array.isArray(raw.workitems) && !isProjectFileV1(raw)) throw new Error('Unsupported project file version.');
-    return isProjectFileV1(raw) ? fromProjectFile(attachmentsFromHashes(raw, String(raw.project.id))) : raw;
+    if (!isProjectFileV1(raw)) throw new Error('Unsupported project.json format. Expected TeamOS project format v1.');
+    return fromProjectFile(attachmentsFromHashes(raw, String(raw.project.id)));
 }
 
 const SHA256 = /^[a-f0-9]{64}$/;

@@ -30,7 +30,7 @@ describe('preconfigured table views', () => {
 
   it('lists sprints newest-created first, regardless of planning dates, names or array order', () => {
     const board = createEmptyProjectData('Project');
-    board.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [
+    board.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [
       { id: 'second', title: 'Second', startDate: '2026-12-01', endDate: '2026-12-14' },
       { id: 'first', title: 'First', startDate: '2026-10-01', endDate: '2026-10-14' },
       { id: 'third', title: 'Third', startDate: '2026-01-01', endDate: '2026-01-14' }
@@ -46,7 +46,7 @@ describe('preconfigured table views', () => {
 
   it('groups each sprint independently, derives calendar status and uses all unique members for completeness', () => {
     const board = createEmptyProjectData('Project');
-    board.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [
+    board.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [
       { id: 'past', title: 'Past', startDate: '2026-10-01', endDate: '2026-10-10' },
       { id: 'active', title: 'Active', startDate: '2026-10-12', endDate: '2026-10-26' },
       { id: 'future', title: 'Future', startDate: '2026-11-01', endDate: '2026-11-14' }
@@ -81,7 +81,7 @@ describe('preconfigured table views', () => {
 
   it('includes participating children in the table without counting them twice in Sprint completeness', () => {
     const board = createEmptyProjectData('Project');
-    board.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [{ id: 's', title: 'Sprint', startDate: '2020-01-01', endDate: '2099-12-31' }] };
+    board.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [{ id: 's', title: 'Sprint', startDate: '2020-01-01', endDate: '2099-12-31' }] };
     board.board.tasks = [
       normalizeTask({ id: 1, title: 'Story', type: 'story', status: 'doing', sprintId: 's' }),
       normalizeTask({ id: 2, title: 'Child', type: 'task', parentId: 1, status: 'done', sprintId: 's' }),
@@ -97,7 +97,7 @@ describe('preconfigured table views', () => {
 
 it('keeps a deleted historical Story and its formerly participating Task in the same project hierarchy', () => {
   const board = createEmptyProjectData('Project');
-  board.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [{ id: 'past', title: 'Past', startDate: '2020-01-01', endDate: '2020-01-15' }] };
+  board.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [{ id: 'past', title: 'Past', startDate: '2020-01-01', endDate: '2020-01-15' }] };
   const story = normalizeTask({ id: 1, title: 'Deleted Story', type: 'story', sprintId: 'past' });
   const child = normalizeTask({ id: 2, title: 'Former child', type: 'task', parentId: 1, sprintId: 'past' });
   board.extensions.sprintParticipation = { version: 1, entries: [story, child].map((task) => ({ sprintId: 'past', task, at: '2020-01-15T12:00:00Z' })) };

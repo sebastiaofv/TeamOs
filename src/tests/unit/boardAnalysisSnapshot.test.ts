@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { BoardData, Task } from '../../src/domain/types';
 import { createBoardAnalysisCache, createBoardAnalysisSnapshot, createBoardStateSnapshot, serializeBoardDataFromObject } from '../../src/domain/serialize';
@@ -7,9 +5,10 @@ import { iterateBoardTimeline } from '../../src/domain/timeline';
 import { clearInvalidRoadmapTaskRefs, roadmapTaskRefIds } from '../../src/domain/roadmap';
 import { getWorkflow, statusCategory } from '../../src/domain/workflow';
 import { effectivePlanning, isPlanningUnit } from '../../src/domain/workitems';
+import { listV1FixtureFolders, loadV1Fixture } from '../support/v1Fixtures';
 
-const boards = readdirSync('tests/fixtures/manual').filter((file) => file.endsWith('.json')).flatMap((file) => {
-    try { return [[file, serializeBoardDataFromObject(JSON.parse(readFileSync(join('tests/fixtures/manual', file), 'utf8')))] as const]; } catch { return []; }
+const boards = listV1FixtureFolders('tests/fixtures/manual').flatMap((folder) => {
+    try { return [[folder, serializeBoardDataFromObject(loadV1Fixture(folder))] as const]; } catch { return []; }
 }).filter(([, data]) => data.extensions.timeline?.events[0]?.snapshot?.board);
 
 // Everything transition and scope reports read from a replayed board.
@@ -53,7 +52,7 @@ describe('board analysis snapshots', () => {
 
 describe('roadmap task references', () => {
     it('clears the same invalid references with precomputed ids', () => {
-        const roadmap = { version: 1, phases: [{ id: 'p1', title: 'Phase' }], milestones: [{ id: 'm1', title: 'Milestone' }], sprints: [{ id: 's1', title: 'Sprint' }] };
+        const roadmap = { version: 5, phases: [{ id: 'p1', title: 'Phase' }], milestones: [{ id: 'm1', title: 'Milestone' }], sprints: [{ id: 's1', title: 'Sprint' }] };
         for (const task of [{ phaseId: 'p1', milestoneId: 'm1', sprintId: 's1' }, { phaseId: 'gone', milestoneId: 'gone', sprintId: 'gone' }, { phaseId: '', milestoneId: '', sprintId: '' }]) {
             expect(clearInvalidRoadmapTaskRefs({ ...task }, roadmap, roadmapTaskRefIds(roadmap))).toEqual(clearInvalidRoadmapTaskRefs({ ...task }, roadmap));
         }

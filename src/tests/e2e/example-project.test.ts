@@ -164,7 +164,7 @@ test('the historical example changes Dashboard counts between June and October',
     await expectProjectCount(page, 1);
     await identifyOpenProjects(page);
     await selectPortfolioBoard(page, '— Desenvolvimento da Aplicação');
-    await showTimeline(page);
+    await showTimeline(page, { load: false });
     await page.getByRole('button', { name: 'Load history / timeline', exact: true }).click();
     await page.locator('[data-view-mode="dashboard"]').click();
     console.info('Example: Dashboard opened with the full native history');

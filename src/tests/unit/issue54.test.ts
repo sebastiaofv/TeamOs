@@ -69,7 +69,7 @@ describe('issue 54 agreed planning changes', () => {
         expect(() => validateBoardData(current())).not.toThrow();
     });
 
-    it('maps a legacy Bug to a functional state of the same category and accepts retired severity data', () => {
+    it('drops retired severity data on serialization while keeping valid functional Bug state', () => {
         const { data } = setup();
         const functional = defaultWorkflow();
         functional.states.find((state) => state.id === 'doing')!.id = 'analysis';
@@ -78,8 +78,7 @@ describe('issue 54 agreed planning changes', () => {
         delete functional.transitions.doing;
         for (const state of Object.keys(functional.transitions)) functional.transitions[state] = functional.transitions[state].map((id) => id === 'doing' ? 'analysis' : id);
         data.extensions.functionalWorkflow = functional;
-        delete data.extensions.workflowTypes; // Legacy files predate configurable workflow assignments.
-        data.board.tasks.push(normalizeTask({ id: 9, title: 'Legacy Bug', type: 'bug', status: 'doing', assigneeIds: [], responsibleId: '' }));
+        data.board.tasks.push(normalizeTask({ id: 9, title: 'Bug', type: 'bug', status: 'analysis', assigneeIds: [], responsibleId: '' }));
         data.board.tasks[0].severity = 'critical';
         expect(() => validateBoardData(data)).not.toThrow();
         for (const normalized of [createBoardStateSnapshot(data), serializeBoardDataFromObject(data)]) {

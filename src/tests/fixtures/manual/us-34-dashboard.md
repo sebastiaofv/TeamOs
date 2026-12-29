@@ -1,6 +1,6 @@
 # US-34 — Project Overview redesign
 
-Open `us-9-sections.board.json`, select its project, and open Dashboard (last button in the main navigation). Open the calendar/date range field and set Start date to 24/10/2026 and End date to 31/10/2026.
+Open `us-9-sections/`, select its project, and open Dashboard (last button in the main navigation). Open the calendar/date range field and set Start date to 24/10/2026 and End date to 31/10/2026.
 
 1. Overview and Sprint Analytics sit in the next navigation row. On the right, the compact Visible sections icon precedes the calendar/date range; its field shows both dates separated by a dash. Escape and clicking outside close either menu. No visible Dates label or Snapshot dropdown is present; the information icon explains reporting rules.
 2. Project Overview is the only section. On desktop, project progress and phases occupy the first row; Milestones, Sprint and Epics share the next row. Workitem Status, Activity Summary and Workitem details occupy the following row, in that order. Open risks, deliverables and decisions remain below. Activity Summary and Workitem details are visible by default; the four independent lists are opt-in. Saved visibility/order choices remain shared and Reset to Default restores these defaults.

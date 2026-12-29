@@ -1,12 +1,12 @@
+import { loadV1Fixture } from './v1Fixtures';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { normalizeTask } from '../../src/domain/task';
 import { closeSprint } from '../../src/domain/sprintResults';
 import { appendTimelineEvent, ensureBoardTimelineBaseline } from '../../src/domain/timeline';
 import { createBoardStateSnapshot } from '../../src/domain/serialize';
-import { readFileSync } from 'node:fs';
 
 export function sprintAnalyticsFixture(count = 2) {
-    const base = JSON.parse(readFileSync('tests/fixtures/manual/us-9.board.json', 'utf8'));
+    const base = loadV1Fixture('tests/fixtures/manual/us-9');
     const closures = Array.from({ length: count }, (_, index) => {
         const early = index === 0;
         const id = `closed-${index + 1}`;

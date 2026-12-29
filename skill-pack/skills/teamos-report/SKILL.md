@@ -24,7 +24,7 @@ Read-only status and progress reporting analyst for TeamOS. Pass `--read-only` o
    - `sprint analytics` (per project) — chronological velocity, predictability, utilization, and carryover. Never sum velocity across separate teams/projects.
    - `control list [--all] --pending` — high/medium Risks, pending Decisions, and unaccepted Deliverables.
 3. **Report transparently and concisely:**
-   - Open with reporting dates, included/excluded projects (always citing `discover.errors` and `legacyFiles`), Phase scope (noting that Sprint metrics remain whole-Sprint), and coverage (`period.coverage`, `availableFrom`, `incomplete`). Report missing metrics as **N/A / unavailable**, never zero.
+   - Open with reporting dates, included/excluded projects (always citing `discover.errors`), Phase scope (noting that Sprint metrics remain whole-Sprint), and coverage (`period.coverage`, `availableFrom`, `incomplete`). Report missing metrics as **N/A / unavailable**, never zero.
    - Keep current state separate from changes inside the reporting window (note that an item entering Testing during the window may already be accepted or reopened).
    - Structure cleanly in Markdown: **Executive Summary** (3–5 bullets) → **Period Activity** (with `displayId`s) → **Roadmap & Sprints** → **Blockers, Overdue & Project Control** (table of actions/decisions needed). Treat any requested email as a draft for human review.
 

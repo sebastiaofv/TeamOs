@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeTask } from '../../src/domain/task';
 import { editTaskParticipant, removeTaskParticipant, setTaskResponsible } from '../../src/domain/taskAssignments';
-import { validateBoardData } from '../../src/domain/board';
+import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
 import { serializeBoardDataFromObject } from '../../src/domain/serialize';
-import { readFileSync } from 'node:fs';
-import { captureTaskTimelineSnapshot, recordTaskTimelineEvent, reconstructBoardStateFromTimeline } from '../../src/domain/timeline';
+import { captureTaskTimelineSnapshot, ensureBoardTimelineBaseline, recordTaskTimelineEvent, reconstructBoardStateFromTimeline } from '../../src/domain/timeline';
 import { personNameFilter, NO_PERSON_FILTER } from '../../src/domain/peopleFilters';
 import { DEFAULT_PORTFOLIO_FILTERS, taskMatchesPortfolioFilters } from '../../src/domain/portfolioFilters';
+
+function v1AssignmentsProject() {
+  const data = createEmptyProjectData('Assignments', 'ASGN');
+  data.extensions.project!.members = [{ id: 'ana', name: 'Ana' }, { id: 'rui', name: 'Rui' }, { id: 'marta', name: 'Marta' }];
+  data.board.tasks = [normalizeTask({ id: 17, title: 'Plan', assignees: ['Ana', 'Rui'], assigneeIds: ['ana', 'rui'], responsible: '', responsibleId: '' })];
+  ensureBoardTimelineBaseline(data);
+  return data;
+}
 
 describe('workitem participants and responsible person', () => {
   it('selecting, changing and clearing the responsible person preserves participation and status', () => {
@@ -31,25 +38,24 @@ describe('workitem participants and responsible person', () => {
     expect(editTaskParticipant(renamed, 0, '')).toMatchObject({ assignees: ['Ana Silva', 'Rui'], responsible: 'Ana Silva' });
   });
 
-  it('migrates v1 files without choosing a responsible person and round-trips assignments and old history', () => {
-    const input = JSON.parse(readFileSync(new URL('../fixtures/assignments-v1.board.json', import.meta.url), 'utf8'));
+  it('round-trips assignments and rejects responsible people not in participants', () => {
+    const input = v1AssignmentsProject();
     validateBoardData(input);
-    const migrated = serializeBoardDataFromObject(input);
-    expect(migrated.meta.schemaVersion).toBe(6);
-    expect(migrated.board.tasks[0]).toMatchObject({ id: 17, assignees: ['Ana', 'Rui'], responsible: '' });
-    migrated.board.tasks[0] = setTaskResponsible(migrated.board.tasks[0], 'Marta');
-    migrated.extensions.project!.members.push({ id: 'marta', name: 'Marta' });
-    const reopened = serializeBoardDataFromObject(JSON.parse(JSON.stringify(migrated)));
+    const saved = serializeBoardDataFromObject(input);
+    expect(saved.meta.schemaVersion).toBe(1);
+    expect(saved.board.tasks[0]).toMatchObject({ id: 17, assignees: ['Ana', 'Rui'], responsible: '' });
+    saved.board.tasks[0] = setTaskResponsible(saved.board.tasks[0], 'Marta');
+    const reopened = serializeBoardDataFromObject(JSON.parse(JSON.stringify(saved)));
     validateBoardData(reopened);
     expect(reopened.board.tasks[0]).toMatchObject({ assignees: ['Ana', 'Rui', 'Marta'], responsible: 'Marta', responsibleId: 'marta' });
-    expect(reopened.extensions).toMatchObject(input.extensions);
     const invalid = structuredClone(reopened);
     invalid.board.tasks[0].responsible = 'Unknown';
     expect(() => validateBoardData(invalid)).toThrow(/participant/i);
   });
 
-  it('replays assignment changes over a legacy baseline without altering old events', () => {
-    const input = JSON.parse(readFileSync(new URL('../fixtures/assignments-v1.board.json', import.meta.url), 'utf8'));
+  it('replays assignment changes over a v1 baseline without altering old events', () => {
+    const input = v1AssignmentsProject();
+    const baselineEvent = structuredClone(input.extensions.timeline!.events[0]);
     const board = serializeBoardDataFromObject(input);
     const before = captureTaskTimelineSnapshot(board, 17);
     board.board.tasks[0] = setTaskResponsible(board.board.tasks[0], 'Marta');
@@ -57,7 +63,7 @@ describe('workitem participants and responsible person', () => {
     const latest = reconstructBoardStateFromTimeline(board, 1);
     expect(latest.board.tasks[0]).toMatchObject({ assignees: ['Ana', 'Rui', 'Marta'], responsible: 'Marta' });
     expect(reconstructBoardStateFromTimeline(board, 0).board.tasks[0]).toMatchObject({ assignees: ['Ana', 'Rui'], responsible: '' });
-    expect(board.extensions.timeline?.events[0]).toEqual(input.extensions.timeline.events[0]);
+    expect(board.extensions.timeline?.events[0]).toEqual(baselineEvent);
   });
 
   it('treats every free-text name as a name, even names matching filter control values', () => {

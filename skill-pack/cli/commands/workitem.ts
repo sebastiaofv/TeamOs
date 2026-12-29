@@ -208,7 +208,7 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             throw new CliError('INVALID_INPUT', '--limit must be a positive integer.');
         }
 
-        const { mode, targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
+        const { mode, targets, errors } = resolvePortfolioTargets(args.flags);
         if (mode === 'portfolio') {
             if (phaseFilter || milestoneFilter || parentFilter || (sprintFilter && !['backlog', 'none'].includes(sprintFilter.toLowerCase()))) {
                 throw new CliError('INVALID_INPUT', 'With --all, project-specific --phase, --milestone, --parent, and named --sprint filters are not supported (use --sprint backlog|none or specify --project).');
@@ -313,8 +313,7 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
                 total,
                 ...(truncated ? { returned: workitems.length, truncated: true } : {}),
                 workitems,
-                errors,
-                legacyFiles
+                errors
             };
         }
         const loaded = targets[0];

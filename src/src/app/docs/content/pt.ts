@@ -13,7 +13,7 @@ export const DOCS_PT: DocSection[] = [
                 title: 'O que é o TeamOS',
                 summary: 'O TeamOS organiza o trabalho em projetos independentes, planeia-o num roadmap e em sprints e executa-o em boards Kanban — tudo a partir de ficheiros de projeto locais.',
                 blocks: [
-                    { kind: 'p', text: 'O TeamOS é um espaço de planeamento e execução para equipas que trabalham de forma Agile. Cada **projeto** tem a sua própria pasta no computador, com `project.json`, `history.json` e `attachments/`. Os ficheiros antigos `.board.json` continuam suportados. Pode abrir vários projetos ao mesmo tempo, agrupar projetos relacionados num **produto** e trabalhar em todos a partir do mesmo ecrã.' },
+                    { kind: 'p', text: 'O TeamOS é um espaço de planeamento e execução para equipas que trabalham de forma Agile. Cada **projeto** tem a sua própria pasta v1 no computador, com `project.json`, `history.json` e `attachments/`. Pode abrir vários projetos ao mesmo tempo, agrupar projetos relacionados num **produto** e trabalhar em todos a partir do mesmo ecrã.' },
                     { kind: 'p', text: 'Tudo o que acompanha é um **workitem**: um Epic, uma User Story, uma Task ou um Bug. Os workitems avançam por workflows configuráveis, são planeados em fases, marcos e sprints e guardam um histórico local completo das alterações.' },
                     { kind: 'h', text: 'O que pode fazer' },
                     { kind: 'list', items: [
@@ -49,7 +49,7 @@ export const DOCS_PT: DocSection[] = [
             {
                 id: 'start-first-project',
                 title: 'Criar ou abrir um projeto',
-                summary: 'Crie uma pasta de projeto, abra um ou vários projetos pela pasta principal ou importe ficheiros antigos. Autorize leitura e escrita para guardar automaticamente.',
+                summary: 'Crie uma pasta de projeto ou abra um ou vários projetos pela pasta principal. Autorize leitura e escrita para guardar automaticamente.',
                 blocks: [
                     { kind: 'h', text: 'Criar um novo projeto' },
                     { kind: 'steps', items: [
@@ -60,11 +60,10 @@ export const DOCS_PT: DocSection[] = [
                     ] },
                     { kind: 'h', text: 'Abrir projetos existentes' },
                     { kind: 'steps', items: [
-                        'Clique em **Importar projetos** (ou prima [[I]]) e selecione a pasta de um projeto ou uma pasta principal com projetos nas subpastas diretas. Os projetos abertos são mantidos, sem duplicados. Os ficheiros antigos `.board.json` encontrados na pasta selecionada são convertidos em subpastas, preservando os originais.',
-                        'Em alternativa, arraste ficheiros antigos `.board.json` para a janela, para consulta em modo de leitura.',
-                        'Quando o navegador pedir, autorize alterações ao ficheiro para que o projeto possa ser guardado.'
+                        'Clique em **Importar projetos** (ou prima [[I]]) e selecione a pasta de um projeto ou uma pasta principal com projetos nas subpastas diretas. Os projetos abertos são mantidos, sem duplicados.',
+                        'Quando o navegador pedir, autorize alterações à pasta para que o projeto possa ser guardado.'
                     ] },
-                    { kind: 'callout', tone: 'rule', title: 'Regra da aplicação', text: 'Os ficheiros arrastados para a janela não trazem permissão de escrita e abrem em **modo de leitura**: pode navegar e abrir workitems, mas não alterá-los. Use Importar projetos para trabalhar num ficheiro. Consulte [Abrir projetos e modo de leitura](files-open).' },
+                    { kind: 'callout', tone: 'rule', title: 'Regra da aplicação', text: 'As pastas abertas sem permissão de escrita ficam em **modo de leitura**: pode navegar e consultar workitems, mas não alterá-los. Autorize leitura e escrita ao importar para editar e guardar automaticamente. Consulte [Abrir projetos e modo de leitura](files-open).' },
                     { kind: 'p', text: 'A seguir, acrescente membros e etiquetas nas [Definições do projeto](projects-settings) para poder atribuir pessoas e classificar workitems.' }
                 ],
                 related: ['projects-settings', 'files-open', 'start-first-flow']
@@ -240,7 +239,7 @@ export const DOCS_PT: DocSection[] = [
                 title: 'Produtos e projetos independentes',
                 summary: 'Um projeto contém workitems e workflows. Um produto apenas agrupa projetos relacionados.',
                 blocks: [
-                    { kind: 'p', text: 'Um **projeto** é um conjunto independente de workitems com os seus próprios workflows e definições, guardado na sua própria pasta de projeto (ou num ficheiro antigo `.board.json`). Um **produto** é apenas um nome partilhado por vários projetos: não tem workitems nem workflows próprios, nem outros níveis de agrupamento.' },
+                    { kind: 'p', text: 'Um **projeto** é um conjunto independente de workitems com os seus próprios workflows e definições, guardado na sua própria pasta de projeto v1. Um **produto** é apenas um nome partilhado por vários projetos: não tem workitems nem workflows próprios, nem outros níveis de agrupamento.' },
                     { kind: 'steps', items: [
                         'Abra as [Definições do projeto](projects-settings) no seletor de projeto junto ao logo.',
                         'Em **Geral**, introduza o mesmo nome de **Produto** em cada projeto relacionado. Maiúsculas e espaços exteriores são ignorados.',
@@ -446,7 +445,7 @@ export const DOCS_PT: DocSection[] = [
                     ] },
                     { kind: 'h', text: 'Anexos' },
                     { kind: 'list', items: [
-                        'Até 10 ficheiros por workitem ou registo de Controlo do projeto, 10 MiB cada. Nos projetos em pastas, os binários ficam em `attachments/` e são lidos para miniaturas, abertura ou transferência. Os ficheiros antigos continuam a incorporá-los.',
+                        'Até 10 ficheiros por workitem ou registo de Controlo do projeto, 10 MiB cada. Os binários ficam guardados em `attachments/` e são lidos para miniaturas, abertura ou transferência.',
                         'O separador Anexos lista a data de carregamento, o nome do ficheiro e quem o carregou, com **Abrir** para formatos comuns (imagens, PDF, texto, áudio, vídeo) e **Transferir** para todos.'
                     ] },
                     { kind: 'h', text: 'Pull requests' },
@@ -614,7 +613,7 @@ export const DOCS_PT: DocSection[] = [
                     ] },
                     { kind: 'p', text: 'O fecho congela participação, estados, workflows, estimativas, trabalho concluído/transportado e resultados. Unidades de planeamento pendentes perdem a alocação; Stories e Bugs pendentes regressam ao estado Backlog. Repor estados de Tasks depende de **Devolver Tasks pendentes ao Backlog** em [Automatismos](wf-automation). Stories com implementação concluída a aguardar aceitação mantêm o Sprint. Reabrir trabalho, por si só, não remove a alocação.' },
                     { kind: 'p', text: 'Tabela → Sprints mantém a participação registada quando o trabalho atual muda. Os valores do fecho ficam congelados na tabela. Abrir um workitem existente pode mostrar os seus detalhes atuais editáveis; essas alterações não reescrevem o estado do fecho. Edite o Sprint para registar **Revisão do Sprint** e **Retrospetiva do Sprint**; estes campos continuam editáveis após o fecho.' },
-                    { kind: 'callout', tone: 'rule', text: 'Só Sprints Planeados podem ser eliminados. Uma confirmação lista os workitems afetados; eliminar remove a alocação e mantém os estados. Os projetos antigos inferem o estado pelas datas uma vez na migração e passam a guardá-lo explicitamente.' }
+                    { kind: 'callout', tone: 'rule', text: 'Só Sprints Planeados podem ser eliminados. Uma confirmação lista os workitems afetados; eliminar remove a alocação e mantém os estados.' }
                 ],
                 related: ['agile-sprints', 'views-table', 'plan-roadmap']
             },
@@ -736,7 +735,7 @@ export const DOCS_PT: DocSection[] = [
                         ['Decisão', 'Proposta, Aprovada, Rejeitada, Substituída ou Cancelada, com decisor, data e fundamentação.'],
                         ['Entregável', 'Planeado, Em curso, Entregue, Aceite ou Cancelado, com datas prevista, de entrega e de aceitação e um validador.']
                     ] },
-                    { kind: 'p', text: 'Os registos têm IDs como `CHCK-RK-1`, participantes, etiquetas, anexos, comentários e histórico, e podem ser associados a fases e marcos. Ligações antigas a workitems ficam preservadas como metadados arquivados, não como associações ativas. Filtre por Todos, Pendentes, Em atraso ou Pendente de aceitação.' },
+                    { kind: 'p', text: 'Os registos têm IDs como `CHCK-RK-1`, participantes, etiquetas, anexos, comentários e histórico, e podem ser associados a fases e marcos. Filtre por Todos, Pendentes, Em atraso ou Pendente de aceitação.' },
                     { kind: 'list', items: [
                         'Riscos, Decisões e Entregáveis mantêm subseções próprias com o mesmo layout de **Tabela → Todos**. Contagens e seleção ficam à esquerda; pesquisa, ícones de Filtros, Colunas e Exportar CSV, separador e **+ Novo registo** ficam à direita.',
                         'Abra **Filtros** para estado, responsável, associações a fases/milestones e Pendentes, além dos campos de cada tipo: avaliações/nível de risco, decisor/data, ou validador/data prevista/Em atraso/Pendente de aceitação. Os filtros ativos aparecem em etiquetas removíveis.',
@@ -775,14 +774,12 @@ export const DOCS_PT: DocSection[] = [
             {
                 id: 'files-open',
                 title: 'Abrir projetos e modo de leitura',
-                summary: 'Abra pastas para editar, converta ficheiros antigos ou arraste ficheiros antigos para consultar em modo de leitura.',
+                summary: 'Abra pastas de projeto v1 para editar ou consultar em modo de leitura.',
                 blocks: [
                     { kind: 'list', items: [
-                        '**Importar projetos** abre uma pasta de projeto ou uma pasta principal com projetos nas subpastas diretas, com leitura e escrita. Cada projeto exige `project.json`, `history.json` e `attachments/`.',
+                        '**Importar projetos** abre uma pasta de projeto ou uma pasta principal com projetos nas subpastas diretas. Cada pasta de projeto v1 exige `project.json`, `history.json` e `attachments/`.',
                         'Os projetos válidos abrem mesmo que outros sejam inválidos; os erros são apresentados individualmente. Os já carregados mantêm-se e os duplicados são ignorados.',
-                        'Ficheiros antigos `.board.json` diretamente na pasta escolhida são convertidos em subpastas, preservando IDs, histórico e imagens e mantendo os originais. Feche um original aberto antes de importar a cópia convertida.',
-                        'Arrastar ficheiros antigos `.board.json` para a janela abre-os em **modo de leitura**. Arrastar apenas o `project.json` de uma pasta não é uma forma de importação suportada.',
-                        'Se a seleção de pastas não estiver disponível mas a de ficheiros estiver, a aplicação permite criar e abrir ficheiros antigos `.board.json`. Os formatos antigos suportados são migrados sem substituir IDs.'
+                        'Se não for concedida permissão de escrita para uma pasta, o TeamOS abre-a em **modo de leitura** para consulta segura.'
                     ] },
                     { kind: 'p', text: 'Os projetos só de leitura são identificados no seletor. Pode consultar detalhes, histórico, ligações e exportações, mas não editar. Remova um projeto pela sua entrada no seletor junto ao logo; fecha-o na aplicação sem eliminar os ficheiros.' }
                 ],
@@ -914,14 +911,14 @@ export const DOCS_PT: DocSection[] = [
                 summary: 'Respostas curtas a perguntas comuns.',
                 blocks: [
                     { kind: 'terms', items: [
-                        ['Porque não consigo editar um projeto?', 'Ficheiros antigos arrastados e pré-visualizações históricas são só de leitura. Tabelas de Sprints encerrados mostram valores congelados; abrir um workitem existente pode mostrar os detalhes atuais. Use Importar projetos para escrita ou volte a Mais recente. Consulte [Abrir projetos](files-open).'],
+                        ['Porque não consigo editar um projeto?', 'Pastas abertas sem permissão de escrita, o Modo de Leitura e pré-visualizações históricas são só de leitura. Tabelas de Sprints encerrados mostram valores congelados; abrir um workitem existente pode mostrar os detalhes atuais. Use Importar projetos com escrita ou volte a Mais recente. Consulte [Abrir projetos](files-open).'],
                         ['Porque não consigo concluir uma Story ou Bug?', 'As Tasks filhas têm de estar Concluídas, Canceladas ou desassociadas, o workflow tem de permitir a transição e é preciso confirmar a [aceitação funcional](wi-acceptance). Os Critérios são recomendados, mas não obrigatórios.'],
                         ['Todas as Tasks estão Done. Porque é que a Story não está?', 'Implementação concluída e aceitação são distintas. Reveja e aceite explicitamente a Story. Os [automatismos](wf-automation) podem prepará-la para testes, mas nunca aceitá-la.'],
                         ['Porque continua o Sprint Ativo depois da data de fim?', 'O estado é manual. Use Finalizar Sprint no Roadmap ou Tabela → Sprints para registar o fecho e tratar trabalho pendente.'],
                         ['Porque falta um workitem no Board?', 'Verifique a atribuição Técnico/Funcional, Apenas sprints ativos, Sprint e restantes filtros, e colunas ocultas. Desmarque Apenas sprints ativos para incluir trabalho sem Sprint; os Epics consultam-se na Tabela.'],
                         ['Como atribuo uma pessoa que não aparece?', 'Adicione um membro nas [Definições do projeto](projects-people) ou no seletor de identidade do projeto.'],
                         ['Posso mover uma Task para outro projeto?', 'Sim, entre projetos elegíveis do mesmo produto, revendo estados e associações de destino. Consulte [Copiar e mover](projects-transfers).'],
-                        ['Onde estão os dados?', 'Normalmente numa pasta com `project.json`, `history.json` e `attachments/`. Os ficheiros antigos `.board.json` continuam suportados. As preferências ficam no navegador.'],
+                        ['Onde estão os dados?', 'Numa pasta de projeto v1 no computador com `project.json`, `history.json` e `attachments/`. As preferências ficam no navegador.'],
                         ['Alterei algo por engano.', 'Use Desfazer quando disponível, ou pré-visualize e restaure um estado no [histórico](files-history).'],
                         ['O TeamOS calcula velocidade?', 'Regista Story Points opcionais, capacidade manual, créditos únicos de implementação concluída e velocidade congelada no fecho. Os cabeçalhos mostram os totais de pontos; a Análise de sprints do Dashboard apresenta médias e tendências de Sprints concluídos a partir dos resultados congelados. Consulte [Sprints](plan-sprints).']
                     ] }

@@ -19,7 +19,7 @@ function category(field: string): HistoryCategory {
     if (field === 'status') return 'status';
     if (['owner', 'assignees', 'decisionMaker', 'validator'].includes(field)) return 'people';
     if (field.endsWith('Date')) return 'planning';
-    if (field === 'related' || field === 'legacyWorkitemIds') return 'relations';
+    if (field === 'related') return 'relations';
     return 'fields';
 }
 

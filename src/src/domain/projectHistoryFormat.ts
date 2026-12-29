@@ -1,18 +1,16 @@
-// history.json v1: event translation, checkpoint policy and the single legacy conversion.
+// history.json v1: event translation and checkpoint policy.
 
-import { reserveHistoricalControlNumber } from './legacySequences';
 import type { BoardData, LooseBoardData, TimelineEvent } from './types';
 import {
-    fromProjectFile, toProjectCheckpoint, toProjectFile, attachmentsToHashes,
-    type ProjectCheckpoint, type ProjectFileV1, type ProjectStorageMetadata
+    fromProjectFile, toProjectCheckpoint, attachmentsToHashes,
+    type ProjectCheckpoint, type ProjectStorageMetadata
 } from './projectFormat';
 import { diffProjectState, isProjectSnapshot } from './projectPatch';
 import { applyTimelineEventToState } from './timeline';
-import { createBoardStateSnapshot, serializeBoardDataFromObject } from './serialize';
+import { createBoardStateSnapshot } from './serialize';
 import { isRecord } from './util';
-import { allControlReferences, controlReferenceDelta, retainControlContext } from './controlHistory';
+import { allControlReferences, controlReferenceDelta } from './controlHistory';
 import { validateBoardData } from './board';
-import { inheritLegacyTaskIdentities } from './taskIdentity';
 
 type Rec = Record<string, unknown>;
 export const HISTORY_FILE_SCHEMA_VERSION = 1;
@@ -22,8 +20,6 @@ export type Archives = Record<string, { history: { id: string }[] }>;
 export const isHistoryFileV1 = (raw: unknown): raw is Rec & { events: Rec[] } =>
     isRecord(raw) && raw.schemaVersion === HISTORY_FILE_SCHEMA_VERSION && Array.isArray(raw.events)
     && !('timeline' in raw) && !('version' in raw);
-export const isLegacyHistoryFile = (raw: unknown): boolean =>
-    isRecord(raw) && raw.version === 1 && isRecord(raw.timeline) && !('schemaVersion' in raw) && !('events' in raw);
 
 // A merge of two event streams has no reliable replay order; the others reset state outright.
 const MANDATORY_CHECKPOINTS = new Set(['board.baseline', 'board.restored', 'board.reconciled', 'board.converted']);
@@ -48,7 +44,6 @@ const checkpointOf = (state: unknown, context?: LooseBoardData): ProjectCheckpoi
     const snapshot = createBoardStateSnapshot(state);
     const projectId = (context?.extensions?.project as BoardData['extensions']['project'])?.id;
     if (projectId && snapshot.extensions.project) snapshot.extensions.project.id = projectId;
-    inheritLegacyTaskIdentities(snapshot, state as LooseBoardData, context);
     return toProjectCheckpoint(snapshot);
 };
 const byteLength = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
@@ -145,7 +140,6 @@ export function eventToFile(event: TimelineEvent, writer: HistoryWriter): Rec {
     const volumeReached = patchBytes > 0 && writer.patchBytes + patchBytes >= writer.checkpointBytes;
     if (next && (!writer.state || mandatory || volumeReached)) {
         const checkpoint = checkpointOf(next, writer.identityContext);
-        if (!(next as LooseBoardData).extensions?.project) checkpoint.project.derived = true;
         // Preserve the operation's task/changes for lifecycle and history consumers.
         result = boardChange ? { ...common, checkpoint } : { ...result, checkpoint };
         writer.checkpointBytes = byteLength(checkpoint);
@@ -203,59 +197,4 @@ export function serializeHistoryFile(projectId: string, baselineEventId: string,
         `"recordHistory":${recordHistory},`,
         `"transactions":[\n${transactions.map((entry) => JSON.stringify(entry)).join(',\n')}${transactions.length ? '\n' : ''}]}\n`
     ].join('\n');
-}
-
-type LegacyProject = { project: LooseBoardData; events: readonly TimelineEvent[]; archives: Archives; projectHash: string };
-type ConvertedProject = { project: ProjectFileV1; projectText: string; historyText: string; data: BoardData };
-
-/** Pure legacy → v1 step of the folder conversion. Same input, same output. */
-export function convertLegacyProject(input: LegacyProject): ConvertedProject {
-    const raw = input.project;
-    const { projectStorage, ...extensions } = (raw.extensions || {}) as Rec & { projectStorage?: ProjectStorageMetadata };
-    const baselineEventId = input.events[0]?.id || '';
-
-    // Without projectStorage the serializer reserves every number found in the old history.
-    const timeline = { version: 1, baselineEventId, events: input.events };
-    const data = serializeBoardDataFromObject({ ...raw, extensions: { ...extensions, timeline } }, { reuseTimeline: false });
-    data.meta.updatedAt = raw.meta?.updatedAt as string || data.meta.updatedAt;
-    delete data.extensions.timeline;
-    reserveHistoricalControlNumber(data, input.events);
-    retainControlContext(data, raw, input.events);
-
-    // Record histories recovered from old snapshots join those already archived.
-    const archives = { ...input.archives };
-    for (const [id, entries] of Object.entries(data.extensions.controlRecordHistory || {})) {
-        const merged = new Map([...(archives[`control:${id}`]?.history || []), ...entries].map((entry) => [entry.id, entry]));
-        archives[`control:${id}`] = { history: [...merged.values()] };
-    }
-
-    const writer = createHistoryWriter(undefined, undefined, data);
-    const events = input.events.map((event) => eventToFile(event, writer));
-    const lastAt = input.events.at(-1)?.at;
-    if (lastAt) {
-        const converted = {
-            id: `project-converted-${input.projectHash}`,
-            at: lastAt > data.meta.updatedAt ? lastAt : data.meta.updatedAt,
-            kind: 'board.converted',
-            entityType: 'board',
-            entityId: 'board',
-            summary: 'Project converted to format v1',
-            snapshot: createBoardStateSnapshot(data)
-        } as TimelineEvent;
-        events.push(eventToFile(converted, writer));
-    }
-
-    data.extensions.projectStorage = {
-        version: 1,
-        baselineEventId,
-        ...(projectStorage?.legacyFileName ? { legacyFileName: projectStorage.legacyFileName } : {}),
-        convertedFromHash: input.projectHash,
-        checkpointBytes: writer.checkpointBytes,
-        patchBytes: writer.patchBytes
-    };
-    for (const record of data.extensions.projectControl?.records || []) record.history = [];
-    for (const operation of data.extensions.projectTransfers?.operations || []) operation.history = [];
-    const project = attachmentsToHashes(toProjectFile(data));
-    const projectId = data.extensions.project!.id;
-    return { project, projectText: JSON.stringify(project, null, 2), historyText: serializeHistoryFile(projectId, baselineEventId, events, archives), data };
 }

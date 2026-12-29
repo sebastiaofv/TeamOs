@@ -1,41 +1,112 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { buildBoardPayload, gotoApp, renameTaskViaEditor, portfolioCard, openTaskEditor, identifyOpenProjects } from '../support/portfolio';
+import { boardToV1Folder, buildBoardPayload, gotoApp, renameTaskViaEditor, portfolioCard, openTaskEditor, identifyOpenProjects, reconstructBoardFromV1Folder } from '../support/portfolio';
 
 declare global {
     interface Window {
-        __readSharedProject: () => Promise<string>;
-        __writeSharedProject: (text: string) => Promise<void>;
+        __readSharedFile: (name: string) => Promise<string>;
+        __writeSharedFile: (name: string, text: string) => Promise<void>;
     }
 }
 
 function sharedDisk() {
-    let text = JSON.stringify(buildBoardPayload({ title: 'Concurrent project', acronym: 'CON', tasks: [
+    const initial = boardToV1Folder(buildBoardPayload({ title: 'Concurrent project', acronym: 'CON', tasks: [
         { id: 1, title: 'First workitem' }, { id: 2, title: 'Second workitem' }
     ] }));
+    const files: Record<string, string> = {
+        'project.json': initial.projectJson,
+        'history.json': initial.historyJson
+    };
     const writes: string[] = [];
     const failing = new Set<Page>();
     return {
-        read: () => JSON.parse(text), writes, failing,
+        read: () => JSON.parse(reconstructBoardFromV1Folder(files['project.json'], files['history.json'], initial.attachments)),
+        writes,
+        failing,
         async install(context: BrowserContext) {
-            await context.exposeBinding('__readSharedProject', () => text);
-            await context.exposeBinding('__writeSharedProject', async ({ page }, next: string) => {
-                if (failing.delete(page)) throw new Error('Simulated write failure');
-                // Expose overlapping writes if the browser lock is omitted.
-                await new Promise((resolve) => setTimeout(resolve, 40));
-                text = next; writes.push(next);
+            await context.exposeBinding('__readSharedFile', (_source, name: string) => files[name] ?? '');
+            await context.exposeBinding('__writeSharedFile', async ({ page }, name: string, next: string) => {
+                if (name === 'project.json' && failing.delete(page)) throw new Error('Simulated write failure');
+                if (name === 'project.json') {
+                    // Expose overlapping writes if the browser lock is omitted.
+                    await new Promise((resolve) => setTimeout(resolve, 40));
+                    files[name] = next;
+                    writes.push(next);
+                } else {
+                    files[name] = next;
+                }
             });
             await context.addInitScript(() => {
-                window.showOpenFilePicker = async () => [{
-                    name: 'shared.board.json',
-                    async getFile() {
-                        const snapshot = await window.__readSharedProject();
-                        return { name: 'shared.board.json', size: snapshot.length, lastModified: 10, async text() { return snapshot; } };
+                const makeHandle = (name: 'project.json' | 'history.json') => {
+                    const handle = {
+                        name,
+                        async isSameEntry(other: unknown) { return other === handle; },
+                        async getFile() {
+                            const snapshot = await window.__readSharedFile(name);
+                            return new File([new TextEncoder().encode(snapshot)], name, { lastModified: 10 });
+                        },
+                        async createWritable(options: { keepExistingData?: boolean } = {}) {
+                            let bytes = options.keepExistingData ? new TextEncoder().encode(await window.__readSharedFile(name)) : new Uint8Array();
+                            let position = 0;
+                            return {
+                                async write(value: string | Blob | BufferSource) {
+                                    const incoming = typeof value === 'string'
+                                        ? new TextEncoder().encode(value)
+                                        : value instanceof Blob
+                                            ? new Uint8Array(await value.arrayBuffer())
+                                            : new Uint8Array(value as ArrayBufferView['buffer']);
+                                    const next = new Uint8Array(Math.max(bytes.length, position + incoming.length));
+                                    next.set(bytes);
+                                    next.set(incoming, position);
+                                    bytes = next;
+                                    position += incoming.length;
+                                },
+                                async seek(next: number) { position = next; },
+                                async truncate(size: number) { bytes = bytes.slice(0, size); },
+                                async close() { await window.__writeSharedFile(name, new TextDecoder().decode(bytes)); }
+                            };
+                        }
+                    };
+                    return handle;
+                };
+                const projectHandle = makeHandle('project.json');
+                const historyHandle = makeHandle('history.json');
+                const attachmentsDir = {
+                    kind: 'directory' as const,
+                    name: 'attachments',
+                    async *entries() {},
+                    async getFileHandle(name: string) { throw new DOMException(`${name}: missing`, 'NotFoundError'); },
+                    async getDirectoryHandle(name: string) { throw new DOMException(`${name}: missing`, 'NotFoundError'); }
+                };
+                const projectDir = {
+                    kind: 'directory' as const,
+                    name: 'shared',
+                    async requestPermission() { return 'granted' as const; },
+                    async *entries(): AsyncGenerator<[string, { name: string; kind: 'file' | 'directory' }]> {
+                        yield ['project.json', { name: 'project.json', kind: 'file' }];
+                        yield ['history.json', { name: 'history.json', kind: 'file' }];
+                        yield ['attachments', { name: 'attachments', kind: 'directory' }];
                     },
-                    async createWritable() {
-                        let contents = '';
-                        return { async write(value: string) { contents = value; }, async close() { await window.__writeSharedProject(contents); } };
+                    async getFileHandle(name: string) {
+                        if (name === 'project.json') return projectHandle;
+                        if (name === 'history.json') return historyHandle;
+                        throw new DOMException(`${name}: missing`, 'NotFoundError');
+                    },
+                    async getDirectoryHandle(name: string) {
+                        if (name === 'attachments') return attachmentsDir;
+                        throw new DOMException(`${name}: missing`, 'NotFoundError');
                     }
-                }];
+                };
+                window.showDirectoryPicker = async () => ({
+                    kind: 'directory',
+                    name: 'shared-root',
+                    async requestPermission() { return 'granted'; },
+                    async *entries() { yield ['shared', { name: 'shared', kind: 'directory' }]; },
+                    async getFileHandle(name) { throw new DOMException(`${name}: missing`, 'NotFoundError'); },
+                    async getDirectoryHandle(name) {
+                        if (name === 'shared') return projectDir;
+                        throw new DOMException(`${name}: missing`, 'NotFoundError');
+                    }
+                });
             });
         }
     };

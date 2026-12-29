@@ -182,23 +182,21 @@ describe('project directory persistence', () => {
         expect(binaries.children.size).toBe(1);
     });
 
-    it('preserves the original legacy JSON and separates control history during migration', async () => {
-        const data = createEmptyProjectData('Migration', 'MIG');
+    it('separates control history into history.json when creating a v1 project folder and rejects loose legacy files', async () => {
+        const data = createEmptyProjectData('Folder Control', 'FCT');
         const risk = newControlRecord('risks'); risk.title = 'A risk';
         saveControlRecord(data, risk, 'Tester');
         ensureBoardTimelineBaseline(data);
-        const original = new MemoryFile('legacy.board.json', JSON.stringify(data));
-        const before = original.text();
-        const imported = await BoardRepository.createRecordFromHandle(original);
+        const loose = new MemoryFile('legacy.board.json', JSON.stringify(data));
+        await expect(BoardRepository.createRecordFromHandle(loose)).rejects.toThrow('Open a v1 project folder');
         const parent = new MemoryDirectory('destination');
-        const handle = await createProjectDirectory(parent, 'migration', imported.data);
-        const directory = await parent.getDirectoryHandle('migration');
+        const handle = await createProjectDirectory(parent, 'folder-control', data);
+        const directory = await parent.getDirectoryHandle('folder-control');
         const current = JSON.parse((await directory.getFileHandle('project.json')).text());
         expect(current.projectControl.records[0]).not.toHaveProperty('history');
         expect(current).not.toHaveProperty('extensions');
         expect(JSON.parse((await directory.getFileHandle('history.json')).text()).recordHistory.control).toHaveProperty(data.extensions.projectControl!.records[0].id);
         expect((await BoardRepository.createRecordFromHandle(handle)).data.extensions.projectControl?.records[0].history).toHaveLength(1);
-        expect(original.text()).toBe(before); expect(original.writes).toBe(0);
     });
 
     it('keeps old history authoritative when a project write fails after staging', async () => {
@@ -298,10 +296,10 @@ describe('project directory persistence', () => {
         expect(await (await resolveAttachmentBlob(source!)).text()).toBe('hello');
     });
 
-    it('does not accept project.json as a loose legacy import', async () => {
+    it('does not accept loose files in createRecordFromFile', async () => {
         const file = new MemoryFile('project.json', JSON.stringify(createEmptyProjectData('Loose')));
-        await expect(BoardRepository.createRecordFromFile({ file: await file.getFile() })).rejects.toThrow('Open the project folder');
-        expect(createPortfolioRecord({ data: createEmptyProjectData('Normal legacy') }).title).toBe('Normal legacy');
+        await expect(BoardRepository.createRecordFromFile({ file: await file.getFile() })).rejects.toThrow('Open a v1 project folder');
+        expect(createPortfolioRecord({ data: createEmptyProjectData('Normal') }).title).toBe('Normal');
     });
 });
 

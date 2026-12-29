@@ -1,9 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BoardData, LooseBoardData, TimelineEvent } from '../../src/domain/types';
+import type { BoardData, TimelineEvent } from '../../src/domain/types';
 import { createEmptyProjectData } from '../../src/domain/board';
-import { createBoardStateSnapshot, hashTextContent, serializeBoardDataFromObject } from '../../src/domain/serialize';
+import { createBoardStateSnapshot, serializeBoardDataFromObject } from '../../src/domain/serialize';
+import { retainControlContext } from '../../src/domain/controlHistory';
 import { appendTimelineEvent, ensureBoardTimelineBaseline, reconstructBoardStateFromTimeline } from '../../src/domain/timeline';
 import { fromProjectFile, parseProjectText, toProjectCheckpoint, toProjectFile, type ProjectFileV1 } from '../../src/domain/projectFormat';
 import { applyProjectPatch, diffProjectState } from '../../src/domain/projectPatch';
@@ -16,11 +15,10 @@ const writeJsonToFileHandle = BoardRepository.writeHandle;
 import { getWorkflow, functionalWorkitemTypes } from '../../src/domain/workflow';
 import { WORKITEM_FIELDS, effectivePlanning, workitemFieldNames, workitemType } from '../../src/domain/workitems';
 import { MemoryDirectory, MemoryFile } from '../support/projectDirectory';
+import { listV1FixtureFolders, loadV1Fixture } from '../support/v1Fixtures';
 
-const boardFiles = readdirSync('tests/fixtures/manual').filter((name) => name.endsWith('.board.json')).map((name) => join('tests/fixtures/manual', name));
-const fixtureBoards = readdirSync('tests/fixtures').filter((name) => name.endsWith('.board.json')).map((name) => join('tests/fixtures', name));
-const fixtures = [...boardFiles, ...fixtureBoards, 'tests/fixtures/manual/us-25/migration/legacy.board.json', 'tests/fixtures/project-control-v1.json', 'tests/fixtures/project-control-v2.json'];
-const load = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as LooseBoardData;
+const fixtures = [...listV1FixtureFolders('tests/fixtures/manual'), ...listV1FixtureFolders('tests/fixtures')];
+const load = (path: string) => loadV1Fixture(path);
 const runtime = (path: string) => { const data = serializeBoardDataFromObject(load(path)); data.extensions.projectStorage = { version: 1, baselineEventId: '' }; return data; };
 const roundTrip = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
@@ -140,61 +138,23 @@ describe('history v1', () => {
 });
 
 describe('project folder conversion', () => {
-    const legacyFolder = (path = 'tests/fixtures/legacy/folder-v6/alpha') => {
+    const legacyFolder = () => {
         const directory = new MemoryDirectory('alpha');
-        directory.children.set('project.json', new MemoryFile('project.json', readFileSync(join(path, 'project.json'), 'utf8')));
-        directory.children.set('history.json', new MemoryFile('history.json', readFileSync(join(path, 'history.json'), 'utf8')));
+        directory.children.set('project.json', new MemoryFile('project.json', JSON.stringify({ meta: { schemaVersion: 6, appId: 'teamos-kanban' }, board: { columns: [], tasks: [], settings: { title: 'Legacy' } }, extensions: {} })));
+        directory.children.set('history.json', new MemoryFile('history.json', JSON.stringify({ version: 1, timeline: { version: 1, baselineEventId: 'b1', events: [] }, archives: {} })));
         directory.children.set('attachments', new MemoryDirectory('attachments'));
         return directory;
     };
     const text = (directory: MemoryDirectory, name: string) => (directory.children.get(name) as MemoryFile).text();
     afterEach(() => { /* MemoryDirectory instances are local to each test. */ });
 
-    it('converts once, keeps a verified backup, and preserves ids and history', async () => {
+    it('rejects legacy schema-6 project folders without modifying files or creating a backup', async () => {
         const directory = legacyFolder();
         const project = text(directory, 'project.json'), history = text(directory, 'history.json');
-        const before = (JSON.parse(project) as BoardData);
-        const handle = await openProjectDirectory(directory);
-        const backup = await (await directory.getDirectoryHandle('backup')).getDirectoryHandle('schema-6');
-        expect((await backup.getFileHandle('project.json')).text()).toBe(project);
-        expect((await backup.getFileHandle('history.json')).text()).toBe(history);
-        const file = JSON.parse(text(directory, 'project.json')) as ProjectFileV1;
-        expect(file.meta.schemaVersion).toBe(1); expect(file).not.toHaveProperty('board');
-        expect((file.system as { storage: { convertedFromHash: string } }).storage.convertedFromHash).toBe(hashTextContent(project));
-        expect(text(directory, 'project.json')).not.toContain('teamos-attachment:');
-        const record = await BoardRepository.createRecordFromHandle(handle);
-        expect(record.data.board.tasks.map((task) => task.permanentId)).toEqual(before.board.tasks.map((task) => task.permanentId));
-        expect(record.data.board.tasks[0].attachments[0].dataUrl).toBe(before.board.tasks[0].attachments[0].dataUrl);
-        expect(record.data.extensions.conversations?.entries[0].id).toBe('us25-comment');
-        expect((await loadDirectoryHistory(handle))?.events.map((event) => event.id)).toEqual(['baseline_he3a58c1', 'comment-event-us25-comment', `project-converted-${hashTextContent(project)}`]);
-        const converted = text(directory, 'project.json');
-        await openProjectDirectory(directory);
-        expect(text(directory, 'project.json')).toBe(converted);
-    });
-
-    it('is deterministic and survives interruption at every write', async () => {
-        const clean = legacyFolder(); await openProjectDirectory(clean);
-        for (const [name, attempt] of [['history.json', 1], ['project.json', 1]] as const) {
-            const directory = legacyFolder();
-            const file = directory.children.get(name) as MemoryFile;
-            file.failOnAttempt = attempt;
-            await expect(openProjectDirectory(directory)).rejects.toThrow('write denied');
-            file.failOnAttempt = 0; file.attempts = 0;
-            await openProjectDirectory(directory);
-            expect(text(directory, 'project.json')).toBe(text(clean, 'project.json'));
-            expect(text(directory, 'history.json')).toBe(text(clean, 'history.json'));
-        }
-    });
-
-    it('rejects a corrupt legacy history and inconsistent folders without changing anything', async () => {
-        const corrupt = legacyFolder();
-        (corrupt.children.get('history.json') as MemoryFile).setText('{bad JSON');
-        const project = text(corrupt, 'project.json');
-        await expect(openProjectDirectory(corrupt)).rejects.toThrow('history.json');
-        expect(text(corrupt, 'project.json')).toBe(project); expect(corrupt.children.has('backup')).toBe(false);
-        const partial = legacyFolder();
-        (partial.children.get('history.json') as MemoryFile).setText(JSON.stringify({ schemaVersion: 1, projectId: 'x', baselineEventId: '', events: [], transactions: [] }));
-        await expect(openProjectDirectory(partial)).rejects.toThrow('no backup');
+        await expect(openProjectDirectory(directory)).rejects.toThrow('Unsupported project.json format');
+        expect(directory.children.has('backup')).toBe(false);
+        expect(text(directory, 'project.json')).toBe(project);
+        expect(text(directory, 'history.json')).toBe(history);
     });
 
     it('stores a Project Control edit as a patch and replays it after reopening', async () => {
@@ -235,6 +195,7 @@ describe('project folder conversion', () => {
         reopened.data.extensions.timeline = await loadDirectoryHistory(reopened.handle!);
         const restored = reconstructBoardStateFromTimeline(reopened.data, 0);
         restored.extensions.projectStorage = reopened.data.extensions.projectStorage;
+        retainControlContext(restored, reopened.data);
         expect(saveControlRecord(restored, { ...newControlRecord('risks'), title: 'Second' }, 'Ana').id).toBe('NUM-RK-2');
     });
 

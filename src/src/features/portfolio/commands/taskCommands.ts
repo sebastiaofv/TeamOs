@@ -16,7 +16,6 @@ import {
     resolveCreateTaskStatus
 } from '@/domain/task';
 import {
-    removeLegacyTaskAttachmentsFromExtensions,
     setTaskAttachments,
     normalizeAttachmentList,
     getTaskAttachments,
@@ -157,7 +156,9 @@ export function createTaskActions({ getState, commitState, getBoardRecord, findP
         commitState({ taskEditorContext: { mode: 'create', boardId, status: 'backlog', returnToDetail, relatedTo: { taskId, kind } } });
         const vm = buildTaskEditorViewModel(source.boardRecord, null, getState().portfolioTasks, ++taskEditorOpenCount);
         vm.initial.phaseId = source.task.phaseId;
+        vm.initial.phaseMode = source.task.phaseId ? 'explicit' : 'none';
         vm.initial.milestoneId = source.task.milestoneId;
+        vm.initial.milestoneMode = source.task.milestoneId ? 'explicit' : 'none';
         vm.relationNotice = translateCurrent(`relations.sentence.${kind}`, { a: workitemLabelFor(source.boardRecord.data, taskId), b: translateCurrent('relations.newItem') });
         openDialogFn('taskEditor', vm);
     }
@@ -237,7 +238,6 @@ export function createTaskActions({ getState, commitState, getBoardRecord, findP
             removeTaskRelation(data, taskId);
             recordTaskRelationsTimelineEvent(data, taskId, beforeRelations);
             data.board.tasks.splice(index, 1);
-            removeLegacyTaskAttachmentsFromExtensions(data, taskId);
             return true;
         });
     }

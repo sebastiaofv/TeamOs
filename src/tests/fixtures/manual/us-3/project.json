@@ -1,0 +1,548 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-01T09:00:00.000Z",
+    "updatedAt": "2026-10-18T10:00:00.000Z"
+  },
+  "project": {
+    "id": "project_us3_participantes_e_respons_vel_10_itens",
+    "title": "US3 · Participantes e responsável · 10 itens",
+    "description": "",
+    "status": null,
+    "tags": [],
+    "members": [
+      {
+        "id": "member_ana",
+        "name": "Ana"
+      },
+      {
+        "id": "member_rui",
+        "name": "Rui"
+      },
+      {
+        "id": "member_marta",
+        "name": "Marta"
+      },
+      {
+        "id": "member_jos_silva",
+        "name": "José Silva"
+      },
+      {
+        "id": "member_beatriz",
+        "name": "Beatriz"
+      },
+      {
+        "id": "member_none",
+        "name": "__none__"
+      },
+      {
+        "id": "member_name_ana",
+        "name": "name:Ana"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In Progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In Progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 301,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:301:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Ana responde · Rui participa",
+      "description": "Responsável Ana + participante Rui deve encontrar este item e #307 (com ativos). Trocar responsável para Marta mantém Ana como participante. Limpar responsável mantém todos os participantes.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana",
+        "member_rui"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": "high",
+      "effort": "M",
+      "dueDate": "2026-10-20",
+      "sprintId": "sprint-1",
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 302,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:302:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Rui responde · Ana participa",
+      "description": "A ordem dos filtros importa: responsável Ana + participante Rui NÃO encontra este item. Corrigir Rui para Rui Silva atualiza o responsável apenas neste item. Corrigir Ana para Rui Silva, letra a letra, deve preservar o outro participante Rui e a sua responsabilidade, incluindo ao guardar por Ctrl/Cmd+Enter.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana",
+        "member_rui"
+      ],
+      "responsibleId": "member_rui",
+      "tags": [],
+      "priority": "medium",
+      "effort": "S",
+      "dueDate": "2026-10-21",
+      "sprintId": "sprint-1",
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 303,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:303:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Participante único · sem responsável",
+      "description": "Ana participa mas ninguém responde. Deve aparecer em Sem responsável e em participante Ana, nunca em Sem participantes.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "low",
+      "effort": null,
+      "dueDate": "2026-10-22",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 304,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:304:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Sem participantes e sem responsável",
+      "description": "Guardar e alterar o estado deve funcionar. O detalhe distingue os dois estados vazios. Sem responsável + Sem participantes deve encontrar apenas este item.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-23",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 305,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:305:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Marta responde · testar remoção com confirmação",
+      "description": "Remover Marta exige confirmação de que o item fica sem responsável. Cancelar preserva ambos; confirmar deixa Rui participante e limpa responsável. Testar também pela palette e consultar a timeline.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_marta",
+        "member_rui"
+      ],
+      "responsibleId": "member_marta",
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": "2026-10-24",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 306,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:306:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Outros nomes · sugestões do portefólio",
+      "description": "José Silva e Beatriz ficam disponíveis nas sugestões de participantes e responsável. Adicionar pessoa nova como responsável deve incluí-la nos participantes. Adicionar ANA não deve duplicar Ana num item que já a tenha.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [
+        "member_jos_silva",
+        "member_beatriz"
+      ],
+      "responsibleId": "member_jos_silva",
+      "tags": [],
+      "priority": "medium",
+      "effort": null,
+      "dueDate": "2026-10-26",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 307,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:307:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Concluído · Ana responde e Rui participa",
+      "description": "Concluído não é arquivado. Deve continuar nos resultados de responsável Ana + participante Rui.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana",
+        "member_rui",
+        "member_marta"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": "low",
+      "effort": null,
+      "dueDate": "2026-10-19",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 308,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:308:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Arquivado · Ana responde e Rui participa",
+      "description": "Com filtro de arquivo Todos, responsável Ana + participante Rui encontra #301, #307 e este #308.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana",
+        "member_rui"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": "medium",
+      "effort": null,
+      "dueDate": "2026-10-18",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 309,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:309:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Nomes livres · __none__ e name:Ana",
+      "description": "Os nomes __none__ e name:Ana são pessoas reais neste exemplo. Selecionar __none__ pelo nome não deve ser confundido com Sem responsável/Sem participantes.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_none",
+        "member_name_ana"
+      ],
+      "responsibleId": "member_none",
+      "tags": [],
+      "priority": "low",
+      "effort": null,
+      "dueDate": "2026-10-27",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 310,
+      "permanentId": "workitem:project_us3_participantes_e_respons_vel_10_itens:310:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Vários participantes · responsável por definir",
+      "description": "Rui e Beatriz participam. Permite testar Sem responsável combinado com participante Rui e guardar/reabrir sem atribuir automaticamente ninguém.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [
+        "member_rui",
+        "member_beatriz"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "medium",
+      "effort": null,
+      "dueDate": "2026-10-28",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "release",
+        "title": "Lançamento",
+        "dueDate": "2026-10-30"
+      }
+    ],
+    "phases": [
+      {
+        "id": "build",
+        "title": "Construção",
+        "startDate": "2026-10-12",
+        "endDate": "2026-10-30"
+      }
+    ],
+    "sprints": [
+      {
+        "id": "sprint-1",
+        "title": "Sprint 1",
+        "startDate": "2026-10-12",
+        "endDate": "2026-10-23",
+        "status": "done"
+      }
+    ],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": [
+      {
+        "id": "plan-301",
+        "date": "2026-10-19",
+        "start": "09:00",
+        "end": "10:00",
+        "workitemId": 301
+      },
+      {
+        "id": "plan-302",
+        "date": "2026-10-19",
+        "start": "10:00",
+        "end": "11:00",
+        "workitemId": 302
+      },
+      {
+        "id": "plan-305",
+        "date": "2026-10-19",
+        "start": "11:00",
+        "end": "12:00",
+        "workitemId": 305
+      }
+    ]
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 310
+      },
+      "sprints": {
+        "lastNumber": 1
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [
+      {
+        "sprintId": "sprint-1",
+        "number": 1,
+        "createdAt": null
+      }
+    ],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

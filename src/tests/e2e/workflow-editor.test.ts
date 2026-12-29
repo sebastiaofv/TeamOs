@@ -1,10 +1,10 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { gotoApp, seedPortfolioBoards, readSavedBoard, answerAppMessage, openProjectSettingsFromPicker } from '../support/portfolio';
 
 async function openWorkflow(page: Page, readOnly = false) {
     await gotoApp(page);
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-4.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-4');
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: !readOnly, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await openProjectSettingsFromPicker(page);
     await page.getByRole('tab', { name: 'Technical workflow', exact: true }).click();
@@ -28,7 +28,7 @@ test('state navigation keeps draft edits and Cancel discards every section', asy
     await dialog.locator('[data-state-choice="testing"]').click();
     await expect(dialog.getByRole('textbox', { name: /^Title/ })).toHaveValue('Testing');
     await expect(dialog.getByRole('checkbox', { name: 'Done', exact: true })).toBeChecked();
-    expect((await readSavedBoard(page, 'p')).extensions.timeline).toBeUndefined();
+    expect((await readSavedBoard(page, 'p')).extensions.timeline.events.map((event: { kind: string }) => event.kind)).toEqual(['board.baseline']);
 });
 
 test('adding, configuring and reordering a state saves the same stable identity and directional links', async ({ page }) => {

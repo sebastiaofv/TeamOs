@@ -1,0 +1,1081 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-01T09:00:00.000Z",
+    "updatedAt": "2026-11-01T09:00:00.000Z"
+  },
+  "project": {
+    "id": "project_us_9_dashboard_sections",
+    "title": "US-9 · Dashboard sections",
+    "description": "",
+    "status": null,
+    "tags": [],
+    "members": [
+      {
+        "id": "member_ana",
+        "name": "Ana"
+      },
+      {
+        "id": "member_bruno",
+        "name": "Bruno"
+      },
+      {
+        "id": "member_marta",
+        "name": "Marta"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "ready-to-test",
+          "name": "Ready to test",
+          "color": "#a78bfa",
+          "category": "in-progress"
+        },
+        {
+          "id": "testing",
+          "name": "Testing",
+          "color": "#38bdf8",
+          "category": "in-progress"
+        },
+        {
+          "id": "re-analysis",
+          "name": "Re-analysis",
+          "color": "#fb923c",
+          "category": "in-progress"
+        },
+        {
+          "id": "accepted",
+          "name": "Validated",
+          "color": "#34d399",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled",
+          "color": "#f87171",
+          "category": "cancelled"
+        },
+        {
+          "id": "duplication",
+          "name": "Duplication",
+          "color": "#e879f9",
+          "category": "cancelled"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "accepted",
+        "cancelled": "cancelled"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "cancelled",
+          "duplication"
+        ],
+        "to-do": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "doing": [
+          "ready-to-test",
+          "accepted",
+          "cancelled",
+          "duplication"
+        ],
+        "ready-to-test": [
+          "testing",
+          "cancelled",
+          "duplication"
+        ],
+        "testing": [
+          "accepted",
+          "re-analysis",
+          "cancelled",
+          "duplication"
+        ],
+        "re-analysis": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "accepted": [
+          "doing"
+        ],
+        "cancelled": [],
+        "duplication": []
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "ready-to-test",
+          "name": "Ready to test",
+          "color": "#a78bfa",
+          "category": "in-progress"
+        },
+        {
+          "id": "testing",
+          "name": "Testing",
+          "color": "#38bdf8",
+          "category": "in-progress"
+        },
+        {
+          "id": "re-analysis",
+          "name": "Re-analysis",
+          "color": "#fb923c",
+          "category": "in-progress"
+        },
+        {
+          "id": "accepted",
+          "name": "Validated",
+          "color": "#34d399",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled",
+          "color": "#f87171",
+          "category": "cancelled"
+        },
+        {
+          "id": "duplication",
+          "name": "Duplication",
+          "color": "#e879f9",
+          "category": "cancelled"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "accepted",
+        "cancelled": "cancelled"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "cancelled",
+          "duplication"
+        ],
+        "to-do": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "doing": [
+          "ready-to-test",
+          "accepted",
+          "cancelled",
+          "duplication"
+        ],
+        "ready-to-test": [
+          "testing",
+          "cancelled",
+          "duplication"
+        ],
+        "testing": [
+          "accepted",
+          "re-analysis",
+          "cancelled",
+          "duplication"
+        ],
+        "re-analysis": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "accepted": [
+          "doing"
+        ],
+        "cancelled": [],
+        "duplication": []
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 901,
+      "permanentId": "workitem:project_us_9_dashboard_sections:901:2026-10-01T09:00:00.000Z",
+      "type": "epic",
+      "title": "Delivery epic",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "doing",
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "dueDate": null,
+      "phaseMode": "explicit",
+      "phaseId": "api",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "attachments": [],
+      "objective": "",
+      "scope": "",
+      "businessValue": "",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 902,
+      "permanentId": "workitem:project_us_9_dashboard_sections:902:2026-10-01T09:00:00.000Z",
+      "type": "story",
+      "title": "Story awaiting functional validation",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "ready-to-test",
+      "parentId": 901,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "active",
+      "phaseMode": "explicit",
+      "phaseId": "api",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 903,
+      "permanentId": "workitem:project_us_9_dashboard_sections:903:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Validated implementation",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "accepted",
+      "parentId": 902,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-20",
+      "sprintId": "active",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 904,
+      "permanentId": "workitem:project_us_9_dashboard_sections:904:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Archived pending integration",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "to-do",
+      "parentId": 902,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-25",
+      "sprintId": "active",
+      "phaseMode": "explicit",
+      "phaseId": "api",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 905,
+      "permanentId": "workitem:project_us_9_dashboard_sections:905:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "UX build with manual blocker",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_bruno"
+      ],
+      "responsibleId": "member_bruno",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-31",
+      "sprintId": "active",
+      "phaseMode": "explicit",
+      "phaseId": "ux",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": true,
+      "blockerReason": "Waiting for reviewed copy.",
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 906,
+      "permanentId": "workitem:project_us_9_dashboard_sections:906:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Dependency blocked follow-up",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-20",
+      "sprintId": "future",
+      "phaseMode": "explicit",
+      "phaseId": "ux",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 907,
+      "permanentId": "workitem:project_us_9_dashboard_sections:907:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Cancelled scope item",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "cancelled",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-10",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "cancelled-only",
+      "milestoneMode": "explicit",
+      "milestoneId": "cancelled-milestone",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 908,
+      "permanentId": "workitem:project_us_9_dashboard_sections:908:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Independent validated task",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "accepted",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "past",
+      "phaseMode": "explicit",
+      "phaseId": "ux",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 909,
+      "permanentId": "workitem:project_us_9_dashboard_sections:909:2026-10-01T09:00:00.000Z",
+      "type": "bug",
+      "title": "Unplanned bug without due date",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "stepsToReproduce": "",
+      "expectedResult": "",
+      "actualResult": "",
+      "environment": "",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 910,
+      "permanentId": "workitem:project_us_9_dashboard_sections:910:2026-10-01T09:00:00.000Z",
+      "displayId": "ATL-US-910",
+      "type": "story",
+      "title": "Story started then completed",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "accepted",
+      "parentId": null,
+      "assigneeIds": [
+        "member_marta"
+      ],
+      "responsibleId": "member_marta",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "ux",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "",
+      "acceptance": {
+        "author": "Marta",
+        "at": "2026-10-30T18:00:00.000Z",
+        "local": true
+      },
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 911,
+      "permanentId": "workitem:project_us_9_dashboard_sections:911:2026-10-01T09:00:00.000Z",
+      "displayId": "ATL-TK-911",
+      "type": "task",
+      "title": "Independent task started",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "testing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "ux",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 912,
+      "permanentId": "workitem:project_us_9_dashboard_sections:912:2026-10-01T09:00:00.000Z",
+      "displayId": "ATL-TK-912",
+      "type": "task",
+      "title": "Independent completed at end boundary",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "accepted",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "ux",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 913,
+      "permanentId": "workitem:project_us_9_dashboard_sections:913:2026-10-01T09:00:00.000Z",
+      "displayId": "ATL-TK-913",
+      "type": "task",
+      "title": "Child task excluded from period",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "testing",
+      "parentId": 910,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "ux",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 914,
+      "permanentId": "workitem:project_us_9_dashboard_sections:914:2026-10-01T09:00:00.000Z",
+      "displayId": "ATL-BG-914",
+      "type": "bug",
+      "title": "Bug excluded from activity lists",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "ux",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "stepsToReproduce": "",
+      "expectedResult": "",
+      "actualResult": "",
+      "environment": "",
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 915,
+      "permanentId": "workitem:project_us_9_dashboard_sections:915:2026-10-01T09:00:00.000Z",
+      "displayId": "ATL-TK-915",
+      "type": "task",
+      "title": "Completed phase work",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "accepted",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "finished",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 916,
+      "permanentId": "workitem:project_us_9_dashboard_sections:916:2026-10-01T09:00:00.000Z",
+      "displayId": "ATL-TK-916",
+      "type": "task",
+      "title": "Overdue parent phase work",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "late",
+      "milestoneMode": "explicit",
+      "milestoneId": "late-milestone",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    },
+    {
+      "id": 917,
+      "permanentId": "workitem:project_us_9_dashboard_sections:917:2026-10-01T09:00:00.000Z",
+      "displayId": "ATL-TK-917",
+      "type": "task",
+      "title": "Future phase work",
+      "description": "Fictitious dashboard acceptance scenario.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "future",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [
+      {
+        "source": "workitem:project_us_9_dashboard_sections:905:2026-10-01T09:00:00.000Z",
+        "target": "workitem:project_us_9_dashboard_sections:906:2026-10-01T09:00:00.000Z",
+        "kind": "blocks"
+      }
+    ],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "release",
+        "title": "Public release",
+        "dueDate": "2026-11-15"
+      },
+      {
+        "id": "empty-milestone",
+        "title": "Unassigned checkpoint",
+        "dueDate": "2026-10-20"
+      },
+      {
+        "id": "cancelled-milestone",
+        "title": "Cancelled checkpoint",
+        "dueDate": "2026-10-15"
+      },
+      {
+        "id": "late-milestone",
+        "title": "Overdue checkpoint",
+        "dueDate": "2026-10-20"
+      },
+      {
+        "id": "next-empty",
+        "title": "Next unassigned checkpoint",
+        "dueDate": "2026-11-02"
+      }
+    ],
+    "phases": [
+      {
+        "id": "delivery",
+        "title": "Delivery programme",
+        "startDate": "2026-10-01",
+        "endDate": "2026-11-15"
+      },
+      {
+        "id": "api",
+        "title": "API delivery",
+        "parentId": "delivery",
+        "startDate": "2026-10-01",
+        "endDate": "2026-11-15"
+      },
+      {
+        "id": "ux",
+        "title": "UX delivery",
+        "parentId": "delivery",
+        "startDate": "2026-10-15",
+        "endDate": "2026-11-10"
+      },
+      {
+        "id": "empty",
+        "title": "Empty phase",
+        "startDate": "2026-11-20",
+        "endDate": "2026-11-25"
+      },
+      {
+        "id": "cancelled-only",
+        "title": "Cancelled scope",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-15"
+      },
+      {
+        "id": "finished",
+        "title": "Completed parent phase",
+        "startDate": "2026-09-01",
+        "endDate": "2026-09-30"
+      },
+      {
+        "id": "late",
+        "title": "Overdue parent phase",
+        "startDate": "2026-09-01",
+        "endDate": "2026-10-20"
+      },
+      {
+        "id": "future",
+        "title": "Future parent phase",
+        "startDate": "2026-11-10",
+        "endDate": "2026-12-10"
+      }
+    ],
+    "sprints": [
+      {
+        "id": "past",
+        "title": "Discovery",
+        "status": "done",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-14"
+      },
+      {
+        "id": "active",
+        "title": "Implementation",
+        "status": "active",
+        "startDate": "2026-10-15",
+        "endDate": "2026-11-05"
+      },
+      {
+        "id": "future",
+        "title": "Hardening",
+        "status": "planned",
+        "startDate": "2026-11-06",
+        "endDate": "2026-11-19"
+      }
+    ],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": [
+      {
+        "id": "ATL-RK-1",
+        "type": "risk",
+        "title": "Open high risk",
+        "description": "Fictitious Open high risk",
+        "status": "open",
+        "ownerId": null,
+        "assigneeIds": [],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "ux"
+          ],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-11-06",
+        "probability": "high",
+        "impact": "high",
+        "mitigationPlan": "Monitor weekly",
+        "contingencyPlan": "",
+        "materializedDate": null,
+        "actualImpact": "",
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z"
+      },
+      {
+        "id": "ATL-RK-2",
+        "type": "risk",
+        "title": "Risk closed after period",
+        "description": "Fictitious Risk closed after period",
+        "status": "closed",
+        "ownerId": null,
+        "assigneeIds": [],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "ux"
+          ],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-11-06",
+        "probability": "high",
+        "impact": "high",
+        "mitigationPlan": "Monitor weekly",
+        "contingencyPlan": "",
+        "materializedDate": null,
+        "actualImpact": "",
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z"
+      },
+      {
+        "id": "ATL-RK-3",
+        "type": "risk",
+        "title": "Risk already closed",
+        "description": "Fictitious Risk already closed",
+        "status": "closed",
+        "ownerId": null,
+        "assigneeIds": [],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "ux"
+          ],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-11-06",
+        "probability": "high",
+        "impact": "high",
+        "mitigationPlan": "Monitor weekly",
+        "contingencyPlan": "",
+        "materializedDate": null,
+        "actualImpact": "",
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z"
+      },
+      {
+        "id": "ATL-DL-4",
+        "type": "deliverable",
+        "title": "Open delivery",
+        "description": "Fictitious Open delivery",
+        "status": "in-progress",
+        "ownerId": null,
+        "assigneeIds": [],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "ux"
+          ],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-11-06",
+        "validator": "",
+        "deliveredDate": null,
+        "acceptedDate": null,
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z"
+      },
+      {
+        "id": "ATL-DL-5",
+        "type": "deliverable",
+        "title": "Accepted delivery in period",
+        "description": "Fictitious Accepted delivery in period",
+        "status": "accepted",
+        "ownerId": null,
+        "assigneeIds": [],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "ux"
+          ],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-11-06",
+        "validator": "",
+        "deliveredDate": "2026-10-29",
+        "acceptedDate": "2026-10-30",
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z"
+      },
+      {
+        "id": "ATL-DL-6",
+        "type": "deliverable",
+        "title": "Accepted before period",
+        "description": "Fictitious Accepted before period",
+        "status": "accepted",
+        "ownerId": null,
+        "assigneeIds": [],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "ux"
+          ],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-11-06",
+        "validator": "",
+        "deliveredDate": "2026-10-05",
+        "acceptedDate": "2026-10-06",
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z"
+      },
+      {
+        "id": "ATL-DC-7",
+        "type": "decision",
+        "title": "Pending architecture decision",
+        "description": "Fictitious Pending architecture decision",
+        "status": "proposed",
+        "ownerId": null,
+        "assigneeIds": [],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "ux"
+          ],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-11-06",
+        "decisionMaker": "",
+        "decisionDate": null,
+        "rationale": "",
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z"
+      },
+      {
+        "id": "ATL-DC-8",
+        "type": "decision",
+        "title": "Decision resolved after period",
+        "description": "Fictitious Decision resolved after period",
+        "status": "approved",
+        "ownerId": null,
+        "assigneeIds": [],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "ux"
+          ],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-11-06",
+        "decisionMaker": "",
+        "decisionDate": "2026-11-01",
+        "rationale": "",
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z"
+      }
+    ]
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 917
+      },
+      "sprints": {
+        "lastNumber": 3
+      },
+      "controlRecords": {
+        "lastNumber": 8
+      }
+    },
+    "sprintNumbers": [
+      {
+        "sprintId": "past",
+        "number": 1,
+        "createdAt": null
+      },
+      {
+        "sprintId": "active",
+        "number": 2,
+        "createdAt": null
+      },
+      {
+        "sprintId": "future",
+        "number": 3,
+        "createdAt": null
+      }
+    ],
+    "storage": {
+      "baselineEventId": "baseline-us9",
+      "checkpointBytes": 18824,
+      "patchBytes": 2330
+    },
+    "transfers": []
+  }
+}

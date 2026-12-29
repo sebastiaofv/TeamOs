@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { buildComment, getComments } from '../../src/domain/comments';
 import { ensureBoardTimelineBaseline, appendTimelineEvent } from '../../src/domain/timeline';
 import { describe, expect, it } from 'vitest';
@@ -55,7 +55,7 @@ describe('three-way project merge', () => {
         const { base, local, external } = versions();
         local.board.tasks[0].title = external.board.tasks[0].title = 'Same';
         external.board.tasks.pop();
-        local.extensions.roadmap = { version: 1, phases: [{ id: 'phase', title: 'Phase', startDate: '2026-11-01', endDate: '2026-11-05' }], milestones: [], sprints: [] };
+        local.extensions.roadmap = { version: 5, phases: [{ id: 'phase', title: 'Phase', startDate: '2026-11-01', endDate: '2026-11-05' }], milestones: [], sprints: [] };
         const result = mergeProject(base, local, external);
         expect(result.conflicts).toEqual([]);
         expect(result.merged.board.tasks).toHaveLength(1);
@@ -101,7 +101,7 @@ describe('three-way project merge', () => {
     });
     it('turns incompatible hierarchy changes into an explicit integrity conflict', () => {
         const { base, local, external } = versions();
-        base.extensions.roadmap = { version: 1, phases: ['a', 'b'].map((id) => ({ id, title: id, startDate: '2026-11-01', endDate: '2026-11-05' })), milestones: [], sprints: [] };
+        base.extensions.roadmap = { version: 5, phases: ['a', 'b'].map((id) => ({ id, title: id, startDate: '2026-11-01', endDate: '2026-11-05' })), milestones: [], sprints: [] };
         local.extensions.roadmap = cloneSerializable(base.extensions.roadmap); external.extensions.roadmap = cloneSerializable(base.extensions.roadmap);
         local.extensions.roadmap.phases[0].parentId = 'b'; external.extensions.roadmap.phases[1].parentId = 'a';
         validateBoardData(local); validateBoardData(external);
@@ -165,7 +165,7 @@ describe('three-way project merge', () => {
 
 describe('US-28 manual fixture', () => {
     it('validates and round-trips stable identities and the revision', () => {
-        const fixture: unknown = JSON.parse(readFileSync('tests/fixtures/manual/us-28.board.json', 'utf8'));
+        const fixture: unknown = loadV1Fixture('tests/fixtures/manual/us-28');
         validateBoardData(fixture);
         const saved = serializeBoardDataFromObject(fixture);
         validateBoardData(saved);

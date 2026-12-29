@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { gotoApp, mockImportProjectsPicker, selectPortfolioBoard, dragWithMouse, answerAppMessage, openProjectPicker } from '../support/portfolio';
+import { loadV1Fixture } from '../support/v1Fixtures';
 
 test('manual US-12 projects import together and preserve types, states and repeated local IDs', async ({ page }, testInfo) => {
     await page.clock.setFixedTime('2026-10-28T12:00:00.000Z');
     await gotoApp(page);
-    await mockImportProjectsPicker(page, ['us-12.board.json', 'us-12-support.board.json'].map((fileName) => ({
-        fileName, payload: JSON.parse(readFileSync(`tests/fixtures/manual/${fileName}`, 'utf8'))
+    await mockImportProjectsPicker(page, ['us-12', 'us-12-support'].map((name) => ({
+        fileName: name, payload: loadV1Fixture(`tests/fixtures/manual/${name}`)
     })));
     await page.locator('#importProjectsBtn').click();
     await openProjectPicker(page);

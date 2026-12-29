@@ -1,8 +1,9 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { gotoApp, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, showTimeline, toggleTheme, toggleLanguage, answerAppMessage } from '../support/portfolio';
 
-const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-20.board.json', 'utf8'));
+const fixture = loadV1Fixture('tests/fixtures/manual/us-20');
 async function seed(page: Page, writable = true) {
     await page.clock.setFixedTime(new Date('2026-10-31T12:00:00Z'));
     await gotoApp(page);

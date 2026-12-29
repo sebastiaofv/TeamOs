@@ -3,10 +3,12 @@ import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { normalizeTask } from '@/domain/task';
 import { serializeBoardDataFromObject } from '@/domain/serialize';
 import { ROADMAP_VERSION } from '@/domain/constants';
-import fixture from '../fixtures/task-relations-v1.board.json';
-import manualBoard from '../../tests/fixtures/manual/us-2.board.json';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { projectStorage as BoardRepository } from '@/infrastructure/persistence/projectStorage';
 import { getRelations, getTaskRelations, isTaskBlocked, removeTaskRelation, setTaskRelation } from '@/domain/taskRelations';
+
+const fixture = loadV1Fixture('tests/fixtures/task-relations-v1');
+const manualBoard = loadV1Fixture('tests/fixtures/manual/us-2');
 
 function project() {
   const data = createEmptyProjectData('Relations');
@@ -43,11 +45,15 @@ describe('workitem relations', () => {
     expect(saved.board.tasks.find((task) => task.id === 206)).toMatchObject({ responsible: 'Marta Sofia Costa', assignees: ['Ana', 'Marta Sofia Costa'] });
     expect(saved.board.tasks.find((task) => task.id === 207)).toMatchObject({ responsible: '', assignees: ['Ana'] });
   });
-  it('imports the versioned file fixture and its legacy equivalent without losing IDs, roadmap, manual blocking or unknown extensions', async () => {
-    for (const legacy of [false, true]) {
+  it('persists relations in a v1 project folder without losing IDs, roadmap, manual blocking or unknown extensions', async () => {
+    const { createProjectDirectory, openProjectDirectory } = await import('@/infrastructure/persistence/projectDirectory');
+    const { MemoryDirectory } = await import('../support/projectDirectory');
+    for (const withRelations of [true, false]) {
       const input = structuredClone(fixture);
-      if (legacy) Reflect.deleteProperty(input.extensions, 'taskRelations');
-      const record = await BoardRepository.createRecordFromFile({ file: { name: 'fixture.board.json', size: 0, lastModified: 0, text: async () => JSON.stringify(input) } });
+      if (!withRelations) Reflect.deleteProperty(input.extensions, 'taskRelations');
+      const parent = new MemoryDirectory('projects');
+      const handle = await createProjectDirectory(parent, withRelations ? 'with-rel' : 'without-rel', input as never);
+      const record = await BoardRepository.createRecordFromHandle(await openProjectDirectory(await parent.getDirectoryHandle(withRelations ? 'with-rel' : 'without-rel')));
       const saved = BoardRepository.serialize(record.data);
       validateBoardData(saved);
       expect(saved.board.tasks.map((task) => task.id)).toEqual([41, 72]);
@@ -55,7 +61,8 @@ describe('workitem relations', () => {
       expect(saved.board.tasks[1]).toMatchObject({ blocked: true, blockerReason: 'Awaiting decision' });
       expect(saved.extensions.roadmap).toEqual({ ...fixture.extensions.roadmap, version: ROADMAP_VERSION });
       expect(saved.extensions.customExtension).toEqual({ preserve: 'Unknown extension data' });
-      expect(saved.extensions.taskRelations).toEqual(legacy ? undefined : fixture.extensions.taskRelations);
+      expect(saved.extensions.taskRelations).toEqual(withRelations ? fixture.extensions.taskRelations : undefined);
+      void handle;
     }
   });
   it('preserves versioned relations and legacy projects on JSON round trips, rejecting incoherent imported graphs', () => {

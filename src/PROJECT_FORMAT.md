@@ -4,8 +4,7 @@
 <project>/
 ├── project.json          # current state, rewritten on every save, always read on open
 ├── history.json          # append-only; envelope checked on open, events loaded on demand
-├── attachments/<sha256>  # binaries named by content hash
-└── backup/schema-6/      # only exists after converting an older folder
+└── attachments/<sha256>  # binaries named by content hash
 ```
 
 The translation is in `src/domain/projectFormat.ts`, `projectPatch.ts` and `projectHistoryFormat.ts`. The entity types and their validation are in `projectFileSchema.ts`. The UI and commands continue to use the in-memory `BoardData` model. No other code reads these shapes.
@@ -63,7 +62,7 @@ When the code reads a record, it rejects the record if it has a field of a diffe
 
 The two tables come from `WORKITEM_FIELD_TYPES` and `CONTROL_TYPE_FIELDS` in `src/domain/projectFileSchema.ts`. These values also control the write operations and validation. If this document and the code do not agree, a unit test shows an error.
 
-- Assignments refer to members by ID. Free-text names from files of previous versions become `legacy-member_<name>` members.
+- Assignments refer to members by ID.
 - `null` shows that a date, reference, `priority` or `effort` has no value. `[]` shows an empty applicable list. If the file does not contain a field, that field does not apply.
 - `phaseId`/`milestoneId` are in the file only with mode `explicit`. `blockerReason` is in the file only when `blocked` is true.
 - Attachments store `sha256` and not a path. The file is `attachments/<sha256>`.
@@ -100,11 +99,11 @@ An event has `id`, `at`, `kind`, `entityType`, `entityId`, `summary` and optiona
 
 `patch` operations are `upsert` / `remove` / `order` on identified collections and `set` on blocks. The history boundary validates paths, operation fields, identities and entity payloads. Bulk replay indexes each changed collection one time. It keeps the sequence that `order` operations give, and the previous states.
 
-The code writes a checkpoint at the baseline and at `project.restored`, `project.reconciled` and `project.converted`. On a `patch` event, the code also compares the patch budget with the size of the last checkpoint. If the budget is equal to that size or more than that size, the code writes a checkpoint. The patch budget is the UTF-8 bytes of the patches that the code wrote since that checkpoint. It also includes the patches of that event. Thus, the size of checkpoints is at most approximately the size of the patches between them.
+The code writes a checkpoint at the baseline and at `project.restored` and `project.reconciled`. On a `patch` event, the code also compares the patch budget with the size of the last checkpoint. If the budget is equal to that size or more than that size, the code writes a checkpoint. The patch budget is the UTF-8 bytes of the patches that the code wrote since that checkpoint. It also includes the patches of that event. Thus, the size of checkpoints is at most approximately the size of the patches between them.
 
 Field-level events (`changes`, `workitem`) do not add to that budget. They do not cause a checkpoint. Thus, a long sequence of edits that each change one workitem adds no checkpoints. A checkpoint can occur on an event that has a `workitem` or `changes` payload. In that condition, the event keeps the checkpoint and that payload. Thus, the lifecycle and history records stay available.
 
-To get the state at a previous moment, the code starts at the last checkpoint before that moment. Then it replays forward. Some checkpoints are from the time before projects had members. These checkpoints have `project.derived: true`. Thus, replay continues to calculate members, as it always did for files of previous versions. Histories that the code did not convert keep their initial snapshot replay.
+To get the state at a previous moment, the code starts at the last checkpoint before that moment. Then it replays forward.
 
 Project Control comment bodies stay one time in `comments`. This includes the comments of records that a restore removed. A control comment can stay in the file when it is not in the membership of the current record. This comment has `subject.current: false`. `meta.controlRefs` records the new comment/history IDs of the event.
 
@@ -116,12 +115,10 @@ Historical views get canonical comments, record history, sequences and transfers
 
 | project.json | history.json | Action |
 |---|---|---|
-| v1 (`schemaVersion: 1`, `workitems` array, no `board`) | v1 | Open |
-| Has `board` | Has `timeline` | Convert |
-| Has `board` | v1, with `backup/schema-6/` | Continue the conversion from the backup |
+| v1 (`schemaVersion: 1`, `appId: "teamos-kanban"`, `workitems` array, no `board`) | v1 | Open |
 | Other content | | Reject, and do not change files |
 
-The conversion copies the two files to `backup/schema-6/` and makes sure that the copies are correct. Then it writes `history.json`, and it writes `project.json` last. It does not change attachments. It folds accepted journal transactions into `events`, because their `projectHash` does not agree with the new text. It also appends one `project.converted` event with a checkpoint.
+TeamOS v1 opens only canonical v1 project folders (`project.json`, `history.json` and `attachments/`). Older pre-launch formats (`*.board.json` and `schema-6` folders) are rejected without modifying files.
 
 
 ### Checking history.json
@@ -138,9 +135,7 @@ When history is loaded, the journal can hold two or more stages. In that conditi
 
 If not, the code does not change the file and reads it as it is. The code reads the folded file again and compares it before it uses it.
 
-Conversion uses the same project-identity lock as saves and watchers. It reads the inputs again while it holds the lock. It examines the two live files before it replaces them. It does not write over a backup that it examined and found correct.
-
-It recovers canonical control bodies from legacy snapshots. It keeps the permanent identities that the data shows to be correct, also when the project title changed in history. New folders set their baseline before they write the first file.
+New folders set their baseline before they write the first file.
 
 ## Measurements
 

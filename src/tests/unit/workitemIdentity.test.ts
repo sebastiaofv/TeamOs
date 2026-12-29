@@ -1,6 +1,6 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it, vi } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { readFileSync } from 'node:fs';
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { normalizeTask } from '@/domain/task';
 import { workitemId, workitemLabel } from '@/domain/taskIdentity';
@@ -179,14 +179,14 @@ describe('permanent workitem IDs', () => {
         expect(workitemLabel(current().board.tasks[0])).toBe('#1201');
     });
 
-    it('migrates schema 4 without rewriting legacy IDs or snapshots', () => {
-        const raw = JSON.parse(readFileSync('tests/fixtures/manual/us-12-support.board.json', 'utf8'));
+    it('round-trips v1 board without rewriting existing IDs or snapshots', () => {
+        const raw = loadV1Fixture('tests/fixtures/manual/us-12-support');
         const tasks = structuredClone(raw.board.tasks), timeline = structuredClone(raw.extensions.timeline);
-        const migrated = serializeBoardDataFromObject(raw);
-        validateBoardData(migrated);
-        expect(migrated.meta.schemaVersion).toBe(6);
-        expect(migrated.board.tasks.map((task) => task.id)).toEqual(tasks.map((task: { id: number }) => task.id));
-        expect(migrated.board.tasks.every((task) => task.displayId === undefined)).toBe(true);
-        expect(migrated.extensions.timeline).toEqual(timeline);
+        const saved = serializeBoardDataFromObject(raw);
+        validateBoardData(saved);
+        expect(saved.meta.schemaVersion).toBe(1);
+        expect(saved.board.tasks.map((task) => task.id)).toEqual(tasks.map((task: { id: number }) => task.id));
+        expect(saved.board.tasks.every((task) => task.displayId === undefined)).toBe(true);
+        expect(saved.extensions.timeline).toEqual(timeline);
     });
 });

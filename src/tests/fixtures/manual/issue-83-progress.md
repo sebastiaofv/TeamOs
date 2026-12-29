@@ -4,7 +4,7 @@ Implements [the activity-section request](https://github.com/sebastiaofv/TeamOs/
 
 ## English walkthrough
 
-Import `us-9-sections.board.json`, select Dashboard and set Start date to **24/10/2026**, End date to **31/10/2026**.
+Import `us-9-sections/`, select Dashboard and set Start date to **24/10/2026**, End date to **31/10/2026**.
 
 1. **Activity Summary** and the shared Workitem detail follow Workitem Status in the single Project Overview section. Activity Summary uses one third of the desktop grid; Started, Completed, In Progress and Testing Workitems flow in the same grid. At smaller widths the grid wraps. Detail widgets retain preset heights.
 2. Activity Summary shows **3 Started**, **2 Completed**, **6 In Progress**, **0 Testing** (the legacy Testing-named state belongs to the execution category). Each indicator updates the integrated Workitem details widget; no bottom list is ever rendered.

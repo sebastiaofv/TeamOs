@@ -11,15 +11,13 @@ function isWidget(value: unknown): value is DashboardWidget {
     return DASHBOARD_WIDGETS.some((key) => key === value);
 }
 
-/** Migrate activity-only layouts without losing saved choices; all widgets now share one layout. */
 export function dashboardActivityLayout(value: unknown): DashboardActivityLayout {
-    const config = value && typeof value === 'object' && 'version' in value && (value.version === 1 || value.version === 2) ? value : null;
+    const config = value && typeof value === 'object' && 'version' in value && value.version === 2 ? value : null;
     const order = config && 'order' in config && Array.isArray(config.order) ? config.order.filter(isWidget) : [];
     const hidden = config && 'hidden' in config && Array.isArray(config.hidden) ? config.hidden.filter(isWidget) : [];
-    const migrated = config?.version === 1 ? [
-        ...DASHBOARD_WIDGETS.filter(key => !isActivityWidget(key) && !['openRisks', 'deliverables', 'decisions'].includes(key)),
-        ...order.filter(isActivityWidget), ...ACTIVITY_WIDGETS,
-        'openRisks' as const, 'deliverables' as const, 'decisions' as const
-    ] : [...order, ...DASHBOARD_WIDGETS];
-    return { version: 2, order: [...new Set(migrated)], hidden: config ? [...new Set(hidden)] : ['started', 'completedInPeriod', 'currentlyInProgress', 'testing'] };
+    return {
+        version: 2,
+        order: [...new Set([...order, ...DASHBOARD_WIDGETS])],
+        hidden: config ? [...new Set(hidden)] : ['started', 'completedInPeriod', 'currentlyInProgress', 'testing']
+    };
 }

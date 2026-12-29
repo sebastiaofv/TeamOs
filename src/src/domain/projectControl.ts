@@ -1,4 +1,3 @@
-import { highestControlNumber, unconvertedTimeline } from './legacySequences';
 import type { Attachment, BoardData, LooseBoardData, TimelineChanges } from './types';
 import { isRecord, normalizeTimestamp, nowIso } from './util';
 import { cloneSerializable } from './serializable';
@@ -35,8 +34,6 @@ export type ControlRecord = {
     materializedDate: string; actualImpact: string;
     related: ControlRelated; createdAt: string; updatedAt: string;
     attachments: Attachment[]; comments: ControlComment[]; history: ControlHistory[];
-    /** Archived v1 associations, retained for file compatibility, never used as active links. */
-    legacyWorkitemIds?: number[];
 };
 export type ProjectControl = { version: 3; lastNumber: number; records: ControlRecord[] };
 export function emptyProjectControl(): ProjectControl { return { version: 3, lastNumber: 0, records: [] }; }
@@ -58,9 +55,8 @@ const textFields = ['title', 'description', 'owner', 'mitigationPlan', 'continge
 const dateFields = ['decisionDate', 'dueDate', 'deliveredDate', 'acceptedDate', 'materializedDate'] as const;
 function fail(): never { throw new ControlError('invalid', 'Invalid Project Control record.'); }
 export function parseProjectControl(value: unknown): ProjectControl | undefined {
-    // v2 archives workitem links; v3 adds participants and tags without rewriting history.
     if (value === undefined) return undefined;
-    if (!isRecord(value) || (value.version !== 1 && value.version !== 2 && value.version !== 3) || !Number.isSafeInteger(value.lastNumber) || Number(value.lastNumber) < 0 || !Array.isArray(value.records)) fail();
+    if (!isRecord(value) || value.version !== 3 || !Number.isSafeInteger(value.lastNumber) || Number(value.lastNumber) < 0 || !Array.isArray(value.records)) fail();
     const ids = new Set<string>();
     for (const item of value.records) {
         if (!isRecord(item) || typeof item.id !== 'string' || !CONTROL_KINDS.includes(item.kind as ControlKind)) fail();
@@ -76,15 +72,12 @@ export function parseProjectControl(value: unknown): ProjectControl | undefined 
             const refs = item.related[key];
             if (!Array.isArray(refs) || new Set(refs).size !== refs.length || refs.some((ref) => typeof ref !== 'string' || !ref.trim())) fail();
         }
-        if (value.version !== 1 && 'workitemIds' in item.related) fail();
-        const legacyRefs = value.version === 1 ? item.related.workitemIds : item.legacyWorkitemIds;
-        if ((value.version === 1 || legacyRefs !== undefined) && (!Array.isArray(legacyRefs) || new Set(legacyRefs).size !== legacyRefs.length || legacyRefs.some((id) => !Number.isSafeInteger(id) || id <= 0))) fail();
+        if ('workitemIds' in item.related) fail();
         for (const key of ['assignees', 'tags']) {
             const entries = item[key];
-            if (value.version !== 3 && entries === undefined) continue;
             if (!Array.isArray(entries) || entries.some((entry) => typeof entry !== 'string' || !entry.trim() || (entry !== entry.trim() && (key === 'tags' || entry !== item.owner)) || (key === 'tags' && entry.length > 30)) || new Set(entries.map((entry) => entry.trim().toLowerCase())).size !== entries.length) fail();
         }
-        if (value.version === 3 && String(item.owner).trim() && !(item.assignees as string[]).includes(String(item.owner))) fail();
+        if (String(item.owner).trim() && !(item.assignees as string[]).includes(String(item.owner))) fail();
         if (Object.prototype.hasOwnProperty.call(item, 'attachments')) {
             if (!Array.isArray(item.attachments)) fail();
             const attachmentIds = new Set<string>();
@@ -109,26 +102,11 @@ export function parseProjectControl(value: unknown): ProjectControl | undefined 
             for (const change of Object.values(event.changes)) if (!isRecord(change) || !('before' in change) || !('after' in change)) fail();
         }
     }
-    const migrated = cloneSerializable(value) as ProjectControl;
-    if (value.version === 1) {
-        for (const item of migrated.records) {
-            const related = item.related as ControlRelated & { workitemIds?: number[] };
-            if (related.workitemIds?.length) item.legacyWorkitemIds = related.workitemIds;
-            delete related.workitemIds;
-        }
-    }
-    if (value.version !== 3) {
-        migrated.version = 3;
-        for (const item of migrated.records) {
-            item.assignees ??= [];
-            if (item.owner.trim() && !item.assignees.includes(item.owner)) item.assignees.push(item.owner);
-            item.tags ??= [];
-        }
-    }
-    for (const item of migrated.records) {
+    const parsed = cloneSerializable(value) as ProjectControl;
+    for (const item of parsed.records) {
         item.attachments ??= [];
     }
-    return migrated;
+    return parsed;
 }
 export function assertControlReferences(data: BoardData, record: ControlRecord): void {
     const roadmap = data.extensions.roadmap;
@@ -149,8 +127,7 @@ export function saveControlRecord(data: BoardData, input: ControlRecord, author:
     const extension = data.extensions.projectControl || emptyProjectControl();
     const before = extension.records.find((record) => record.id === input.id);
     if (input.id && !before) throw new ControlError('stale', 'Project Control record no longer exists.');
-        // Unconverted files may have restored a lower counter; project folders persist the only source.
-    const lastNumber = highestControlNumber(unconvertedTimeline(data)?.events || [], extension.lastNumber);
+    const lastNumber = extension.lastNumber;
     const record = cloneSerializable(input);
     if (!before && !isValidLegacyProjectAcronym(data.extensions.project?.acronym)) throw new ProjectDataError('acronym');
     record.id = before?.id || `${data.extensions.project!.acronym}-${CONTROL_TYPE_CODES[record.kind]}-${lastNumber + 1}`;
@@ -190,7 +167,7 @@ export function deleteControlRecord(data: BoardData, recordId: string): ControlR
     const extension = data.extensions.projectControl;
     const removed = extension?.records.find((record) => record.id === recordId);
     if (!extension || !removed) throw new ControlError('stale', 'Project Control record no longer exists.');
-    const lastNumber = highestControlNumber(unconvertedTimeline(data)?.events || [], extension.lastNumber);
+    const lastNumber = extension.lastNumber;
     // Preserve canonical comments and record history before removing the record from the active roster.
     if (removed.comments.length || removed.history.length) retainControlContext(data, data);
     const next: ProjectControl = {

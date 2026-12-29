@@ -1,0 +1,235 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-01T09:00:00.000Z",
+    "updatedAt": "2026-10-01T09:00:00.000Z"
+  },
+  "project": {
+    "id": "us13-maintenance",
+    "title": "US-13 · Manutenção",
+    "acronym": "MAN",
+    "productName": "house",
+    "description": "Exemplo de aceitação US-13",
+    "status": "active",
+    "tags": [
+      "maintenance"
+    ],
+    "members": [
+      {
+        "id": "person-1",
+        "name": "Bruno"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "triage",
+          "name": "Triagem",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "repair",
+          "name": "Reparação",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Concluído",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "triage",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "triage",
+        "in-progress": "repair",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "triage",
+          "repair",
+          "done"
+        ],
+        "triage": [
+          "backlog",
+          "repair",
+          "done"
+        ],
+        "repair": [
+          "backlog",
+          "triage",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "triage",
+          "repair"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "triage",
+          "name": "Triagem",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "repair",
+          "name": "Reparação",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Concluído",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "triage",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "triage",
+        "in-progress": "repair",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "triage",
+          "repair",
+          "done"
+        ],
+        "triage": [
+          "backlog",
+          "repair",
+          "done"
+        ],
+        "repair": [
+          "backlog",
+          "triage",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "triage",
+          "repair"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 1301,
+      "permanentId": "us13:maintenance:1301",
+      "displayId": "MAN-TK-1301",
+      "type": "task",
+      "title": "Inspecionar cobertura",
+      "description": "Conteúdo e anexo devem acompanhar a tarefa. O número local colide com o projeto complementar.",
+      "status": "repair",
+      "parentId": null,
+      "assigneeIds": [
+        "person-1"
+      ],
+      "responsibleId": "person-1",
+      "tags": [
+        "maintenance"
+      ],
+      "priority": "high",
+      "effort": "M",
+      "dueDate": "2026-11-15",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [
+        {
+          "text": "Inspeção efetuada",
+          "done": true
+        },
+        {
+          "text": "Validar resultado",
+          "done": false
+        }
+      ],
+      "pullRequests": [],
+      "attachments": [
+        {
+          "id": "attachment-1301",
+          "name": "notas.txt",
+          "mime": "text/plain",
+          "sizeBytes": 2,
+          "kind": "file",
+          "sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+          "createdAt": "2026-10-01T09:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-01T09:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [],
+    "phases": [],
+    "sprints": [],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 1301
+      },
+      "sprints": {
+        "lastNumber": 0
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

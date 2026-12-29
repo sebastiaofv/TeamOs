@@ -73,10 +73,10 @@ test('sprint sections retain counts while collapsed and show only their own filt
     { id: 3, title: 'Past archived', status: 'done', archived: true, sprintId: 'past' },
     { id: 4, title: 'Active item', status: 'doing', sprintId: 'active' },
     { id: 5, title: 'Without sprint', status: 'to-do' }
-  ], extensions: { roadmap: { version: 1, phases: [], milestones: [], sprints: [
-    { id: 'past', title: 'Past sprint', startDate: '2026-10-01', endDate: '2026-10-10' },
-    { id: 'active', title: 'Active sprint', startDate: '2026-10-12', endDate: '2026-10-26' },
-    { id: 'future', title: 'Future sprint', startDate: '2026-11-01', endDate: '2026-11-14' }
+  ], extensions: { roadmap: { version: 5, phases: [], milestones: [], sprints: [
+    { id: 'past', title: 'Past sprint', status: 'done', startDate: '2026-10-01', endDate: '2026-10-10' },
+    { id: 'active', title: 'Active sprint', status: 'active', startDate: '2026-10-12', endDate: '2026-10-26' },
+    { id: 'future', title: 'Future sprint', status: 'planned', startDate: '2026-11-01', endDate: '2026-11-14' }
   ] } } }], { selectedBoardId: 'p' });
   await page.locator('[data-view-mode="table"]').click();
   await page.getByRole('button', { name: 'Sprints', exact: true }).click();
@@ -157,9 +157,9 @@ test.describe('manual sprint state', () => {
     await page.clock.pauseAt(new Date('2026-10-18T23:59:59Z'));
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: 'Midnight', hasHandle: false, tasks: [], extensions: {
-      roadmap: { version: 1, phases: [], milestones: [], sprints: [
-        { id: 'ending', title: 'Ending', startDate: '2026-10-01', endDate: '2026-10-18' },
-        { id: 'starting', title: 'Starting', startDate: '2026-10-19', endDate: '2026-10-30' }
+      roadmap: { version: 5, phases: [], milestones: [], sprints: [
+        { id: 'ending', title: 'Ending', status: 'active', startDate: '2026-10-01', endDate: '2026-10-18' },
+        { id: 'starting', title: 'Starting', status: 'planned', startDate: '2026-10-19', endDate: '2026-10-30' }
       ] }
     } }], { selectedBoardId: 'p' });
     await page.locator('[data-view-mode="table"]').click();

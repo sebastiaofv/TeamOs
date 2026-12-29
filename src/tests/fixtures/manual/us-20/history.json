@@ -1,0 +1,6 @@
+{"schemaVersion":1,"projectId":"project-control-demo","baselineEventId":"",
+"events":[
+],
+"recordHistory":{"control":{"ATL-RK-1":[{"id":"history-1","at":"2026-10-25T10:00:00.000Z","author":"Ana Silva","changes":{"status":{"before":null,"after":"open"}}}],"ATL-RK-2":[{"id":"history-2","at":"2026-10-25T10:00:00.000Z","author":"Ana Silva","changes":{"status":{"before":null,"after":"materialized"}}}],"ATL-RK-3":[{"id":"history-3","at":"2026-10-25T10:00:00.000Z","author":"Ana Silva","changes":{"status":{"before":null,"after":"closed"}}}],"ATL-DC-4":[{"id":"history-4","at":"2026-10-25T10:00:00.000Z","author":"Ana Silva","changes":{"status":{"before":null,"after":"approved"}}}],"ATL-DC-5":[{"id":"history-5","at":"2026-10-25T10:00:00.000Z","author":"Ana Silva","changes":{"status":{"before":null,"after":"superseded"}}}],"ATL-DL-6":[{"id":"history-6","at":"2026-10-25T10:00:00.000Z","author":"Ana Silva","changes":{"status":{"before":null,"after":"delivered"}}}],"ATL-DL-7":[{"id":"history-7","at":"2026-10-25T10:00:00.000Z","author":"Ana Silva","changes":{"status":{"before":null,"after":"accepted"}}}],"ATL-DL-8":[{"id":"history-8","at":"2026-10-25T10:00:00.000Z","author":"Ana Silva","changes":{"status":{"before":null,"after":"cancelled"}}}]},"transfers":{}},
+"transactions":[
+]}

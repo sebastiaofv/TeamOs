@@ -5,14 +5,12 @@ import type { BoardData, ProjectData, TimelineEvent, TimelineEventInput, Timelin
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { parseConversations } from '@/domain/comments';
 import { controlReferencesThrough, retainControlContext } from '@/domain/controlHistory';
-import { reserveHistoricalControlNumber } from '@/domain/legacySequences';
 import { controlRecords } from '@/domain/projectControl';
 import { assertUniqueProjectAcronym, defaultProjectAcronym, isValidProjectAcronym, projectNameKey } from '@/domain/projectData';
 import {
     attachmentsFromHashes,
     attachmentsToHashes,
     fromProjectFile,
-    isLegacyProjectFile,
     isProjectFileV1,
     toProjectFile,
     type ProjectStorageMetadata
@@ -63,7 +61,6 @@ export type DiscoveryResult = {
     root: string;
     mode: 'project' | 'portfolio';
     projects: DiscoveredProject[];
-    legacyFiles: string[];
     errors: { folder: string; error: string }[];
 };
 
@@ -104,8 +101,6 @@ function assertStorageMetadata(value: unknown): ProjectStorageMetadata {
         || value.version !== 1
         || typeof value.baselineEventId !== 'string'
         || !optionalText(value.historyTransactionId)
-        || !optionalText(value.legacyFileName)
-        || !optionalText(value.convertedFromHash)
         || !optionalCount(value.checkpointBytes)
         || !optionalCount(value.patchBytes)
     ) {
@@ -327,12 +322,6 @@ export function loadProject(dir: string, options: { withHistory?: boolean } = {}
     } catch (error) {
         throw new CliError('INVALID_PROJECT', `${projectFile}: invalid JSON (${formatErrorMessage(error)}).`);
     }
-    if (isLegacyProjectFile(raw)) {
-        throw new CliError(
-            'LEGACY_FORMAT',
-            `${resolvedDir}: legacy project format detected. Open this folder in TeamOS once to convert it to v1 before using the CLI.`
-        );
-    }
     if (!isProjectFileV1(raw)) {
         throw new CliError('INVALID_PROJECT', `${projectFile}: unsupported project.json format (expected v1).`);
     }
@@ -412,7 +401,6 @@ export function discoverProjects(rootDir: string): DiscoveryResult {
 
     const entries = fs.readdirSync(resolvedRoot, { withFileTypes: true });
     const hasRootProject = entries.some((entry) => entry.isFile() && entry.name === 'project.json');
-    const legacyFiles: string[] = [];
     const candidates: string[] = [];
     const errors: { folder: string; error: string }[] = [];
 
@@ -420,10 +408,6 @@ export function discoverProjects(rootDir: string): DiscoveryResult {
         candidates.push(resolvedRoot);
     } else {
         for (const entry of entries) {
-            if (entry.isFile() && /\.board\.json$/i.test(entry.name)) {
-                legacyFiles.push(entry.name);
-                continue;
-            }
             if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
             const childDir = path.join(resolvedRoot, entry.name);
             if (fs.existsSync(path.join(childDir, 'project.json'))) {
@@ -461,7 +445,6 @@ export function discoverProjects(rootDir: string): DiscoveryResult {
         root: resolvedRoot,
         mode: hasRootProject ? 'project' : 'portfolio',
         projects,
-        legacyFiles: legacyFiles.sort(),
         errors
     };
 }
@@ -642,9 +625,7 @@ function writePlan(loaded: LoadedProject) {
     persistedDraft.extensions.projectStorage = {
         version: 1,
         baselineEventId: loaded.storageMeta.baselineEventId,
-        ...(loaded.storageMeta.legacyFileName ? { legacyFileName: loaded.storageMeta.legacyFileName } : {}),
         ...(transactionId ? { historyTransactionId: transactionId } : {}),
-        ...(loaded.storageMeta.convertedFromHash ? { convertedFromHash: loaded.storageMeta.convertedFromHash } : {}),
         checkpointBytes: writer.checkpointBytes,
         patchBytes: writer.patchBytes
     };
@@ -774,7 +755,6 @@ export function createProjectFolder(input: CreateProjectInput) {
     const data = serializeBoardDataFromObject(base);
     ensureBoardTimelineBaseline(data);
     retainControlContext(data, base, data.extensions.timeline?.events);
-    if (data.extensions.timeline) reserveHistoricalControlNumber(data, data.extensions.timeline.events);
     validateBoardData(data);
 
     const targetDir = path.join(parent, folderName);

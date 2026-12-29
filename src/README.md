@@ -1,6 +1,6 @@
 # TeamOS
 
-This is a local app for portfolio planning and Kanban. It uses Vite, React, Zustand and TypeScript. You can open two or more project folders at the same time. You can plan and do the work of these projects. The app autosaves changes to `project.json`, `history.json` and `attachments/`. You can also continue to use legacy `*.board.json` files.
+This is a local app for portfolio planning and Kanban. It uses Vite, React, Zustand and TypeScript. You can open two or more v1 project folders at the same time. You can plan and do the work of these projects. The app autosaves changes to `project.json`, `history.json` and `attachments/`.
 
 ## What it does
 
@@ -12,7 +12,7 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
   - Reader Mode blocks edits, comments, attachments and saves. Use **Join this project** in the notice or person menu to participate later. Read-only files without a match enter Reader Mode automatically. A read-only file without members opens without asking for a name.
 
   Board and Table each have a set of query controls. Dashboard, Roadmap and Day Planner have controls for each view. Calendar is in Day Planner. See [US-24](../test-board/teamos-development/README.md).
-- **Projects** — New Project makes a project subfolder. Import Projects opens a project folder, or the projects in the subfolders directly below it. It also converts the legacy files that are directly in the selected parent folder. The projects that are loaded stay loaded. The import ignores the projects that are loaded. If you drop legacy `.board.json` files, they open read-only.
+- **Projects** — New Project makes a v1 project subfolder. Import Projects opens a v1 project folder, or the v1 project folders in the subfolders directly below it. The projects that are loaded stay loaded, and duplicates are skipped. Folders opened without write permission open read-only.
 - **Products and project transfers** — An optional Product in Project settings puts projects into groups, below headers that you can expand. The projects in a group continue to operate independently. When the app compares Product names, it ignores letter case and the spaces before and after the name.
 
   The ⋯ menu of each task copies or moves the task to a different project. That project must be loaded and writable, and it must be in the same product. You must select the destination state and explicitly choose a mapping or removal for each person, tag and planning association (removal is never pre-selected). The review dialog displays a live removal summary and an explicit destination action (`Move to …` / `Copy to …`) before writing.
@@ -76,9 +76,9 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
 
 ## Data and persistence
 
-- The app uses the File System Access API (Chromium browsers). Projects that you open with a file handle autosave on each change. Files that you drop without a handle are read-only.
-- The app monitors open files for external changes. The reload of these files is automatic. If local edits are in conflict with these changes, the app tells you.
-- On import, the app validates the folder structure and the current state. Legacy files must have `*.board.json`, a schema version that the app can read, the app ID and correct project data. The data rules are in `validateBoardData` (`src/domain/board.ts`).
+- The app uses the File System Access API (Chromium browsers). Writable v1 project folders autosave on each change; folders with read-only permission open in read-only mode.
+- The app monitors open project folders for external changes. The reload of these files is automatic. If local edits are in conflict with these changes, the app tells you.
+- On import, the app validates the v1 folder structure (`project.json`, `history.json`, `attachments/`) and the current state. The data rules are in `validateBoardData` (`src/domain/board.ts`) and `PROJECT_FORMAT.md`.
 
 ### Task and schema invariants
 
@@ -86,23 +86,20 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
 - The app saves participants as an `assignees` array. `responsible` is an optional name (empty string when it has no value). This name is always in that array. `assigneeIds`/`responsibleId` store stable project-local references. Names stay as projections that you can read.
 
   When you select, change or clear responsibility, the participants do not change. To update the current assignments of a member, rename the member in Project settings. This also updates archived tasks. If you remove the responsible participant, you must accept the change before the app clears responsibility. You can save or change status without these two fields.
-- Schema v2 adds responsibility. Version 1 files migrate on import/save, and the migration does not select a responsible person. This also applies to a task with one participant. The app continues to import `assignee` strings/arrays from previous versions.
-
-  The migration keeps IDs, roadmap and the timeline events. Assignment changes record before/after values in the same timeline. The regression fixture is `tests/fixtures/assignments-v1.board.json`.
 - Each Responsible/participant filter gives All, no allocation, or a name. You can use the two filters together. The palette has the two participant toggles and Set responsible. Quick-create `@name` adds participants, but it does not set responsibility. The table has an isolated Responsible column that you can set.
 - Manually blocked tasks must have `blockerReason`. The app calculates dependency blocking from the blockers in the Blocked by relations of a task that are not completed. These blockers include archived blockers. Dependency blocking does not change status or replace manual blocking. Board/Table blocked filters include the two sources.
 
   Workitem tables have Manually Blocked and Dependency Blocked columns and filters that operate independently. Roadmap tables show the two columns. Active filters show only as a badge with a number on a button. Clear all is next to Reset in the panel.
 - Attachments have a tab in workitem details. This tab has a table of upload date, filename and uploader, with downloads and image thumbnails. Comments, uploads, acceptance and history use the Active User's linked Project Member.
 
-  Files that do not have `uploadedBy` show Unknown. If you edit or save these files, the app does not add an author. Folder projects store attachment binaries in isolated files. Legacy files embed `dataUrl`s. Each workitem has a hard size limit for uploads and soft size warnings. On save, the app removes the attachment storage of previous versions from extensions.
+  Files that do not have `uploadedBy` show Unknown. If you edit or save these files, the app does not add an author. Project folders store attachment binaries in `attachments/<sha256>`. Each workitem has a hard size limit for uploads and soft size warnings.
 - Attachment lists in details and editing have **Open**, which opens the file in a new tab. You can open JPEG/JPG, PNG, GIF, WebP, BMP, ICO, AVIF, PDF and TXT files. You can also open CSV, JSON, XML, MP3, WAV, OGG, MP4 and WEBM files. If the MIME is missing or generic, the app also uses the filename to find the format.
 
   Other formats have only **Download**. Download stays aligned and available for all attachments. CSV and XML open as text that you can read, and the app does not start a download. Previews use temporary local Blob URLs, and they do not use an external service. See the [US-23 walkthrough](../test-board/teamos-development/README.md).
 - Serialization normalizes tasks, columns and timestamps before save.
-- Sprint lifecycle is manual. New Sprints start as Planned. Roadmap and Table → Sprints have Edit and Start/Finish commands with an optional local-today date update. Roadmap has no standalone Sprint creation button. Make Sprints from Board/Table workitem selections. Roadmap v5 saves status, Goal, the Capacity that you set manually, Review and Retrospective.
+- Sprint lifecycle is manual. New Sprints start as Planned. Roadmap and Table → Sprints have Edit and Start/Finish commands with an optional local-today date update. Roadmap has no standalone Sprint creation button. Make Sprints from Board/Table workitem selections. Roadmap saves status, Goal, the Capacity that you set manually, Review and Retrospective.
 
-  On import, the app calculates Sprint statuses from previous versions from dates one time. Then it saves these statuses. The Finish command freezes the roster, workflows, estimates, completion/carry-over IDs and results in `extensions.sprintResults` v1. It also moves planning units that are not completed back to Backlog. The Sprint automation controls Task status resets.
+  The Finish command freezes the roster, workflows, estimates, completion/carry-over IDs and results in `extensions.sprintResults` v1. It also moves planning units that are not completed back to Backlog. The Sprint automation controls Task status resets.
 
   If the work on a Story is completed but the Story waits for acceptance, the Story keeps its Sprint. After the Finish command, roster rows stay read-only when live work moves or changes. You can continue to edit Review/Retrospective. See [US-22](../test-board/teamos-development/README.md).
 - Story Points are optional estimates in numbers, and they are not related to Effort. They are available on Stories, Bugs, and Tasks that are not in a Story or Bug. If you attach a Task to a Story or Bug, the app removes the estimate of that Task.
@@ -110,17 +107,13 @@ This is a local app for portfolio planning and Kanban. It uses Vite, React, Zust
   One-time completion credits record Story points when all child Tasks are Done. Functional acceptance is not necessary for this condition. Credits also record Story points in an Active Sprint. This occurs when a Story with no children, an independent Task or a Bug becomes Done. Frozen Velocity adds these credits, and it cannot count carry-over work two times. Roadmap/Table do not get analytics with more information.
 - Table → Sprints shows `Sprint [number] - [user title]`, with the last made sprint first. This sequence is not related to planning dates. Project-local identities are in `extensions.sprintCatalog` v1 (`lastNumber`, entries with `sprintId`, `number`, `createdAt`). A new sprint from Board or Table gets the next number and a creation timestamp. Edits keep the two values. Deleted IDs/numbers stay reserved, also across timeline preview/restore.
 
-  Legacy migration first reserves the sprints that are in history snapshots/events, by first appearance. Then it reserves the sprints that are only in the current state, by array sequence, with `createdAt: null` (unknown).
-
-  Numbers that sprints have at this time stay the same. Entries with unknown dates come after entries with dates, by assigned number from high to low. The migration does not make incorrect creation events or dates. Workitem/roadmap IDs stay the same. See `tests/fixtures/sprints-legacy-v1.board.json`.
-
 ### Relations extension (version 1)
 
 The optional `extensions.taskRelations` stores `{ version: 1, relations: [{ sourceId, targetId, kind }] }`. `kind` is `related` (symmetric) or `blocks` (source blocks target). The app calculates inverse links, and it does not record them two times. IDs refer only to tasks in the same file. Each pair of tasks has one relation, in the two directions.
 
 Import and mutation reject self-links, missing IDs, pairs that occur two times and dependency cycles. They also reject extension versions that the app cannot read.
 
-Relations are an additive extension to the primary board schema (at this time, version 6), with an isolated version number. Legacy files without this extension migrate to an empty relation set. This migration does not change task IDs, roadmap or other extension data. The app writes the extension when you add the first link. It removes the extension from the file after you remove the last link. The compatibility fixture is `tests/fixtures/task-relations-v1.board.json`.
+The app writes the extension when you add the first link. It removes the extension from the file after you remove the last link.
 
 When you make an item and its link, the app does one autosaved mutation. If you cancel, the app does not make the item or the link. When you delete an item, the app shows the related IDs and the blocking effect, and you must accept them. Then it removes the links of the item, and it keeps the other items.
 
@@ -130,7 +123,7 @@ Relation changes use the same timeline as other changes. Historical previews/res
 
 `extensions.project` stores `{ version: 1, id, productName?, description, status, members: [{ id, name }], tags }`. New projects open the full settings draft before you select a parent folder. Project name and acronym are necessary. Other metadata and catalogs are optional. The draft includes the Active User, if set, as a member you can remove before saving. New projects start `planned` with these removable tags: `bug`, `feature`, `improvement`, `documentation`. Status (`planned`, `active`, `paused`, `completed`, `archived`) is manual, and it gives only information.
 
-Thus, Archived status does not remove projects from the view, prevent edits or archive tasks. Legacy projects migrate with `status: null` (no value) and an empty description. Their catalogs come only from the assignments/tags that are in the project. A save keeps project/member identities in the file. If you rename the project or file, these identities do not change. Settings changes use timeline snapshots.
+Thus, Archived status does not remove projects from the view, prevent edits or archive tasks. A save keeps project/member identities in the file. If you rename the project or folder, these identities do not change. Settings changes use timeline snapshots.
 
 Historical preview/restore recovers catalogs and assignments that agree with each other, and it keeps the project identity.
 
@@ -138,9 +131,9 @@ Task editors, palette actions and quick-create accept only the members/tags in t
 
 A rename keeps the identity, and it does not merge members. You cannot remove members/tags that tasks use at this time. This also applies to archived tasks. You can remove them only after you replace or remove their assignments. Empty catalogs are correct. See the [US-11](../test-board/teamos-development/README.md) and [US-21](../test-board/teamos-development/README.md) manual walkthroughs.
 
-### Products, permanent identities and transfers (schema 6)
+### Products, permanent identities and transfers
 
-Schema 6 keeps previous board formats and adds `Task.permanentId`. This identity is not the same as the project-local number and display ID. If a legacy identity is missing, the app calculates it deterministically in a stable project namespace. The app saves that identity in the file. When the app migrates a missing identity, historical snapshots use the current lifecycle that agrees with it. A history restore does not make the identity again.
+Every workitem has a stable `Task.permanentId` within its project namespace, distinct from its project-local number and display ID. A history restore preserves existing permanent identities.
 
 `extensions.project.productName` is optional. To find the product of a project, the app removes outer spaces from names. It also ignores letter case when it compares names. Products have no file, workflow or tasks.
 
@@ -162,19 +155,15 @@ Copies of completed Stories/Bugs must get new functional acceptance and an autho
 
 The [example project walkthrough](../test-board/teamos-development/README.md) and the transfer fixtures for automatic tests use different workflows and local-number collisions. They also include comments, relations, planning, read-only access and write errors.
 
-## Project folders (US-25)
+## Project folders (v1)
 
-**New Project** makes a project subfolder in the parent folder that you select. If folder picking is not available but file picking is available, creation/import can use legacy `.board.json` files. **Import Projects** opens the folder picker for one project or for each child folder that directly contains `project.json`. It keeps the current session and ignores the projects that are loaded. Each project must have `project.json`, `history.json` and an `attachments/` directory. Projects that are not correct show their errors, but they do not stop the other correct projects.
+**New Project** makes a v1 project subfolder in the parent folder that you select. **Import Projects** opens the folder picker for one project or for each child folder that directly contains `project.json`. It keeps the current session and ignores the projects that are loaded. Each project must have `project.json`, `history.json` and an `attachments/` directory. Projects that are not valid v1 folders show their errors, without stopping other valid projects.
 
 `project.json` holds the current state and attachment references. `history.json` stores the timeline, Project Control history and transferred history in isolated sections. When you open a folder, the app reads only the current state. The timeline and History/Comments tabs load history only when you open them. The app reads attachments when it shows, opens or downloads them.
 
 Changes with events append only their new events to a JSON transaction journal. They do not read or serialize previous history. Other saves do not change history. Binary filenames are SHA-256 hashes. Historical/undo references keep their files available. The file layout is in [PROJECT_FORMAT.md](PROJECT_FORMAT.md).
 
-If a previous version saved a folder, the app converts that folder one time when it opens it. The conversion keeps a copy in `backup/schema-6/`.
-
-**Import Projects** also converts legacy `.board.json` files that are directly in the selected parent folder into project subfolders. The initial files do not change. If you import the same folder again, the import ignores the projects that are in the portfolio. Legacy files that you drop stay read-only. Close a loaded legacy version before you open its migrated copy. The two versions have the same project identity.
-
-The same save queue, project locks, accurate disk baselines, reconciliation and IndexedDB recovery apply to folder projects. A history transaction stages new events with the hash that the new current state must have. Then the app writes `project.json`. Then it appends a commit marker. During saves, the app reads only a small part at the end of the journal. It parses the full history only when you look at history.
+The same save queue, project locks, accurate disk baselines, reconciliation and IndexedDB recovery apply to all v1 project folders. A history transaction stages new events with the hash that the new current state must have. Then the app writes `project.json`. Then it appends a commit marker. During saves, the app reads only a small part at the end of the journal. It parses the full history only when you look at history.
 
 If a save is not complete, committed history stays. The app can recover a missing last marker from current-state metadata. Chrome/Edge desktop browsers can open folders. This also applies to the standalone HTML. See [the fixture folders and walkthrough](../test-board/teamos-development/README.md).
 
@@ -285,7 +274,7 @@ Filters keep the assessments, dates and associations of each type as tags that y
 
 New IDs use the project acronym, RK/DC/DL and a number that only increases. IDs that are in the project stay the same, and deleted record numbers are not reused. You can delete existing Risks, Decisions and Deliverables from the **⋯** menu in their record dialog (in writable mode), preserving associated phases/milestones and historical comments/record history while removing any pending deliverable completion gate. The v3 extension adds participants and tags through the Work Item editors and project catalogs. You can edit these fields directly in the sidebar, and responsibility/participation operates as in workitems.
 
-The v3 extension migrates v1/v2 files, and it keeps IDs, comments, history and legacy owners. Workitem links that the v3 extension does not use stay archived. See [US-20 manual scenarios and data rules](../test-board/teamos-development/README.md).
+See [US-20 manual scenarios and data rules](../test-board/teamos-development/README.md).
 
 Issue 54 removes archive commands and filters, but it keeps legacy metadata and historical events. Legacy archived workitems continue to show. Dates stay ISO in project files. See [the manual verification guide](../test-board/teamos-development/README.md).
 

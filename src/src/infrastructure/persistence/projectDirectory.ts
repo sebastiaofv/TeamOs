@@ -1,17 +1,16 @@
-import { reserveHistoricalControlNumber } from '@/domain/legacySequences';
 import { checkHistoryIdentity, verifyHistoryStructure, rememberHistoryAppend } from './historyEnvelope';
 import type { BoardData, TimelineExtension } from '@/domain/types';
 import type { BoardFileHandle, ProjectDirectoryHandle } from '@/infrastructure/browser/types';
 import { parseAttachmentReference } from '@/domain/attachmentReferences';
-import { isNormalizedTimeline, rememberNormalizedTimeline, normalizeTimelineExtension, normalizeTimelineEvent } from '@/domain/timelineSchema';
+import { isNormalizedTimeline, rememberNormalizedTimeline, normalizeTimelineExtension } from '@/domain/timelineSchema';
 import { validateBoardData } from '@/domain/board';
 import { serializeBoardDataFromObject, hashTextContent } from '@/domain/serialize';
 import { cloneSerializable } from '@/domain/serializable';
 import { controlRecords } from '@/domain/projectControl';
 import { formatErrorMessage, isRecord } from '@/domain/util';
-import { attachmentsFromHashes, attachmentsToHashes, fromProjectFile, isLegacyProjectFile, isProjectFileV1, toProjectFile, type ProjectStorageMetadata } from '@/domain/projectFormat';
-import { archivesFromRecordHistory, archivesToRecordHistory, convertLegacyProject, createHistoryWriter, eventFromFile, eventToFile, isHistoryFileV1, isLegacyHistoryFile, serializeHistoryFile, type Archives } from '@/domain/projectHistoryFormat';
-import { tryWithProjectIdentityLock, withProjectIdentityLock } from './projectLock';
+import { attachmentsFromHashes, attachmentsToHashes, fromProjectFile, isProjectFileV1, toProjectFile, type ProjectStorageMetadata } from '@/domain/projectFormat';
+import { archivesFromRecordHistory, archivesToRecordHistory, createHistoryWriter, eventFromFile, eventToFile, isHistoryFileV1, serializeHistoryFile, type Archives } from '@/domain/projectHistoryFormat';
+import { tryWithProjectIdentityLock } from './projectLock';
 import { controlReferencesThrough, retainControlContext } from '@/domain/controlHistory';
 import { ensureBoardTimelineBaseline } from '@/domain/timeline';
 
@@ -43,7 +42,7 @@ type DirectoryProject = {
     history: BoardFileHandle;
     attachments: ProjectDirectoryHandle;
     projectId: string;
-    legacyFileName?: string;
+    readOnly: boolean;
     projectHash?: string;
     baselineEventId: string;
     checkpointBytes: number;
@@ -60,6 +59,7 @@ const projects = new WeakMap<BoardFileHandle, DirectoryProject>();
 const attachmentDirectories = new Map<string, ProjectDirectoryHandle>();
 const emptyTimeline = (): TimelineExtension => ({ version: 1, baselineEventId: '', events: [] });
 const json = (value: unknown) => JSON.stringify(value, null, 2);
+const readText = async (handle: BoardFileHandle) => (await handle.getFile()).text();
 async function writeText(handle: BoardFileHandle, text: string) {
     const stream = await handle.createWritable();
     await stream.write(text);
@@ -73,7 +73,7 @@ export function isDirectoryHistoryLoaded(handle: BoardFileHandle | null | undefi
 }
 
 /** Validate current state and the small history envelope; events and binaries remain lazy. */
-export async function openProjectDirectory(directory: ProjectDirectoryHandle): Promise<BoardFileHandle> {
+export async function openProjectDirectory(directory: ProjectDirectoryHandle, options: { readOnly?: boolean } = {}): Promise<BoardFileHandle> {
     try {
         const required = async <T>(name: string, operation: () => Promise<T>) => {
             try { return await operation(); } catch (error) { throw new Error(`${name}: ${formatErrorMessage(error)}`); }
@@ -81,30 +81,30 @@ export async function openProjectDirectory(directory: ProjectDirectoryHandle): P
         const handle = await required('project.json', () => directory.getFileHandle('project.json'));
         const history = await required('history.json', () => directory.getFileHandle('history.json'));
         const attachments = await required('attachments/', () => directory.getDirectoryHandle('attachments'));
-        let projectText = await (await handle.getFile()).text();
-        let raw: unknown = JSON.parse(projectText);
-        if (isLegacyProjectFile(raw)) {
-            const projectId = (raw as BoardData).extensions?.project?.id;
-            if (!projectId) throw new Error('project.json has no valid project identity.');
-            projectText = await withProjectIdentityLock(projectId, async () => {
-                // Another opener may have converted and saved while this session waited.
-                const latest = await readText(handle);
-                const current: unknown = JSON.parse(latest);
-                if (isProjectFileV1(current)) return latest;
-                if (!isLegacyProjectFile(current)) throw new Error('Unsupported project.json format.');
-                if ((current as BoardData).extensions?.project?.id !== projectId) throw new Error('Project identity changed during conversion. Reopen the folder.');
-                return convertLegacyDirectory(directory, handle, history, latest, current);
-            });
-            raw = JSON.parse(projectText);
-        }
-        if (!isProjectFileV1(raw)) throw new Error('Unsupported project.json format.');
+        const projectText = await (await handle.getFile()).text();
+        const raw: unknown = JSON.parse(projectText);
+        if (!isProjectFileV1(raw)) throw new Error('Unsupported project.json format. Expected TeamOS project format v1.');
         const data = fromProjectFile(attachmentsFromHashes(raw, String(raw.project.id)));
         validateBoardData(data);
         const metadata = assertStorageMetadata(data.extensions.projectStorage);
         assertNoStoredHistory(data);
         const projectId = data.extensions.project?.id;
         if (!projectId) throw new Error('project.json has no valid project identity.');
-        const storage: DirectoryProject = { directory, history, attachments, projectId, ...(metadata.legacyFileName ? { legacyFileName: metadata.legacyFileName } : {}), projectHash: hashTextContent(projectText), baselineEventId: metadata.baselineEventId, commit: unconfirmedCommit(metadata.historyTransactionId), checkpointBytes: metadata.checkpointBytes || 0, patchBytes: metadata.patchBytes || 0, timelineState: { kind: 'deferred' }, sessionArchiveIds: new Set(), sessionEventIds: new Set() };
+        const storage: DirectoryProject = {
+            directory,
+            history,
+            attachments,
+            projectId,
+            readOnly: Boolean(options.readOnly),
+            projectHash: hashTextContent(projectText),
+            baselineEventId: metadata.baselineEventId,
+            commit: unconfirmedCommit(metadata.historyTransactionId),
+            checkpointBytes: metadata.checkpointBytes || 0,
+            patchBytes: metadata.patchBytes || 0,
+            timelineState: { kind: 'deferred' },
+            sessionArchiveIds: new Set(),
+            sessionEventIds: new Set()
+        };
         await historyCheck(() => checkHistoryIdentity(history, projectId, metadata.baselineEventId));
         projects.set(handle, storage);
         return handle;
@@ -113,19 +113,23 @@ export async function openProjectDirectory(directory: ProjectDirectoryHandle): P
     }
 }
 
-export async function findProjectDirectories(root: ProjectDirectoryHandle): Promise<{ handles: BoardFileHandle[]; legacyHandles: BoardFileHandle[]; errors: string[] }> {
-    if (root.requestPermission && await root.requestPermission({ mode: 'readwrite' }) !== 'granted') throw new Error(`${root.name}: read/write permission denied.`);
-    const handles: BoardFileHandle[] = []; const legacyHandles: BoardFileHandle[] = []; const errors: string[] = [];
+export async function findProjectDirectories(root: ProjectDirectoryHandle): Promise<{ handles: BoardFileHandle[]; errors: string[] }> {
+    let rootReadOnly = false;
+    if (root.requestPermission) {
+        const writePerm = await root.requestPermission({ mode: 'readwrite' });
+        if (writePerm !== 'granted') {
+            const readPerm = await root.requestPermission({ mode: 'read' });
+            if (readPerm !== 'granted') throw new Error(`${root.name}: read/write permission denied.`);
+            rootReadOnly = true;
+        }
+    }
+    const handles: BoardFileHandle[] = [];
+    const errors: string[] = [];
     const entries = new Map<string, 'file' | 'directory'>();
     for await (const [name, entry] of root.entries()) entries.set(name, entry.kind);
     const candidates: ProjectDirectoryHandle[] = [];
     if (entries.has('project.json')) candidates.push(root);
     else for (const [name, kind] of entries) {
-        if (kind === 'file' && /\.board\.json$/i.test(name)) {
-            try { legacyHandles.push(await root.getFileHandle(name)); }
-            catch (error) { errors.push(`${root.name}/${name}: ${formatErrorMessage(error)}`); }
-            continue;
-        }
         if (kind !== 'directory') continue;
         try {
             const directory = await root.getDirectoryHandle(name);
@@ -135,12 +139,23 @@ export async function findProjectDirectories(root: ProjectDirectoryHandle): Prom
         } catch (error) { errors.push(`${root.name}/${name}: ${formatErrorMessage(error)}`); }
     }
     for (const directory of candidates) {
-        try { handles.push(await openProjectDirectory(directory)); }
-        catch (error) { errors.push(formatErrorMessage(error)); }
+        try {
+            let readOnly = rootReadOnly;
+            if (!readOnly && directory !== root && directory.requestPermission) {
+                const writePerm = await directory.requestPermission({ mode: 'readwrite' });
+                if (writePerm !== 'granted') {
+                    const readPerm = await directory.requestPermission({ mode: 'read' });
+                    if (readPerm !== 'granted') throw new Error(`${directory.name}: read/write permission denied.`);
+                    readOnly = true;
+                }
+            }
+            handles.push(await openProjectDirectory(directory, { readOnly }));
+        } catch (error) {
+            errors.push(formatErrorMessage(error));
+        }
     }
-    const convertedFiles = new Set(handles.map((handle) => getDirectoryProject(handle)?.legacyFileName).filter(Boolean));
-    if (!candidates.length && !legacyHandles.length) errors.push(`${root.name}: no project.json found in this folder or its direct subfolders.`);
-    return { handles, legacyHandles: legacyHandles.filter((handle) => !convertedFiles.has(handle.name)), errors };
+    if (!candidates.length) errors.push(`${root.name}: no project.json found in this folder or its direct subfolders.`);
+    return { handles, errors };
 }
 
 /** Applies the journal: committed stages, plus an uncommitted stage only when project.json proves it was written. */
@@ -192,19 +207,6 @@ async function readHistory(handle: BoardFileHandle, storage: DirectoryProject, h
     } catch (error) { throw new Error(`${storage.directory.name}/history.json: ${formatErrorMessage(error)}`); }
 }
 
-const BACKUP_FOLDER = ['backup', 'schema-6'] as const;
-async function backupDirectory(directory: ProjectDirectoryHandle, create: boolean): Promise<ProjectDirectoryHandle | null> {
-    try {
-        let current = directory;
-        for (const name of BACKUP_FOLDER) current = await current.getDirectoryHandle(name, { create });
-        return current;
-    } catch (error) {
-        if (!create && error instanceof DOMException && error.name === 'NotFoundError') return null;
-        throw error;
-    }
-}
-const readText = async (handle: BoardFileHandle) => (await handle.getFile()).text();
-
 async function historyCheck(check: () => Promise<void>): Promise<void> {
     try { await check(); }
     catch (error) { throw new Error(`history.json: ${formatErrorMessage(error)}`); }
@@ -213,107 +215,13 @@ async function historyCheck(check: () => Promise<void>): Promise<void> {
 function assertStorageMetadata(value: unknown): ProjectStorageMetadata {
     const optionalText = (field: unknown) => field === undefined || (typeof field === 'string' && field !== '');
     const optionalCount = (field: unknown) => field === undefined || (typeof field === 'number' && Number.isSafeInteger(field) && field >= 0);
-    if (!isRecord(value) || value.version !== 1 || typeof value.baselineEventId !== 'string' || !optionalText(value.historyTransactionId) || !optionalText(value.legacyFileName) || !optionalText(value.convertedFromHash) || !optionalCount(value.checkpointBytes) || !optionalCount(value.patchBytes)) throw new Error('project.json has invalid projectStorage metadata.');
+    if (!isRecord(value) || value.version !== 1 || typeof value.baselineEventId !== 'string' || !optionalText(value.historyTransactionId) || !optionalCount(value.checkpointBytes) || !optionalCount(value.patchBytes)) throw new Error('project.json has invalid projectStorage metadata.');
     return value as ProjectStorageMetadata;
 }
 
 function assertNoStoredHistory(data: BoardData): void {
     for (const record of controlRecords(data)) if (record.history.length) throw new Error('Project Control history belongs in history.json.');
     for (const operation of data.extensions.projectTransfers?.operations || []) if (operation.history.length || (operation as { originalEvents?: unknown[] }).originalEvents?.length) throw new Error('Transfer history belongs in history.json.');
-}
-
-type LegacyHistory = { timeline: unknown; archives?: unknown; transactions?: unknown };
-
-/** The legacy history to convert. When an earlier conversion stopped between its two
- * writes, history.json is already v1 and the source is the verified backup. */
-async function legacyHistorySource(directory: ProjectDirectoryHandle, projectText: string, projectId: string, liveHistoryText: string): Promise<string> {
-    let live: unknown;
-    try { live = JSON.parse(liveHistoryText); } catch (error) { throw new Error(`history.json: ${formatErrorMessage(error)}`); }
-    if (!isHistoryFileV1(live)) return liveHistoryText;
-    const backup = await backupDirectory(directory, false);
-    if (!backup) throw new Error('history.json: already converted but no backup exists; the folder is inconsistent.');
-    const backupProject = await readText(await backup.getFileHandle('project.json'));
-    if (backupProject !== projectText) throw new Error('project.json changed since conversion began; the backup was preserved.');
-    validateBoardData(JSON.parse(backupProject));
-    if (live.projectId !== projectId) throw new Error('History belongs to a different project.');
-    return readText(await backup.getFileHandle('history.json'));
-}
-
-/** Legacy events and record histories, with the accepted journal transactions folded in. */
-function readLegacyHistory(historyText: string, projectId: string, projectHash: string, baselineEventId: string): { events: TimelineExtension['events']; archives: Archives } {
-    const raw: unknown = JSON.parse(historyText);
-    if (!isLegacyHistoryFile(raw)) throw new Error('history.json: unsupported history format.');
-    validateStoredReferences(raw, projectId);
-    const legacy = raw as LegacyHistory;
-    const parseArchives = (value: unknown): Archives => Object.fromEntries(Object.entries(isRecord(value) ? value : {}).map(([key, entry]) => {
-        if (!isRecord(entry) || !Array.isArray(entry.history)) throw new Error('history.json: invalid record history.');
-        return [key, { history: entry.history as { id: string }[] }];
-    }));
-    const base = normalizeTimelineExtension(legacy.timeline);
-    const validBaseline = base && (!base.events.length || (base.events[0].kind === 'board.baseline' && base.baselineEventId === base.events[0].id));
-    if (!validBaseline) throw new Error('history.json: invalid timeline.');
-    if (baselineEventId && base.baselineEventId !== baselineEventId) throw new Error('history.json: baseline does not match project.json.');
-    const merged = mergeJournal(base.events as unknown as RawEvent[], parseArchives(legacy.archives), legacy.transactions, projectHash, (entry) => parseArchives(entry.archives));
-    const events = merged.events.map((event) => normalizeTimelineEvent(event));
-    if (events.some((event) => !event)) throw new Error('history.json: invalid event.');
-    return { events: events as TimelineExtension['events'], archives: merged.archives };
-}
-
-/** Copy both source files to backup/schema-6/ and verify them. A verified backup is never overwritten. */
-async function writeConversionBackup(directory: ProjectDirectoryHandle, files: readonly (readonly [string, string])[], checkCurrent: () => Promise<void>): Promise<void> {
-    const backup = (await backupDirectory(directory, true))!;
-    for (const [name, text] of files) {
-        const target = await backup.getFileHandle(name, { create: true });
-        const existing = await readText(target);
-        if (existing && existing !== text) throw new Error(`backup/${name}: differs from the conversion source; the backup was preserved.`);
-        if (!existing) {
-            await checkCurrent();
-            await writeText(target, text);
-        }
-        if (await readText(target) !== text) throw new Error(`backup/${name}: verification failed.`);
-    }
-}
-
-/** The single conversion of a project folder. project.json is written last, so a
- * legacy project.json always means the conversion can restart from the backup. */
-async function convertLegacyDirectory(directory: ProjectDirectoryHandle, handle: BoardFileHandle, history: BoardFileHandle, projectText: string, rawProject: unknown): Promise<string> {
-    // 1. Validate the current state.
-    if (!isRecord(rawProject) || !isRecord(rawProject.extensions) || rawProject.extensions.timeline !== undefined) throw new Error('project.json must contain current state without a timeline.');
-    validateBoardData(rawProject);
-    const legacyStorage = assertStorageMetadata(rawProject.extensions.projectStorage);
-    assertNoStoredHistory(rawProject);
-    const projectId = rawProject.extensions.project?.id;
-    if (!projectId) throw new Error('project.json has no valid project identity.');
-    validateStoredReferences(rawProject, projectId);
-
-    // 2. Read the whole legacy history, from the backup when resuming.
-    const liveHistoryText = await readText(history);
-    const historyText = await legacyHistorySource(directory, projectText, projectId, liveHistoryText);
-    const projectHash = hashTextContent(projectText);
-    const legacy = readLegacyHistory(historyText, projectId, projectHash, legacyStorage.baselineEventId);
-
-    // 3. Convert in memory.
-    const converted = convertLegacyProject({ project: rawProject, ...legacy, projectHash });
-
-    // 4. Back up, then replace history.json and finally project.json. External editors do not
-    // participate in Web Locks, so both inputs are checked at each write boundary.
-    const checkCurrent = async (expectedHistory: string) => {
-        if (await readText(handle) !== projectText || await readText(history) !== expectedHistory) throw new Error('Project files changed during conversion. Reopen the folder; the backup was preserved.');
-    };
-    await checkCurrent(liveHistoryText);
-    await writeConversionBackup(directory, [['project.json', projectText], ['history.json', historyText]], () => checkCurrent(liveHistoryText));
-    await checkCurrent(liveHistoryText);
-    await writeText(history, converted.historyText);
-    await checkCurrent(converted.historyText);
-    await writeText(handle, converted.projectText);
-
-    // 5. Reread and verify.
-    const writtenHistory = await readText(history);
-    const reread: unknown = JSON.parse(writtenHistory);
-    const verified = await readText(handle) === converted.projectText && writtenHistory === converted.historyText
-        && isHistoryFileV1(reread) && reread.projectId === projectId;
-    if (!verified) throw new Error('Project conversion could not be verified.');
-    return converted.projectText;
 }
 
 /** Append valid JSON by replacing only the closing array/object bytes. No full-history read. */
@@ -354,6 +262,7 @@ const foldedJournal = (id: string) => [
  * Runs only when no save holds the project lock, and only over committed or proven stages.
  * Returns the history text it read, folded or not, so loading reads the file once. */
 async function readFoldedHistory(handle: BoardFileHandle, storage: DirectoryProject): Promise<string> {
+    if (storage.readOnly) return readText(storage.history);
     const folded = await tryWithProjectIdentityLock(storage.projectId, async () => {
         const historyText = await readText(storage.history);
         // A malformed file is left as it is; readHistory reports it with the file name.
@@ -487,6 +396,7 @@ async function externalize(value: unknown, storage: DirectoryProject, seen = new
 
 export async function writeDirectoryProject(handle: BoardFileHandle, input: BoardData): Promise<{ text: string; data: BoardData }> {
     const storage = projects.get(handle)!;
+    if (storage.readOnly) throw new Error(`${storage.directory.name}: project folder is read-only.`);
     const expectedProjectHash = storage.projectHash;
     // Persisted event payloads already contain canonical attachment references.
     // Only traverse current state and new events, regardless of history size.
@@ -521,8 +431,7 @@ export async function writeDirectoryProject(handle: BoardFileHandle, input: Boar
     // Patches diff against the state of the last write, then follow each new event.
     const writer = createHistoryWriter(isProjectFileV1(diskFile) ? fromProjectFile(attachmentsFromHashes(diskFile, storage.projectId)) : undefined, storage);
     const eventsOnDisk = newEvents.map((event) => attachmentsToHashes(eventToFile(event, writer)));
-    const convertedFromHash = isRecord(input.extensions.projectStorage) ? (input.extensions.projectStorage as ProjectStorageMetadata).convertedFromHash : undefined;
-    data.extensions.projectStorage = { version: 1, baselineEventId, ...(storage.legacyFileName ? { legacyFileName: storage.legacyFileName } : {}), ...(transactionId ? { historyTransactionId: transactionId } : {}), ...(convertedFromHash ? { convertedFromHash } : {}), checkpointBytes: writer.checkpointBytes, patchBytes: writer.patchBytes };
+    data.extensions.projectStorage = { version: 1, baselineEventId, ...(transactionId ? { historyTransactionId: transactionId } : {}), checkpointBytes: writer.checkpointBytes, patchBytes: writer.patchBytes };
     const text = json(attachmentsToHashes(toProjectFile(data)));
     const changedOnDisk = () => new Error(`${storage.directory.name}/project.json changed during save. Retry to reconcile changes.`);
     if (expectedProjectHash && diskHash !== expectedProjectHash) throw changedOnDisk();
@@ -570,11 +479,9 @@ async function createProjectDirectoryUnlocked(parent: ProjectDirectoryHandle, na
     ensureBoardTimelineBaseline(data);
     retainControlContext(data, input, input.extensions.timeline?.events);
     const projectId = data.extensions.project!.id;
-    const storage: DirectoryProject = { directory, history, attachments, projectId, baselineEventId: '', checkpointBytes: 0, patchBytes: 0, commit: { kind: 'none' }, timelineState: { kind: 'loaded', timeline: emptyTimeline(), archives: {} }, sessionArchiveIds: new Set(), sessionEventIds: new Set() };
-    if (data.extensions.projectStorage?.legacyFileName) storage.legacyFileName = data.extensions.projectStorage.legacyFileName;
+    const storage: DirectoryProject = { directory, history, attachments, projectId, readOnly: false, baselineEventId: '', checkpointBytes: 0, patchBytes: 0, commit: { kind: 'none' }, timelineState: { kind: 'loaded', timeline: emptyTimeline(), archives: {} }, sessionArchiveIds: new Set(), sessionEventIds: new Set() };
     projects.set(handle, storage);
     if (!attachmentDirectories.has(projectId)) attachmentDirectories.set(projectId, attachments);
-    if (data.extensions.timeline) reserveHistoricalControlNumber(data, data.extensions.timeline.events);
     const separated = await externalize(data, storage) as BoardData;
     const archives = detachHistoryArchives(separated);
     const timeline = separated.extensions.timeline || emptyTimeline();
@@ -585,7 +492,7 @@ async function createProjectDirectoryUnlocked(parent: ProjectDirectoryHandle, na
     const writer = createHistoryWriter(undefined, undefined, separated);
     const historyEvents = timeline.events.map((event) => eventToFile(event, writer));
     storage.checkpointBytes = writer.checkpointBytes; storage.patchBytes = writer.patchBytes;
-    separated.extensions.projectStorage = { version: 1, baselineEventId: timeline.baselineEventId, ...(storage.legacyFileName ? { legacyFileName: storage.legacyFileName } : {}), checkpointBytes: writer.checkpointBytes, patchBytes: writer.patchBytes };
+    separated.extensions.projectStorage = { version: 1, baselineEventId: timeline.baselineEventId, checkpointBytes: writer.checkpointBytes, patchBytes: writer.patchBytes };
     await writeText(history, serializeHistoryFile(projectId, timeline.baselineEventId, historyEvents, archives));
     const projectText = json(attachmentsToHashes(toProjectFile(separated)));
     await writeText(handle, projectText); storage.projectHash = hashTextContent(projectText);
@@ -634,15 +541,6 @@ export function attachHistoryArchives(data: BoardData, archives: Archives = {}, 
     }
 }
 
-function validateStoredReferences(value: unknown, projectId: string): void {
-    if (Array.isArray(value)) { value.forEach((item) => validateStoredReferences(item, projectId)); return; }
-    if (!isRecord(value)) return;
-    for (const [key, child] of Object.entries(value)) {
-        if (key === 'dataUrl' && parseAttachmentReference(child)?.projectId !== projectId) throw new Error('Attachment must reference a file in this project’s attachments/ directory.');
-        validateStoredReferences(child, projectId);
-    }
-}
-
 export async function refreshDirectoryHistory(handle: BoardFileHandle, projectHash: string, data: BoardData): Promise<void> {
     const storage = projects.get(handle);
     if (!storage) return;
@@ -660,6 +558,11 @@ export async function refreshDirectoryHistory(handle: BoardFileHandle, projectHa
 export function activateDirectoryProject(handle: BoardFileHandle | null): void {
     const storage = getDirectoryProject(handle);
     if (storage) attachmentDirectories.set(storage.projectId, storage.attachments);
+}
+
+export function registerReadOnlyAttachmentDirectory(projectId: string, handle: BoardFileHandle): void {
+    const storage = getDirectoryProject(handle);
+    if (storage) attachmentDirectories.set(projectId, storage.attachments);
 }
 
 export async function createProjectDirectory(parent: ProjectDirectoryHandle, name: string, input: BoardData): Promise<BoardFileHandle> {

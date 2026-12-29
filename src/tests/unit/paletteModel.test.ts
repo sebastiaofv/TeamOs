@@ -14,7 +14,7 @@ function board(id: string, title: string, tasks: any[], handle: unknown = {}) {
     description: '', archived: false, assignees: [], tags: [], checklist: [], priority: null, effort: null,
     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...task
   })));
-  if (title === 'Website') data.extensions.roadmap = { version: 1, milestones: [{ id: 'launch', title: 'Public launch', dueDate: '2026-10-15' }], phases: [], sprints: [] };
+  if (title === 'Website') data.extensions.roadmap = { version: 5, milestones: [{ id: 'launch', title: 'Public launch', dueDate: '2026-10-15' }], phases: [], sprints: [] };
   return { id, colorSeed: 0, handle, fileName: `${id}.json`, title, data };
 }
 

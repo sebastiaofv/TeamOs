@@ -1,3 +1,4 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { gotoApp, portfolioCard, seedPortfolioBoards } from '../support/portfolio';
@@ -6,7 +7,7 @@ import { gotoApp, portfolioCard, seedPortfolioBoards } from '../support/portfoli
 // downloads PDFs because it has no viewer.
 test.use({ channel: 'chromium' });
 
-const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-23.board.json', 'utf8'));
+const fixture = loadV1Fixture('tests/fixtures/manual/us-23');
 const attachments: { name: string; dataUrl: string }[] = fixture.board.tasks[0].attachments;
 
 async function expectActionsAligned(rows: Locator, count = 7) {
@@ -94,9 +95,9 @@ test('preview URLs are released when the dialog closes and recreated when reopen
   const card = portfolioCard(page, fixture.board.tasks[0].title);
   await card.click();
   await page.getByRole('tab', { name: 'Attachments', exact: true }).click();
-  const open = page.locator('#detailAttachments .attachment-open').first();
-  await expect(open).toHaveAttribute('href', /^blob:/);
-  const previousUrl = await open.getAttribute('href');
+  const thumb = page.locator('#detailAttachments img').first();
+  await expect(thumb).toHaveAttribute('src', /^blob:/);
+  const previousUrl = await thumb.getAttribute('src');
   await page.locator('#taskDetailModalCloseBtn').click();
   const released = await page.evaluate(async (url) => {
     try { await fetch(url!); return false; } catch { return true; }
@@ -104,8 +105,8 @@ test('preview URLs are released when the dialog closes and recreated when reopen
   expect(released).toBe(true);
   await card.click();
   await page.getByRole('tab', { name: 'Attachments', exact: true }).click();
-  await expect(open).toHaveAttribute('href', /^blob:/);
-  expect(await open.getAttribute('href')).not.toBe(previousUrl);
+  await expect(thumb).toHaveAttribute('src', /^blob:/);
+  expect(await thumb.getAttribute('src')).not.toBe(previousUrl);
 });
 
 for (const surface of ['details', 'read-only details']) {

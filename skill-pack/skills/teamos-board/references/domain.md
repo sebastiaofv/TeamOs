@@ -2,7 +2,7 @@
 
 ## Core Invariants
 
-- **Scope**: A **Portfolio Folder** holds **Project Folders** as immediate subfolders. Legacy `.board.json` files must be converted in TeamOS first. Cross-project Workitem transfers happen in the TeamOS UI; transferred items keep `externalRelations` via permanent IDs.
+- **Scope**: A **Portfolio Folder** holds **Project Folders** (`project.json`, `history.json`, `attachments/`) as immediate subfolders. Cross-project Workitem transfers happen in the TeamOS UI; transferred items keep `externalRelations` via permanent IDs.
 - **Identity**: Display IDs combine acronym, type, and sequence (`PRJ-US-12`). Numbers inside titles (e.g., `US-18`) may refer to external issues — always verify full `displayId` and title before writing.
 - **Hierarchy & Estimation**: Epics hold `objective`, `scope`, and `businessValue`. Stories and Bugs can own child Tasks. Only **Planning Units** (Stories, Bugs, standalone Tasks) carry Story Points and Sprint allocation — sum Story Points once per Planning Unit and keep child Tasks point-free. Effort (`XS`–`XL`) is a size label, independent of Story Points; never convert points to person-hours.
 - **Workflows & Acceptance**: Check exact states, categories, transitions, and automations from `project summary`. Stories and Bugs require terminal child Tasks and explicit human **Functional Acceptance** before reaching Completed.

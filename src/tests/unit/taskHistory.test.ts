@@ -1,5 +1,5 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
 import { normalizeTask, nextTaskIdForBoard } from '../../src/domain/task';
@@ -93,7 +93,7 @@ describe('workitem history projection', () => {
     it('projects bulk assignment and grouping deletion only to workitems actually changed', () => {
         const data = setup();
         const sprint = { id: 's', title: 'Sprint at date', startDate: '2026-10-01', endDate: '2026-10-30' };
-        data.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [sprint] };
+        data.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [sprint] };
         data.board.tasks[0].sprintId = 's'; ensureBoardTimelineBaseline(data);
         data.board.tasks[1].sprintId = 's';
         appendTimelineEvent(data, { kind: 'roadmap.bulk-assigned', entityType: 'board', entityId: 'board', summary: 'Bulk', meta: { sprint, taskIds: [1, 2] } });
@@ -141,7 +141,7 @@ describe('workitem history projection', () => {
     it('reserves identities after deletion, save/reopen and restoring an older snapshot', () => {
         const data = setup(); ensureBoardTimelineBaseline(data);
         const baseline = createBoardStateSnapshot(data);
-        data.board.tasks.push(normalizeTask({ id: 9, title: 'Highest', createdAt: stamp })); recordTaskTimelineEvent(data, null, data.board.tasks.at(-1));
+        data.board.tasks.push(normalizeTask({ id: 9, title: 'Highest', createdAt: stamp })); reserveTaskIdentities(data); recordTaskTimelineEvent(data, null, data.board.tasks.at(-1));
         const removed = data.board.tasks.pop()!; recordTaskTimelineEvent(data, removed, null);
         const reopened = serializeBoardDataFromObject(data);
         expect(nextTaskIdForBoard({ data: reopened })).toBe(10);
@@ -149,12 +149,12 @@ describe('workitem history projection', () => {
         expect(nextTaskIdForBoard({ data: serializeBoardDataFromObject(baseline) })).toBe(10);
     });
     it('validates all manual and compatibility fixtures', () => {
-        for (const file of ['tests/fixtures/manual/us-6.board.json', 'tests/fixtures/us-6-partial.board.json', 'tests/fixtures/us-6-reused-id.board.json']) {
-            const data = JSON.parse(readFileSync(file, 'utf8')); validateBoardData(data); validateBoardData(serializeBoardDataFromObject(data));
+        for (const file of ['tests/fixtures/manual/us-6', 'tests/fixtures/us-6-partial', 'tests/fixtures/us-6-reused-id']) {
+            const data = loadV1Fixture(file); validateBoardData(data); validateBoardData(serializeBoardDataFromObject(data));
         }
     });
     it('presents partial legacy evidence without inventing prior labels or values', () => {
-        const data = JSON.parse(readFileSync('tests/fixtures/us-6-partial.board.json', 'utf8'));
+        const data = loadV1Fixture('tests/fixtures/us-6-partial');
         const history = projectTaskHistory(data, data.board.tasks[0]);
         expect(history.entries).toHaveLength(2);
         expect(history.entries[0].partial).toBe(true);

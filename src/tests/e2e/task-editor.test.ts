@@ -673,9 +673,9 @@ test.describe('task editor', () => {
 
     await page.evaluate(() => {
       window.__shortcutImportCalls = 0;
-      window.showOpenFilePicker = async () => {
+      window.showDirectoryPicker = async () => {
         window.__shortcutImportCalls += 1;
-        return [];
+        throw new DOMException('Aborted', 'AbortError');
       };
     });
 

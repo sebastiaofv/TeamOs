@@ -21,14 +21,13 @@ function functionalWorkflow() {
     return workflow;
 }
 
-function olderProject() {
-    const data = createEmptyProjectData('Older project');
-    delete data.extensions.workflowTypes;
+function v1Project() {
+    const data = createEmptyProjectData('Project');
     data.extensions.functionalWorkflow = functionalWorkflow();
     data.board.tasks = [
         normalizeTask({ id: 1, title: 'Task', status: 'doing', type: 'task' }),
         normalizeTask({ id: 2, title: 'Story', status: 'analysis', type: 'story' }),
-        normalizeTask({ id: 3, title: 'Bug in progress', status: 'doing', type: 'bug' }),
+        normalizeTask({ id: 3, title: 'Bug in progress', status: 'analysis', type: 'bug' }),
         normalizeTask({ id: 4, title: 'Bug ready', status: 'to-do', type: 'bug' })
     ];
     return data;
@@ -42,8 +41,8 @@ describe('workitem types per workflow (US-22)', () => {
         expect(workflowKind({ type: 'task' }, data)).toBe('technical');
     });
 
-    it('migrates older projects: Bugs join the functional workflow, keeping or mapping their status by category', () => {
-        const saved = serializeBoardDataFromObject(olderProject());
+    it('preserves workflow type assignments on serialization', () => {
+        const saved = serializeBoardDataFromObject(v1Project());
         validateBoardData(saved);
         expect(saved.extensions.workflowTypes).toEqual({ version: 1, functional: ['epic', 'story', 'bug'] });
         expect(saved.board.tasks.map((task) => task.status)).toEqual(['doing', 'analysis', 'analysis', 'to-do']);
@@ -57,7 +56,7 @@ describe('workitem types per workflow (US-22)', () => {
     });
 
     it('moves workitems that change workflow to the state with the same category', () => {
-        const data = serializeBoardDataFromObject(olderProject());
+        const data = serializeBoardDataFromObject(v1Project());
         const moved = applyWorkflowTypes(data, ['epic', 'story', 'task']);
         expect(functionalWorkitemTypes(data)).toEqual(['epic', 'story', 'task']);
         // The Task in "doing" maps to the functional In progress reference; Bug "analysis" maps back to "doing".
@@ -67,29 +66,28 @@ describe('workitem types per workflow (US-22)', () => {
     });
 
     it('shows each type on the Board of its workflow', () => {
-        const data = serializeBoardDataFromObject(olderProject());
+        const data = serializeBoardDataFromObject(v1Project());
         const [task, story, bug] = data.board.tasks;
         expect([taskInTechnicalBoard(data, task), taskInFunctionalBoard(data, task)]).toEqual([true, false]);
         expect([taskInTechnicalBoard(data, story), taskInFunctionalBoard(data, story)]).toEqual([false, true]);
         expect([taskInTechnicalBoard(data, bug), taskInFunctionalBoard(data, bug)]).toEqual([false, true]);
     });
 
-    it('freezes the association with each Sprint closure; older closures keep the previous association', () => {
-        const data = serializeBoardDataFromObject(olderProject());
+    it('freezes the association with each Sprint closure', () => {
+        const data = serializeBoardDataFromObject(v1Project());
         data.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [{ id: 's1', title: 'Sprint', startDate: '2026-11-02', endDate: '2026-11-13', status: 'active' }] };
         data.board.tasks.forEach((task) => { task.sprintId = 's1'; });
         closeSprint(data, 's1');
         const closure = data.extensions.sprintResults!.closures[0];
         expect(closure.workflowTypes).toEqual({ version: 1, functional: ['epic', 'story', 'bug'] });
-        delete closure.workflowTypes;
         const consulted = consultSprintParticipation(data, 's1');
-        expect(workflowKind({ type: 'bug' }, consulted.boardData)).toBe('technical');
+        expect(workflowKind({ type: 'bug' }, consulted.boardData)).toBe('functional');
         expect(getWorkflow(consulted.boardData, { type: 'story' }).states.some((state) => state.id === 'analysis')).toBe(true);
     });
 
     it('saves the association from project settings and records it in history', async () => {
-        const data = serializeBoardDataFromObject(olderProject());
-        const store = createAppStore({ portfolioBoards: [fromPartial({ id: 'p', title: 'Older project', handle: {}, data })], selectedPortfolioBoardId: 'p' });
+        const data = serializeBoardDataFromObject(v1Project());
+        const store = createAppStore({ portfolioBoards: [fromPartial({ id: 'p', title: 'Project', handle: {}, data })], selectedPortfolioBoardId: 'p' });
         const confirm = vi.fn(async () => true);
         const actions = createPortfolioMutationActions({ store, enqueueSave: vi.fn(async () => true), markDirty: vi.fn(), alert: vi.fn(), confirm, prompt: vi.fn(), openDialogFn: vi.fn(), closeDialogFn: vi.fn() });
         const general = { name: data.board.settings.title, project: data.extensions.project! };

@@ -10,7 +10,7 @@ import { createAppStore } from '@/features/portfolio/state/store';
 
 function project() {
     const data = createEmptyProjectData('Participation');
-    data.extensions.roadmap = { version: 1, phases: [], milestones: [], sprints: [
+    data.extensions.roadmap = { version: 5, phases: [], milestones: [], sprints: [
         { id: 'old', title: 'Previous', startDate: '2020-01-01', endDate: '2020-01-31' },
         { id: 'current', title: 'Current', startDate: '2020-02-01', endDate: '2099-12-31' }
     ] };
