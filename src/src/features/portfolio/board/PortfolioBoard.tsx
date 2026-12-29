@@ -218,10 +218,9 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
                         const items = buckets[column.status] || [];
                         const title = columnTitle(column, t);
                         const categoryLabel = t(`workflow.${column.category}`);
-                        const showCategory = categoryLabel.trim().toLowerCase() !== title.trim().toLowerCase();
                         const isMobileActive = column.status === effectiveMobileStatus;
                         return <section className={`portfolio-column${items.length ? '' : ' is-empty'}${isMobileActive ? ' is-mobile-active' : ''}`} data-status={column.status} key={column.status}>
-                            <div className="portfolio-column-header"><h2 className="column-title" id={`portfolio-${column.status}-heading`}>{title}{showCategory && <small className="column-category">{categoryLabel}</small>}</h2><span className="column-count">{items.length}</span></div>
+                            <div className="portfolio-column-header"><h2 className="column-title" id={`portfolio-${column.status}-heading`}>{title}<small className="column-category">{categoryLabel}</small></h2><span className="column-count">{items.length}</span></div>
                             <DroppableColumnBody column={{ ...column, title }}>
                                 {items.length ? items.map((item) => <DraggableTaskCard item={item} state={state} key={cardDragId(item)} />) : <p className="empty-state">{t('common.noTasks')}</p>}
                             </DroppableColumnBody>
