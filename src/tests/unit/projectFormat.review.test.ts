@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { expandLargeLegacyHistory } from '../support/largeLegacyHistory';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import type { BoardData } from '../../src/domain/types';
@@ -21,10 +18,10 @@ import { MemoryDirectory, MemoryFile } from '../support/projectDirectory';
 const roundTrip = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
 describe('project folder conversion safeguards', () => {
-    const legacyFolder = (path = 'tests/fixtures/legacy/folder-v6/alpha') => {
+    const legacyFolder = () => {
         const directory = new MemoryDirectory('alpha');
-        directory.children.set('project.json', new MemoryFile('project.json', readFileSync(join(path, 'project.json'), 'utf8')));
-        directory.children.set('history.json', new MemoryFile('history.json', readFileSync(join(path, 'history.json'), 'utf8')));
+        directory.children.set('project.json', new MemoryFile('project.json', JSON.stringify({ meta: { schemaVersion: 6, appId: 'teamos-kanban' }, board: { columns: [], tasks: [], settings: { title: 'Legacy' } }, extensions: {} })));
+        directory.children.set('history.json', new MemoryFile('history.json', JSON.stringify({ version: 1, timeline: { version: 1, baselineEventId: 'b1', events: [] }, archives: {} })));
         directory.children.set('attachments', new MemoryDirectory('attachments'));
         return directory;
     };
@@ -163,12 +160,10 @@ describe('format rules', () => {
     });
 });
 
-describe('legacy schema-6 folder fixtures rejection', () => {
+describe('legacy schema-6 folder rejection', () => {
     const load6 = (name: string) => {
-        const base = `tests/fixtures/legacy/${name === 'beta' ? 'folder-v6-large' : 'folder-v6'}/${name}`;
-        const project = readFileSync(join(base, 'project.json'), 'utf8');
-        const stored = readFileSync(join(base, 'history.json'), 'utf8');
-        const history = name === 'beta' ? expandLargeLegacyHistory(stored) : stored;
+        const project = JSON.stringify({ meta: { schemaVersion: 6, appId: 'teamos-kanban' }, board: { columns: [], tasks: [], settings: { title: `Legacy ${name}` } }, extensions: {} });
+        const history = JSON.stringify({ version: 1, timeline: { version: 1, baselineEventId: 'b1', events: [] }, archives: {} });
         const directory = new MemoryDirectory(name);
         directory.children.set('project.json', new MemoryFile('project.json', project));
         directory.children.set('history.json', new MemoryFile('history.json', history));

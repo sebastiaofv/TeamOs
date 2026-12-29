@@ -1,6 +1,6 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it, vi } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { readFileSync } from 'node:fs';
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { normalizeTask } from '@/domain/task';
 import { workitemId, workitemLabel } from '@/domain/taskIdentity';
@@ -180,7 +180,7 @@ describe('permanent workitem IDs', () => {
     });
 
     it('round-trips v1 board without rewriting existing IDs or snapshots', () => {
-        const raw = JSON.parse(readFileSync('tests/fixtures/manual/us-12-support.board.json', 'utf8'));
+        const raw = loadV1Fixture('tests/fixtures/manual/us-12-support');
         const tasks = structuredClone(raw.board.tasks), timeline = structuredClone(raw.extensions.timeline);
         const saved = serializeBoardDataFromObject(raw);
         validateBoardData(saved);

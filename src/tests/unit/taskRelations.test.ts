@@ -3,10 +3,12 @@ import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { normalizeTask } from '@/domain/task';
 import { serializeBoardDataFromObject } from '@/domain/serialize';
 import { ROADMAP_VERSION } from '@/domain/constants';
-import fixture from '../fixtures/task-relations-v1.board.json';
-import manualBoard from '../../tests/fixtures/manual/us-2.board.json';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { projectStorage as BoardRepository } from '@/infrastructure/persistence/projectStorage';
 import { getRelations, getTaskRelations, isTaskBlocked, removeTaskRelation, setTaskRelation } from '@/domain/taskRelations';
+
+const fixture = loadV1Fixture('tests/fixtures/task-relations-v1');
+const manualBoard = loadV1Fixture('tests/fixtures/manual/us-2');
 
 function project() {
   const data = createEmptyProjectData('Relations');

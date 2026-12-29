@@ -44,7 +44,7 @@ node .agents/skills/teamos-board/scripts/teamos-cli.mjs batch \
 
 ### Discovery & Project
 
-- `discover` — Detect single Project vs. Portfolio Folder, listing `projects`, `legacyFiles`, and `errors`
+- `discover` — Detect single Project vs. Portfolio Folder, listing `projects` and `errors`
 - `project summary` — Metadata, members, tags, technical/functional workflows + allowed transitions, automations, counts, open Sprints
 - `project create --title <title> [--folder <name>] [--acronym <4-CHAR>] [--product <name>] [--description <text>] [--status planned|active|paused|completed|archived] [--members a,b] [--tags x,y]`
 - `project update [--title] [--product] [--description] [--status] [--add-member a,b] [--rename-member "Old=New"] [--remove-member a,b] [--add-tag x,y] [--remove-tag x,y]`

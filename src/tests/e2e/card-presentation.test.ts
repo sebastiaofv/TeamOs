@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { test, expect } from '@playwright/test';
 import { gotoApp, seedPortfolioBoards, portfolioCard, toggleTheme, toggleLanguage, openProjectPicker } from '../support/portfolio';
 
-const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-12.board.json', 'utf8'));
+const fixture = loadV1Fixture('tests/fixtures/manual/us-12');
 test.use({ deviceScaleFactor: 2 });
 
 for (const width of [1280, 390]) {

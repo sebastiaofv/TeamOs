@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
@@ -54,7 +54,7 @@ describe('performance regressions', () => {
     });
 
     it('keeps every dashboard observation equivalent to standalone replay, including legacy workflows and identities', () => {
-        const data: BoardData = JSON.parse(readFileSync('tests/fixtures/manual/us-9.board.json', 'utf8'));
+        const data: BoardData = loadV1Fixture('tests/fixtures/manual/us-9');
         data.extensions.conversations = { version: 1, entries: [] };
         const original = structuredClone(data);
         const points = fullReplayHistory(data, 'api', '', '');
@@ -67,7 +67,7 @@ describe('performance regressions', () => {
     });
 
     it('keeps compact history counts equivalent across scopes, filters, restores and workflow changes', () => {
-        const data: BoardData = JSON.parse(readFileSync('tests/fixtures/manual/us-9.board.json', 'utf8'));
+        const data: BoardData = loadV1Fixture('tests/fixtures/manual/us-9');
         for (const phase of ['', 'api', 'delivery', 'empty']) for (const [from, to] of [['', ''], ['2026-10-16', '2026-10-25']]) {
             expect(dashboardHistorySummary(data, phase, from, to)).toEqual(fullReplayHistory(data, phase, from, to).map((point) => ({
                 index: point.index, at: point.at, completed: point.metrics.completed.length, open: point.metrics.open.length, percent: point.metrics.progress.percent
@@ -144,7 +144,7 @@ describe('performance regressions', () => {
     });
 
     it('reuses overview results for the same live or historical project and respects the selected event and period', () => {
-        const data = serializeBoardDataFromObject(JSON.parse(readFileSync('tests/fixtures/manual/us-9-sections.board.json', 'utf8')));
+        const data = serializeBoardDataFromObject(loadV1Fixture('tests/fixtures/manual/us-9-sections'));
         const read = (eventIndex: number | null, from = '2026-10-24', board = data) => buildPortfolioDashboardContext({
             selectedPortfolioBoardId: 'p',
             portfolioBoards: [fromPartial({ id: 'p', data: board })],

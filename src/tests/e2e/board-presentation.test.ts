@@ -1,10 +1,10 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { showTimeline, toggleTheme, openProjectSettingsFromPicker, openFiltersPanel, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, installControlledPortfolioWriter, setTimelineSlider, openProjectPicker } from '../support/portfolio';
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 
 
 test('all workflow states are regular columns and cards/details keep their original presentation', async ({ page }) => {
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-4.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-4');
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await expect(page.locator('.portfolio-column')).toHaveCount(9);
@@ -101,7 +101,7 @@ test('restored cards and edit/detail surfaces use the existing theme', async ({ 
 });
 
 test('column visibility is stored in the project JSON and restored on reopen without changing tasks', async ({ page }) => {
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-4.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-4');
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await openFiltersPanel(page);

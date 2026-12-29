@@ -1,5 +1,5 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
 import { normalizeTask, nextTaskIdForBoard } from '../../src/domain/task';
@@ -14,7 +14,7 @@ import { allConversationDrafts, discardConversationDraft, getConversationDraft, 
 import type { BoardData } from '../../src/domain/types';
 
 const stamp = '2026-10-19T10:00:00.000Z';
-const fixture = (): BoardData => JSON.parse(readFileSync('tests/fixtures/manual/us-7.board.json', 'utf8'));
+const fixture = (): BoardData => loadV1Fixture('tests/fixtures/manual/us-7');
 const input = (id = 'c1'): CommentInput => ({ id, author: 'Explicit Ana', text: 'First line\nSecond @Bruno https://example.test/path', images: [] });
 function setup() {
     const data = createEmptyProjectData('Conversation');
@@ -118,7 +118,7 @@ describe('offline immutable conversations', () => {
         expect(() => parseConversations(broken, data.extensions.timeline!.events)).toThrow(/record/);
         const oversized = structuredClone(data.extensions.conversations!); oversized.entries[0].text = 'x'.repeat(10001);
         expect(() => parseConversations(oversized, data.extensions.timeline!.events)).toThrow(/length/);
-        const missing = structuredClone(data); delete missing.extensions.conversations;
+        const missing = structuredClone(data); delete missing.extensions.conversations; delete missing.extensions.projectStorage;
         expect(() => validateBoardData(missing)).toThrow(/record/);
     });
     it('retains drafts in session memory until explicit discard, without storing them in project JSON', () => {

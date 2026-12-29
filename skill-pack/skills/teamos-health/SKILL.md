@@ -11,7 +11,7 @@ Strictly read-only diagnostics and release-readiness specialist for TeamOS. Pass
 
 Trigger for *"o que está mal?"*, *"porque estamos atrasados?"*, backlog/data quality audits, or bottleneck analysis.
 
-1. **Confirm scope and reference date.** Clarify single Project vs. full Portfolio (`--all`) and stale threshold (default **14 calendar days**, or the value in `.agents/teamos-context.md`). Surface any `errors` or `legacyFiles` from `discover --read-only`.
+1. **Confirm scope and reference date.** Clarify single Project vs. full Portfolio (`--all`) and stale threshold (default **14 calendar days**, or the value in `.agents/teamos-context.md`). Surface any `errors` from `discover --read-only`.
 2. **Collect diagnostic evidence (`--read-only`):**
    - `report health [--all] --stale-days <n>` — open-item risk signals (`manual-block`, `dependency`, `overdue`, `stale`, `no-owner`, `unestimated`, `missing-criteria`, `missing-reproduction`, `awaiting-acceptance`, `testing-with-open-children`), duplicate title groups, and pending Control records.
    - `report overview [--all]`, `roadmap show` (per project, checking `deliverableGated` and dates), and `sprint analytics` (per project, comparing carry-over and predictability).

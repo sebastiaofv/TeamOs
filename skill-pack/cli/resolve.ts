@@ -88,12 +88,6 @@ export function resolveProject(
     const discovered = discoverProjects(root);
 
     if (!discovered.projects.length) {
-        if (discovered.legacyFiles.length) {
-            throw new CliError(
-                'LEGACY_ONLY',
-                `No v1 project folders found in ${root} (found unsupported legacy files: ${discovered.legacyFiles.join(', ')}). TeamOS v1 supports project folders (project.json, history.json, attachments/) only.`
-            );
-        }
         throw new CliError('NO_PROJECTS', `No valid TeamOS v1 project folders found in ${root}.`);
     }
 
@@ -132,10 +126,9 @@ export function resolvePortfolioTargets(
     mode: 'project' | 'portfolio';
     targets: LoadedProject[];
     errors: { folder: string; error: string }[];
-    legacyFiles: string[];
 } {
     if (!getBoolFlag(flags, 'all')) {
-        return { mode: 'project', targets: [resolveProject(flags, options)], errors: [], legacyFiles: [] };
+        return { mode: 'project', targets: [resolveProject(flags, options)], errors: [] };
     }
     const root = path.resolve(getStringFlag(flags, 'root') || process.cwd());
     const discovered = discoverProjects(root);
@@ -148,7 +141,7 @@ export function resolvePortfolioTargets(
             errors.push({ folder: project.folder, error: error instanceof Error ? error.message : String(error) });
         }
     }
-    return { mode: 'portfolio', targets, errors, legacyFiles: discovered.legacyFiles };
+    return { mode: 'portfolio', targets, errors };
 }
 
 export function resolveAuthor(data: BoardData, flags: ParsedArgs['flags']): ProjectMember {

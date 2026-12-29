@@ -1,0 +1,9 @@
+{"schemaVersion":1,"projectId":"project_us_6_partial_legacy_evidence","baselineEventId":"partial-baseline",
+"events":[
+{"id":"partial-baseline","at":"2026-10-18T10:00:00.000Z","kind":"project.baseline","entityType":"project","entityId":"project","summary":"Legacy baseline without snapshot","meta":{"controlRefsReset":{}}},
+{"id":"partial-status","at":"2026-10-19T10:00:00.000Z","kind":"workitem.status.changed","entityType":"workitem","entityId":"701","summary":"Status changed: Partial item","changes":{"status":{"before":"to-do","after":"done"}}},
+{"id":"partial-update","at":"2026-10-19T10:00:00.000Z","kind":"workitem.updated","entityType":"workitem","entityId":"701","summary":"Legacy update with missing details"}
+],
+"recordHistory":{"control":{},"transfers":{}},
+"transactions":[
+]}

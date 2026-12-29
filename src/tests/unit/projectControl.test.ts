@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it, vi } from 'vitest';
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
@@ -17,13 +17,11 @@ import type { BoardData } from '../../src/domain/types';
 import type { BoardFileHandle } from '../../src/infrastructure/browser/types';
 import { MemoryDirectory } from '../support/projectDirectory';
 
-const fixture = (): BoardData => JSON.parse(readFileSync('tests/fixtures/manual/us-20.board.json', 'utf8'));
+const fixture = (): BoardData => loadV1Fixture('tests/fixtures/manual/us-20');
 describe('Project Control persistence and lifecycle', () => {
     it('rejects legacy v1 and v2 Project Control versions', () => {
-        const v1 = JSON.parse(readFileSync('tests/fixtures/project-control-v1.json', 'utf8'));
-        const v2 = JSON.parse(readFileSync('tests/fixtures/project-control-v2.json', 'utf8'));
-        expect(() => parseProjectControl(v1)).toThrow(/Invalid Project Control record/);
-        expect(() => parseProjectControl(v2)).toThrow(/Invalid Project Control record/);
+        expect(() => parseProjectControl({ version: 1, lastNumber: 0, records: [] })).toThrow(/Invalid Project Control record/);
+        expect(() => parseProjectControl({ version: 2, lastNumber: 0, records: [] })).toThrow(/Invalid Project Control record/);
     });
     it('saves curated participants and tags with history and round trips, rejecting unknown additions', () => {
         const data = fixture(); const original = controlRecords(data)[0];

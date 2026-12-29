@@ -1,0 +1,530 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-19T09:00:00Z",
+    "updatedAt": "2026-10-19T09:00:00Z"
+  },
+  "project": {
+    "id": "project-control-demo",
+    "title": "Project Control · fictional Atlas launch",
+    "acronym": "ATL",
+    "description": "Fictitious project for US-20",
+    "status": "active",
+    "tags": [
+      "feature",
+      "documentation"
+    ],
+    "members": [
+      {
+        "id": "ana",
+        "name": "Ana Silva"
+      },
+      {
+        "id": "rui",
+        "name": "Rui Costa"
+      },
+      {
+        "id": "bruno",
+        "name": "Bruno Costa"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "Doing",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "Doing",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 1,
+      "permanentId": "workitem:project-control-demo:1:2026-10-19T09:00:00Z",
+      "displayId": "ATL-TK-1",
+      "type": "task",
+      "title": "Build complete",
+      "description": "Fictitious completed execution work",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "ana"
+      ],
+      "responsibleId": "ana",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-30",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 2,
+      "permanentId": "workitem:project-control-demo:2:2026-10-19T09:00:00Z",
+      "displayId": "ATL-TK-2",
+      "type": "task",
+      "title": "Review complete",
+      "description": "Fictitious completed execution work",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "ana"
+      ],
+      "responsibleId": "ana",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-30",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "review",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 3,
+      "permanentId": "workitem:project-control-demo:3:2026-10-19T09:00:00Z",
+      "displayId": "ATL-TK-3",
+      "type": "task",
+      "title": "Independent complete",
+      "description": "Fictitious completed execution work",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "ana"
+      ],
+      "responsibleId": "ana",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-10-30",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "review",
+      "milestoneMode": "explicit",
+      "milestoneId": "independent",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "release",
+        "title": "Release approval",
+        "objective": "All acceptance evidence approved",
+        "dueDate": "2026-11-30"
+      },
+      {
+        "id": "independent",
+        "title": "Independent completed work",
+        "dueDate": "2026-11-15"
+      }
+    ],
+    "phases": [
+      {
+        "id": "launch",
+        "title": "Launch",
+        "objective": "Release the approved Atlas package",
+        "startDate": "2026-10-01",
+        "endDate": "2026-11-30"
+      },
+      {
+        "id": "build",
+        "title": "Build",
+        "objective": "Complete and validate implementation",
+        "parentId": "launch",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-31"
+      },
+      {
+        "id": "review",
+        "title": "Review",
+        "objective": "Validate delivery",
+        "parentId": "launch",
+        "startDate": "2026-11-01",
+        "endDate": "2026-11-30"
+      }
+    ],
+    "sprints": [],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": [
+      {
+        "id": "ATL-RK-1",
+        "type": "risk",
+        "title": "Supplier availability",
+        "description": "Fictitious record for manual acceptance testing.",
+        "status": "open",
+        "ownerId": "ana",
+        "assigneeIds": [
+          "ana"
+        ],
+        "tags": [
+          "feature"
+        ],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "build",
+            "review"
+          ],
+          "milestoneIds": [
+            "release"
+          ]
+        },
+        "dueDate": "2026-10-28",
+        "probability": "high",
+        "impact": "high",
+        "mitigationPlan": "Confirm alternate supplier",
+        "contingencyPlan": "Use reserved capacity",
+        "materializedDate": null,
+        "actualImpact": "",
+        "createdAt": "2026-10-25T10:00:00.000Z",
+        "updatedAt": "2026-10-25T10:00:00.000Z"
+      },
+      {
+        "id": "ATL-RK-2",
+        "type": "risk",
+        "title": "Environment outage",
+        "description": "Fictitious record for manual acceptance testing.",
+        "status": "materialized",
+        "ownerId": "rui",
+        "assigneeIds": [
+          "rui"
+        ],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-10-28",
+        "probability": "medium",
+        "impact": "high",
+        "mitigationPlan": "Confirm alternate supplier",
+        "contingencyPlan": "Use reserved capacity",
+        "materializedDate": "2026-10-24",
+        "actualImpact": "Two hours unavailable",
+        "createdAt": "2026-10-25T10:00:00.000Z",
+        "updatedAt": "2026-10-25T10:00:00.000Z"
+      },
+      {
+        "id": "ATL-RK-3",
+        "type": "risk",
+        "title": "Documentation delay",
+        "description": "Fictitious record for manual acceptance testing.",
+        "status": "closed",
+        "ownerId": "ana",
+        "assigneeIds": [
+          "ana"
+        ],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-10-28",
+        "probability": "low",
+        "impact": "low",
+        "mitigationPlan": "Confirm alternate supplier",
+        "contingencyPlan": "Use reserved capacity",
+        "materializedDate": null,
+        "actualImpact": "",
+        "createdAt": "2026-10-25T10:00:00.000Z",
+        "updatedAt": "2026-10-25T10:00:00.000Z"
+      },
+      {
+        "id": "ATL-DC-4",
+        "type": "decision",
+        "title": "Choose supported runtime",
+        "description": "Fictitious record for manual acceptance testing.",
+        "status": "approved",
+        "ownerId": "rui",
+        "assigneeIds": [
+          "rui"
+        ],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-10-28",
+        "decisionMaker": "Rui Costa",
+        "decisionDate": "2026-10-25",
+        "rationale": "Supported throughout project lifetime",
+        "createdAt": "2026-10-25T10:00:00.000Z",
+        "updatedAt": "2026-10-25T10:00:00.000Z"
+      },
+      {
+        "id": "ATL-DC-5",
+        "type": "decision",
+        "title": "Replace launch format",
+        "description": "Fictitious record for manual acceptance testing.",
+        "status": "superseded",
+        "ownerId": "ana",
+        "assigneeIds": [
+          "ana"
+        ],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-10-28",
+        "decisionMaker": "Rui Costa",
+        "decisionDate": "2026-10-25",
+        "rationale": "Supported throughout project lifetime",
+        "createdAt": "2026-10-25T10:00:00.000Z",
+        "updatedAt": "2026-10-25T10:00:00.000Z"
+      },
+      {
+        "id": "ATL-DL-6",
+        "type": "deliverable",
+        "title": "Release package",
+        "description": "Fictitious record for manual acceptance testing.",
+        "status": "delivered",
+        "ownerId": "rui",
+        "assigneeIds": [
+          "rui"
+        ],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "build",
+            "review"
+          ],
+          "milestoneIds": [
+            "release"
+          ]
+        },
+        "dueDate": "2026-10-28",
+        "validator": "Rui Costa",
+        "deliveredDate": "2026-10-25",
+        "acceptedDate": null,
+        "createdAt": "2026-10-25T10:00:00.000Z",
+        "updatedAt": "2026-10-25T10:00:00.000Z"
+      },
+      {
+        "id": "ATL-DL-7",
+        "type": "deliverable",
+        "title": "Acceptance report",
+        "description": "Fictitious record for manual acceptance testing.",
+        "status": "accepted",
+        "ownerId": "ana",
+        "assigneeIds": [
+          "ana"
+        ],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [
+            "build"
+          ],
+          "milestoneIds": [
+            "release"
+          ]
+        },
+        "dueDate": "2026-10-28",
+        "validator": "Rui Costa",
+        "deliveredDate": "2026-10-25",
+        "acceptedDate": "2026-10-26",
+        "createdAt": "2026-10-25T10:00:00.000Z",
+        "updatedAt": "2026-10-25T10:00:00.000Z"
+      },
+      {
+        "id": "ATL-DL-8",
+        "type": "deliverable",
+        "title": "Archived delivery proposal",
+        "description": "Fictitious record for manual acceptance testing.",
+        "status": "cancelled",
+        "ownerId": "rui",
+        "assigneeIds": [
+          "rui"
+        ],
+        "tags": [],
+        "attachments": [],
+        "related": {
+          "phaseIds": [],
+          "milestoneIds": []
+        },
+        "dueDate": "2026-10-28",
+        "validator": "Rui Costa",
+        "deliveredDate": null,
+        "acceptedDate": null,
+        "createdAt": "2026-10-25T10:00:00.000Z",
+        "updatedAt": "2026-10-25T10:00:00.000Z"
+      }
+    ]
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 3
+      },
+      "sprints": {
+        "lastNumber": 0
+      },
+      "controlRecords": {
+        "lastNumber": 8
+      }
+    },
+    "sprintNumbers": [],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

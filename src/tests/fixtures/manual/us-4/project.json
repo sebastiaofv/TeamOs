@@ -1,0 +1,489 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-19T09:00:00Z",
+    "updatedAt": "2026-10-19T09:00:00Z"
+  },
+  "project": {
+    "id": "project_us_4_atlas_workflow",
+    "title": "US-4 · Atlas workflow",
+    "description": "",
+    "status": null,
+    "tags": [],
+    "members": [
+      {
+        "id": "member_ana",
+        "name": "Ana"
+      },
+      {
+        "id": "member_bruno",
+        "name": "Bruno"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done",
+        "cancelled": "cancelled"
+      },
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "ready-to-test",
+          "name": "Ready to test",
+          "color": "#a78bfa",
+          "category": "in-progress"
+        },
+        {
+          "id": "testing",
+          "name": "Testing",
+          "color": "#38bdf8",
+          "category": "in-progress"
+        },
+        {
+          "id": "re-analysis",
+          "name": "Re-analysis",
+          "color": "#fb923c",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled",
+          "color": "#f87171",
+          "category": "cancelled"
+        },
+        {
+          "id": "duplication",
+          "name": "Duplication",
+          "color": "#e879f9",
+          "category": "cancelled"
+        }
+      ],
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "cancelled",
+          "duplication"
+        ],
+        "to-do": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "doing": [
+          "ready-to-test",
+          "done",
+          "cancelled",
+          "duplication"
+        ],
+        "ready-to-test": [
+          "testing",
+          "cancelled",
+          "duplication"
+        ],
+        "testing": [
+          "done",
+          "re-analysis",
+          "cancelled",
+          "duplication"
+        ],
+        "re-analysis": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "done": [],
+        "cancelled": [],
+        "duplication": []
+      }
+    },
+    "functional": {
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done",
+        "cancelled": "cancelled"
+      },
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "ready-to-test",
+          "name": "Ready to test",
+          "color": "#a78bfa",
+          "category": "in-progress"
+        },
+        {
+          "id": "testing",
+          "name": "Testing",
+          "color": "#38bdf8",
+          "category": "in-progress"
+        },
+        {
+          "id": "re-analysis",
+          "name": "Re-analysis",
+          "color": "#fb923c",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled",
+          "color": "#f87171",
+          "category": "cancelled"
+        },
+        {
+          "id": "duplication",
+          "name": "Duplication",
+          "color": "#e879f9",
+          "category": "cancelled"
+        }
+      ],
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "cancelled",
+          "duplication"
+        ],
+        "to-do": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "doing": [
+          "ready-to-test",
+          "done",
+          "cancelled",
+          "duplication"
+        ],
+        "ready-to-test": [
+          "testing",
+          "cancelled",
+          "duplication"
+        ],
+        "testing": [
+          "done",
+          "re-analysis",
+          "cancelled",
+          "duplication"
+        ],
+        "re-analysis": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "done": [],
+        "cancelled": [],
+        "duplication": []
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 401,
+      "permanentId": "workitem:project_us_4_atlas_workflow:401:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Unplanned intake",
+      "description": "Send to Board without a sprint.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 402,
+      "permanentId": "workitem:project_us_4_atlas_workflow:402:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Blocked but movable",
+      "description": "Manual blockers do not prevent configured transitions.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana",
+        "member_bruno"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": "2026-10-01",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": true,
+      "blockerReason": "Waiting for clarification",
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 403,
+      "permanentId": "workitem:project_us_4_atlas_workflow:403:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Archived testing",
+      "description": "Must be included when removing Testing.",
+      "status": "testing",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 404,
+      "permanentId": "workitem:project_us_4_atlas_workflow:404:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Cancelled overdue date",
+      "description": "Not completed and not overdue.",
+      "status": "cancelled",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2020-01-01",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 405,
+      "permanentId": "workitem:project_us_4_atlas_workflow:405:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Duplicate work",
+      "description": "A second state in the Cancelled category, terminal by default.",
+      "status": "duplication",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2020-01-01",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 406,
+      "permanentId": "workitem:project_us_4_atlas_workflow:406:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Business validation ready",
+      "description": "Ready to test → Testing → Re-analysis → In progress can repeat on the same item.",
+      "status": "ready-to-test",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 407,
+      "permanentId": "workitem:project_us_4_atlas_workflow:407:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Re-analysis cycle",
+      "description": "Returns to development without creating another workitem.",
+      "status": "re-analysis",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 408,
+      "permanentId": "workitem:project_us_4_atlas_workflow:408:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Delivered work",
+      "description": "Done is terminal unless reopening transitions are explicitly configured.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [],
+    "phases": [],
+    "sprints": [],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "views": {
+    "board": {
+      "hiddenStateIds": {
+        "technical": []
+      }
+    }
+  },
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 408
+      },
+      "sprints": {
+        "lastNumber": 0
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

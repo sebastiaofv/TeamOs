@@ -1,5 +1,5 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
 import { normalizeTask, nextTaskIdForBoard } from '../../src/domain/task';
@@ -149,12 +149,12 @@ describe('workitem history projection', () => {
         expect(nextTaskIdForBoard({ data: serializeBoardDataFromObject(baseline) })).toBe(10);
     });
     it('validates all manual and compatibility fixtures', () => {
-        for (const file of ['tests/fixtures/manual/us-6.board.json', 'tests/fixtures/us-6-partial.board.json', 'tests/fixtures/us-6-reused-id.board.json']) {
-            const data = JSON.parse(readFileSync(file, 'utf8')); validateBoardData(data); validateBoardData(serializeBoardDataFromObject(data));
+        for (const file of ['tests/fixtures/manual/us-6', 'tests/fixtures/us-6-partial', 'tests/fixtures/us-6-reused-id']) {
+            const data = loadV1Fixture(file); validateBoardData(data); validateBoardData(serializeBoardDataFromObject(data));
         }
     });
     it('presents partial legacy evidence without inventing prior labels or values', () => {
-        const data = JSON.parse(readFileSync('tests/fixtures/us-6-partial.board.json', 'utf8'));
+        const data = loadV1Fixture('tests/fixtures/us-6-partial');
         const history = projectTaskHistory(data, data.board.tasks[0]);
         expect(history.entries).toHaveLength(2);
         expect(history.entries[0].partial).toBe(true);

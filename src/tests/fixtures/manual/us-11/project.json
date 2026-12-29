@@ -1,0 +1,252 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-22T09:00:00.000Z",
+    "updatedAt": "2026-10-22T09:00:00.000Z"
+  },
+  "project": {
+    "id": "project_us_11_projeto_legado_fict_cio",
+    "title": "US-11 · Projeto legado fictício",
+    "description": "",
+    "status": null,
+    "tags": [
+      "demo"
+    ],
+    "members": [
+      {
+        "id": "member_ana",
+        "name": "Ana"
+      },
+      {
+        "id": "member_rui",
+        "name": "Rui"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In Progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In Progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 11,
+      "permanentId": "workitem:project_us_11_projeto_legado_fict_cio:11:2026-10-22T09:00:00.000Z",
+      "type": "task",
+      "title": "Preparar demonstração",
+      "description": "Dados fictícios para validar a migração de nomes.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana",
+        "member_rui"
+      ],
+      "responsibleId": null,
+      "tags": [
+        "demo"
+      ],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-22T09:00:00.000Z",
+      "updatedAt": "2026-10-22T09:00:00.000Z"
+    },
+    {
+      "id": 12,
+      "permanentId": "workitem:project_us_11_projeto_legado_fict_cio:12:2026-10-22T09:00:00.000Z",
+      "type": "task",
+      "title": "Registo arquivado",
+      "description": "A atribuição arquivada também impede remover o membro.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-22T09:00:00.000Z",
+      "updatedAt": "2026-10-22T09:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [],
+    "phases": [
+      {
+        "id": "phase-demo",
+        "title": "Demonstração",
+        "startDate": "2026-10-20",
+        "endDate": "2026-10-30"
+      }
+    ],
+    "sprints": [],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 12
+      },
+      "sprints": {
+        "lastNumber": 0
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

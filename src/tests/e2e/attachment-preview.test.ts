@@ -1,3 +1,4 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { gotoApp, portfolioCard, seedPortfolioBoards } from '../support/portfolio';
@@ -6,7 +7,7 @@ import { gotoApp, portfolioCard, seedPortfolioBoards } from '../support/portfoli
 // downloads PDFs because it has no viewer.
 test.use({ channel: 'chromium' });
 
-const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-23.board.json', 'utf8'));
+const fixture = loadV1Fixture('tests/fixtures/manual/us-23');
 const attachments: { name: string; dataUrl: string }[] = fixture.board.tasks[0].attachments;
 
 async function expectActionsAligned(rows: Locator, count = 7) {

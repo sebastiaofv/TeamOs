@@ -26,6 +26,6 @@ Personal and team daily execution skill for TeamOS across a single **Project Fol
 
 ## Completion Criteria
 
-- All in-scope projects were checked (with any `errors` or `legacyFiles` surfaced) for personal assignments, deadlines, blockers, unaccepted items, and existing Day Planner blocks.
+- All in-scope projects were checked (with any `errors` surfaced) for personal assignments, deadlines, blockers, unaccepted items, and existing Day Planner blocks.
 - Priorities are capped at top 3 actionable items backed by live IDs and verified prerequisites.
 - Any written Day Planner blocks schedule Tasks only on the 15-minute grid (`07:00–21:00`) without unintended overlaps.

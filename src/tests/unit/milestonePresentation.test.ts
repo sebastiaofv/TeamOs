@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it } from 'vitest';
 import { validateBoardData } from '../../src/domain/board';
 import { serializeBoardDataFromObject } from '../../src/domain/serialize';
@@ -7,12 +7,12 @@ import { layoutMilestones, MILESTONE_MARKER_WIDTH, MILESTONE_COLORS, milestoneCo
 
 describe('milestone colours and compatibility', () => {
     it.each([1, 2, 3, 4])('rejects legacy roadmap version %i', (version) => {
-        const board = JSON.parse(readFileSync('tests/fixtures/manual/us-5.board.json', 'utf8'));
+        const board = loadV1Fixture('tests/fixtures/manual/us-5');
         board.extensions.roadmap.version = version;
         expect(normalizeRoadmapExtension(board.extensions.roadmap)).toBeNull();
     });
     it('round-trips the coloured board and rejects unsupported colours', () => {
-        const board = JSON.parse(readFileSync('tests/fixtures/manual/us-5.board.json', 'utf8'));
+        const board = loadV1Fixture('tests/fixtures/manual/us-5');
         const saved = serializeBoardDataFromObject(board); validateBoardData(saved);
         expect(serializeBoardDataFromObject(saved).extensions.roadmap).toEqual(normalizeRoadmapExtension(board.extensions.roadmap));
         board.extensions.roadmap.milestones[0].color = 'invalid';

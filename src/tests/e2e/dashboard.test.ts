@@ -1,11 +1,11 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { setDashboardDate } from '../support/dashboard';
-import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { gotoApp, seedPortfolioBoards, readSavedBoard, mutateExternalBoardFile, triggerExternalFileCheck, toggleTheme, openProjectPicker } from '../support/portfolio';
 import { LANGUAGE_STORAGE_KEY } from '../../src/domain/constants';
 
 async function seed(page: Page, writable = true) {
-    const data = JSON.parse(readFileSync('tests/fixtures/manual/us-9.board.json', 'utf8'));
+    const data = loadV1Fixture('tests/fixtures/manual/us-9');
     await page.clock.setFixedTime(new Date('2026-10-31T12:00:00Z'));
     await gotoApp(page);
     await seedPortfolioBoards(page, [

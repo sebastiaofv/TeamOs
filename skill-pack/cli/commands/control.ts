@@ -221,7 +221,7 @@ export function runControlCommand(subcommand: string, args: ParsedArgs) {
         const kindFilter = kindRaw ? normalizeKind(kindRaw) : undefined;
         const statusFilter = getStringFlag(args.flags, 'status')?.toLowerCase();
         const onlyPending = getBoolFlag(args.flags, 'pending');
-        const { mode, targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
+        const { mode, targets, errors } = resolvePortfolioTargets(args.flags);
         const listFor = (loaded: (typeof targets)[number]) => {
             const projectInfo = { folder: loaded.folder, title: loaded.data.board.settings.title, acronym: loaded.data.extensions.project?.acronym || '' };
             return controlRecords(loaded.data)
@@ -238,7 +238,7 @@ export function runControlCommand(subcommand: string, args: ParsedArgs) {
         };
         if (mode === 'portfolio') {
             const records = targets.flatMap(listFor);
-            return { mode: 'portfolio', total: records.length, records, errors, legacyFiles };
+            return { mode: 'portfolio', total: records.length, records, errors };
         }
         const loaded = targets[0];
         const records = listFor(loaded);

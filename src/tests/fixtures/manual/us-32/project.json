@@ -1,0 +1,303 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-11-03T09:00:00.000Z",
+    "updatedAt": "2026-11-03T09:00:00.000Z"
+  },
+  "project": {
+    "id": "project_us_32_temas_da_aplica_o",
+    "title": "US-32 · Temas da aplicação",
+    "description": "",
+    "status": null,
+    "tags": [],
+    "members": []
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In Progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In Progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 1,
+      "permanentId": "workitem:project_us_32_temas_da_aplica_o:1:2026-11-03T09:00:00.000Z",
+      "type": "task",
+      "title": "Validar legibilidade dos cards e controlos",
+      "description": "Dados fictícios para validar Clássico/Moderno e Claro/Escuro. A aparência não deve alterar este projeto.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-11-06",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-11-03T09:00:00.000Z",
+      "updatedAt": "2026-11-03T09:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "permanentId": "workitem:project_us_32_temas_da_aplica_o:2:2026-11-03T09:00:00.000Z",
+      "type": "task",
+      "title": "Comparar cores e tipografia nos quatro modos",
+      "description": "Dados fictícios para validar Clássico/Moderno e Claro/Escuro. A aparência não deve alterar este projeto.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "medium",
+      "effort": null,
+      "dueDate": "2026-11-06",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-11-03T09:00:00.000Z",
+      "updatedAt": "2026-11-03T09:00:00.000Z"
+    },
+    {
+      "id": 3,
+      "permanentId": "workitem:project_us_32_temas_da_aplica_o:3:2026-11-03T09:00:00.000Z",
+      "type": "task",
+      "title": "Rever tabelas densas e formulários",
+      "description": "Dados fictícios para validar Clássico/Moderno e Claro/Escuro. A aparência não deve alterar este projeto.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": "2026-11-06",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": true,
+      "blockerReason": "A aguardar revisão visual",
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-11-03T09:00:00.000Z",
+      "updatedAt": "2026-11-03T09:00:00.000Z"
+    },
+    {
+      "id": 4,
+      "permanentId": "workitem:project_us_32_temas_da_aplica_o:4:2026-11-03T09:00:00.000Z",
+      "type": "task",
+      "title": "Confirmar contraste e estados concluídos",
+      "description": "Dados fictícios para validar Clássico/Moderno e Claro/Escuro. A aparência não deve alterar este projeto.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "low",
+      "effort": null,
+      "dueDate": "2026-11-06",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-11-03T09:00:00.000Z",
+      "updatedAt": "2026-11-03T09:00:00.000Z"
+    },
+    {
+      "id": 5,
+      "permanentId": "workitem:project_us_32_temas_da_aplica_o:5:2026-11-03T09:00:00.000Z",
+      "type": "task",
+      "title": "Item arquivado para testar filtros",
+      "description": "Dados fictícios para validar Clássico/Moderno e Claro/Escuro. A aparência não deve alterar este projeto.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-11-06",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-11-03T09:00:00.000Z",
+      "updatedAt": "2026-11-03T09:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [],
+    "phases": [],
+    "sprints": [],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 5
+      },
+      "sprints": {
+        "lastNumber": 0
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

@@ -1,10 +1,10 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { gotoApp, seedPortfolioBoards, readSavedBoard, answerAppMessage, openProjectSettingsFromPicker } from '../support/portfolio';
 
 async function openWorkflow(page: Page, readOnly = false) {
     await gotoApp(page);
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-4.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-4');
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: !readOnly, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await openProjectSettingsFromPicker(page);
     await page.getByRole('tab', { name: 'Technical workflow', exact: true }).click();

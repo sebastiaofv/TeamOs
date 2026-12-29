@@ -1,6 +1,6 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, answerAppMessage, openTaskEditor, setTimelineSlider, installControlledPortfolioWriter, openProjectPicker } from '../support/portfolio';
 import { test, expect, type Locator } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 
 
 const first = 'https://github.com/example/project/pull/1?view=full#review';
@@ -103,7 +103,7 @@ test('edit and creation forms keep Pull Requests exclusively in the dedicated de
 });
 
 test('historical and read-only details expose safe links but no mutation controls; restore rolls associations back', async ({ page }) => {
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-8.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-8');
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await showTimeline(page);

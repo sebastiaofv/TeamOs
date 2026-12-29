@@ -1,7 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BoardData, LooseBoardData, TimelineEvent } from '../../src/domain/types';
+import type { BoardData, TimelineEvent } from '../../src/domain/types';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '../../src/domain/serialize';
 import { retainControlContext } from '../../src/domain/controlHistory';
@@ -17,11 +15,10 @@ const writeJsonToFileHandle = BoardRepository.writeHandle;
 import { getWorkflow, functionalWorkitemTypes } from '../../src/domain/workflow';
 import { WORKITEM_FIELDS, effectivePlanning, workitemFieldNames, workitemType } from '../../src/domain/workitems';
 import { MemoryDirectory, MemoryFile } from '../support/projectDirectory';
+import { listV1FixtureFolders, loadV1Fixture } from '../support/v1Fixtures';
 
-const boardFiles = readdirSync('tests/fixtures/manual').filter((name) => name.endsWith('.board.json')).map((name) => join('tests/fixtures/manual', name));
-const fixtureBoards = readdirSync('tests/fixtures').filter((name) => name.endsWith('.board.json') && !['assignments-v1.board.json', 'sprints-legacy-v1.board.json'].includes(name)).map((name) => join('tests/fixtures', name));
-const fixtures = [...boardFiles, ...fixtureBoards];
-const load = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as LooseBoardData;
+const fixtures = [...listV1FixtureFolders('tests/fixtures/manual'), ...listV1FixtureFolders('tests/fixtures')];
+const load = (path: string) => loadV1Fixture(path);
 const runtime = (path: string) => { const data = serializeBoardDataFromObject(load(path)); data.extensions.projectStorage = { version: 1, baselineEventId: '' }; return data; };
 const roundTrip = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
@@ -141,10 +138,10 @@ describe('history v1', () => {
 });
 
 describe('project folder conversion', () => {
-    const legacyFolder = (path = 'tests/fixtures/legacy/folder-v6/alpha') => {
+    const legacyFolder = () => {
         const directory = new MemoryDirectory('alpha');
-        directory.children.set('project.json', new MemoryFile('project.json', readFileSync(join(path, 'project.json'), 'utf8')));
-        directory.children.set('history.json', new MemoryFile('history.json', readFileSync(join(path, 'history.json'), 'utf8')));
+        directory.children.set('project.json', new MemoryFile('project.json', JSON.stringify({ meta: { schemaVersion: 6, appId: 'teamos-kanban' }, board: { columns: [], tasks: [], settings: { title: 'Legacy' } }, extensions: {} })));
+        directory.children.set('history.json', new MemoryFile('history.json', JSON.stringify({ version: 1, timeline: { version: 1, baselineEventId: 'b1', events: [] }, archives: {} })));
         directory.children.set('attachments', new MemoryDirectory('attachments'));
         return directory;
     };

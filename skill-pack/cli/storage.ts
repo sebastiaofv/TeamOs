@@ -61,7 +61,6 @@ export type DiscoveryResult = {
     root: string;
     mode: 'project' | 'portfolio';
     projects: DiscoveredProject[];
-    legacyFiles: string[];
     errors: { folder: string; error: string }[];
 };
 
@@ -402,7 +401,6 @@ export function discoverProjects(rootDir: string): DiscoveryResult {
 
     const entries = fs.readdirSync(resolvedRoot, { withFileTypes: true });
     const hasRootProject = entries.some((entry) => entry.isFile() && entry.name === 'project.json');
-    const legacyFiles: string[] = [];
     const candidates: string[] = [];
     const errors: { folder: string; error: string }[] = [];
 
@@ -410,10 +408,6 @@ export function discoverProjects(rootDir: string): DiscoveryResult {
         candidates.push(resolvedRoot);
     } else {
         for (const entry of entries) {
-            if (entry.isFile() && /\.board\.json$/i.test(entry.name)) {
-                legacyFiles.push(entry.name);
-                continue;
-            }
             if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
             const childDir = path.join(resolvedRoot, entry.name);
             if (fs.existsSync(path.join(childDir, 'project.json'))) {
@@ -451,7 +445,6 @@ export function discoverProjects(rootDir: string): DiscoveryResult {
         root: resolvedRoot,
         mode: hasRootProject ? 'project' : 'portfolio',
         projects,
-        legacyFiles: legacyFiles.sort(),
         errors
     };
 }

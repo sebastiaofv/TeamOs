@@ -12,7 +12,7 @@ import type {
 } from './types';
 import type { PortfolioRow, PortfolioSortKey, PortfolioViewMode, SortDir } from '@/features/portfolio/types';
 import { compareText, hasExactKeys, normalizeTimestamp, nowIso } from './util';
-import { isAcceptedLegacyAssigneeValue, normalizeAssignee, taskHasAssignee, normalizeBlockerReason, resolveKnownTaskStatus } from './task';
+import { normalizeAssignee, taskHasAssignee, normalizeBlockerReason, resolveKnownTaskStatus } from './task';
 import { BOARD_APP_ID, BOARD_SCHEMA_VERSION, MAX_COLUMNS, ROADMAP_EXTENSION_KEY, TASK_TITLE_MAX_LENGTH, TIMELINE_EXTENSION_KEY, defaultColumns, isArchiveFilter, isEffort } from './constants';
 import { comparePortfolioDueDateAsc } from './calendar';
 import { normalizeRoadmapExtension, parseRoadmapIsoDate } from './roadmap';
@@ -373,9 +373,6 @@ export function validateBoardData(data: unknown): asserts data is BoardData {
         }
         if ('effort' in task && task.effort !== null && !isEffort(String(task.effort).toUpperCase())) {
             throw new Error('Task effort is invalid.');
-        }
-        if ('assignee' in task && !isAcceptedLegacyAssigneeValue(task.assignee)) {
-            throw new Error('Task assignee must be a string or string array.');
         }
         if ('assignees' in task && (!Array.isArray(task.assignees) || task.assignees.some((name: unknown) => typeof name !== 'string'))) {
             throw new Error('Task assignees must be a string array.');

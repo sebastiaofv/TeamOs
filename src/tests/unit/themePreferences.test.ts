@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { THEME_STORAGE_KEY, THEME_STYLE_STORAGE_KEY } from '../../src/domain/constants';
 import { readThemePreferences } from '../../src/shared/themePreferences';
 import { setThemeStylePreference, toggleThemePreference } from '../../src/shared/hooks/useTheme';
@@ -79,7 +79,7 @@ describe('appearance preferences', () => {
     });
 
     it('ships a valid manual board fixture', () => {
-        const fixture: unknown = JSON.parse(readFileSync(new URL('../../tests/fixtures/manual/us-32.board.json', import.meta.url), 'utf8'));
+        const fixture: unknown = loadV1Fixture('tests/fixtures/manual/us-32');
         expect(() => validateBoardData(fixture)).not.toThrow();
     });
 });

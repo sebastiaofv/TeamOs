@@ -1,5 +1,5 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, selectPortfolioBoard, installControlledPortfolioWriter, answerAppMessage, mockNewProjectFlow, mockImportProjectsPicker, mutateExternalBoardFile, triggerExternalFileCheck, portfolioBoardChip, openProjectSettingsFromPicker, openProjectPicker } from '../support/portfolio';
 
 function project(id: string, productName?: string) {
@@ -172,7 +172,7 @@ test('copy is available from a read-only source while moving explains the write 
 
 test('US-13 fixtures expose explicit mapping, planning removal, preserved comments and cross-project relation navigation', async ({ page }, testInfo) => {
     await gotoApp(page);
-    await mockImportProjectsPicker(page, ['us-13', 'us-13-maintenance', 'us-13-other', 'us-13-independent'].map((name) => ({ fileName: name, payload: JSON.parse(readFileSync(`tests/fixtures/manual/${name}.board.json`, 'utf8')) })));
+    await mockImportProjectsPicker(page, ['us-13', 'us-13-maintenance', 'us-13-other', 'us-13-independent'].map((name) => ({ fileName: name, payload: loadV1Fixture(`tests/fixtures/manual/${name}`) })));
     await page.locator('#importProjectsBtn').click();
     await selectPortfolioBoard(page, 'US-13 · Construção');
     const card = portfolioCard(page, 'Reparar portão'); await card.hover();
@@ -400,7 +400,7 @@ test('the header shows the selected project after changing between products', as
 
 test('one import loads multiple project folders and defaults a new product to the last folder loaded', async ({ page }) => {
     await gotoApp(page);
-    await mockImportProjectsPicker(page, ['us-13-maintenance', 'us-13'].map((name) => ({ fileName: name, payload: JSON.parse(readFileSync(`tests/fixtures/manual/${name}.board.json`, 'utf8')) })));
+    await mockImportProjectsPicker(page, ['us-13-maintenance', 'us-13'].map((name) => ({ fileName: name, payload: loadV1Fixture(`tests/fixtures/manual/${name}`) })));
     await page.locator('#importProjectsBtn').click();
     await openProjectPicker(page);
     const house = page.locator('.product-project-menu');

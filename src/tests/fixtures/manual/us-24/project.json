@@ -1,0 +1,788 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-28T10:00:00.000Z",
+    "updatedAt": "2026-10-28T10:00:00.000Z"
+  },
+  "project": {
+    "id": "us12-checkout",
+    "title": "Checkout · US-24",
+    "acronym": "CHK",
+    "description": "Projeto de pagamentos: hierarquia, aceitação funcional, trabalho de Sprints anteriores e planeamento futuro.",
+    "status": "active",
+    "tags": [
+      "pagamentos",
+      "acessibilidade",
+      "frontend",
+      "backend",
+      "documentação"
+    ],
+    "members": [
+      {
+        "id": "us12-checkout-member-1",
+        "name": "Ana"
+      },
+      {
+        "id": "us12-checkout-member-2",
+        "name": "Rui"
+      },
+      {
+        "id": "us12-checkout-member-3",
+        "name": "Marta QA"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "ready-to-test",
+          "name": "Ready to test",
+          "color": "#a78bfa",
+          "category": "in-progress"
+        },
+        {
+          "id": "testing",
+          "name": "Testing",
+          "color": "#38bdf8",
+          "category": "in-progress"
+        },
+        {
+          "id": "re-analysis",
+          "name": "Re-analysis",
+          "color": "#fb923c",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled",
+          "color": "#f87171",
+          "category": "cancelled"
+        },
+        {
+          "id": "duplication",
+          "name": "Duplication",
+          "color": "#e879f9",
+          "category": "cancelled"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done",
+        "cancelled": "cancelled"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "cancelled",
+          "duplication"
+        ],
+        "to-do": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "doing": [
+          "ready-to-test",
+          "done",
+          "cancelled",
+          "duplication"
+        ],
+        "ready-to-test": [
+          "testing",
+          "cancelled",
+          "duplication"
+        ],
+        "testing": [
+          "done",
+          "re-analysis",
+          "cancelled",
+          "duplication"
+        ],
+        "re-analysis": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "done": [
+          "doing"
+        ],
+        "cancelled": [],
+        "duplication": []
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "ready-to-test",
+          "name": "Ready to test",
+          "color": "#a78bfa",
+          "category": "in-progress"
+        },
+        {
+          "id": "testing",
+          "name": "Testing",
+          "color": "#38bdf8",
+          "category": "in-progress"
+        },
+        {
+          "id": "re-analysis",
+          "name": "Re-analysis",
+          "color": "#fb923c",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled",
+          "color": "#f87171",
+          "category": "cancelled"
+        },
+        {
+          "id": "duplication",
+          "name": "Duplication",
+          "color": "#e879f9",
+          "category": "cancelled"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done",
+        "cancelled": "cancelled"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "cancelled",
+          "duplication"
+        ],
+        "to-do": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "doing": [
+          "ready-to-test",
+          "done",
+          "cancelled",
+          "duplication"
+        ],
+        "ready-to-test": [
+          "testing",
+          "cancelled",
+          "duplication"
+        ],
+        "testing": [
+          "done",
+          "re-analysis",
+          "cancelled",
+          "duplication"
+        ],
+        "re-analysis": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "done": [
+          "doing"
+        ],
+        "cancelled": [],
+        "duplication": []
+      }
+    },
+    "automation": {
+      "transitions": {
+        "start": {
+          "from": [
+            "to-do"
+          ],
+          "to": "doing"
+        },
+        "finish": {
+          "from": [
+            "doing"
+          ],
+          "to": "ready-to-test"
+        }
+      }
+    }
+  },
+  "workitems": [
+    {
+      "id": 1201,
+      "permanentId": "workitem:us12-checkout:1201:2026-10-28T10:00:00.000Z",
+      "type": "epic",
+      "title": "Checkout acessível",
+      "description": "Organizar pagamentos e comprovativos. Concluir Tasks não conclui automaticamente este Epic.",
+      "status": "doing",
+      "assigneeIds": [
+        "us12-checkout-member-1"
+      ],
+      "responsibleId": "us12-checkout-member-1",
+      "tags": [
+        "pagamentos"
+      ],
+      "priority": "high",
+      "dueDate": null,
+      "phaseMode": "explicit",
+      "phaseId": "delivery",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "attachments": [],
+      "objective": "Permitir compras sem barreiras",
+      "scope": "Fluxo de pagamento",
+      "businessValue": "Reduzir abandono",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1202,
+      "permanentId": "workitem:us12-checkout:1202:2026-10-28T10:00:00.000Z",
+      "type": "story",
+      "title": "Pagar com cartão",
+      "description": "Como cliente, quero pagar com cartão e receber confirmação. Uma Task terminou no Sprint anterior; só a Task atual aparece no Board Técnico.",
+      "status": "doing",
+      "parentId": 1201,
+      "assigneeIds": [
+        "us12-checkout-member-1",
+        "us12-checkout-member-2"
+      ],
+      "responsibleId": "us12-checkout-member-1",
+      "tags": [
+        "pagamentos"
+      ],
+      "priority": "high",
+      "effort": "L",
+      "dueDate": "2026-10-30",
+      "sprintId": "current",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "Compra confirmada e comprovativo apresentado",
+      "sprintHistory": [
+        {
+          "sprintId": "previous",
+          "status": "doing",
+          "at": "2026-10-18T17:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1203,
+      "permanentId": "workitem:us12-checkout:1203:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Validar cartão no Sprint anterior",
+      "description": "Trabalho concluído: consultar na Table e no Sprint anterior, sem o repetir no Técnico atual.",
+      "status": "done",
+      "parentId": 1202,
+      "assigneeIds": [
+        "us12-checkout-member-2"
+      ],
+      "responsibleId": "us12-checkout-member-2",
+      "tags": [
+        "backend"
+      ],
+      "priority": null,
+      "effort": "M",
+      "dueDate": null,
+      "sprintId": "previous",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1204,
+      "permanentId": "workitem:us12-checkout:1204:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Implementar confirmação",
+      "description": "Última Task pendente da Story #1202. Concluir permite testar o avanço para Ready to test e a aceitação posterior.",
+      "status": "doing",
+      "parentId": 1202,
+      "assigneeIds": [
+        "us12-checkout-member-2"
+      ],
+      "responsibleId": "us12-checkout-member-2",
+      "tags": [
+        "frontend"
+      ],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-10-29",
+      "sprintId": "current",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [
+        {
+          "text": "Apresentar confirmação",
+          "done": true
+        },
+        {
+          "text": "Validar estado de erro",
+          "done": false
+        }
+      ],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1205,
+      "permanentId": "workitem:us12-checkout:1205:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Caso de teste abandonado",
+      "description": "Task cancelada, excluída do denominador do progresso.",
+      "status": "cancelled",
+      "parentId": 1202,
+      "assigneeIds": [
+        "us12-checkout-member-3"
+      ],
+      "responsibleId": "us12-checkout-member-3",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "previous",
+      "phaseMode": "inherit",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1206,
+      "permanentId": "workitem:us12-checkout:1206:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Preparar métricas do Epic",
+      "description": "Task diretamente associada ao Epic: é independente de Story e pode ter planeamento próprio.",
+      "status": "to-do",
+      "parentId": 1201,
+      "assigneeIds": [
+        "us12-checkout-member-1"
+      ],
+      "responsibleId": "us12-checkout-member-1",
+      "tags": [
+        "backend"
+      ],
+      "priority": "medium",
+      "effort": "M",
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "inherit",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1207,
+      "permanentId": "workitem:us12-checkout:1207:2026-10-28T10:00:00.000Z",
+      "type": "bug",
+      "title": "Botão de pagamento sem foco",
+      "description": "",
+      "status": "testing",
+      "parentId": null,
+      "assigneeIds": [
+        "us12-checkout-member-3",
+        "us12-checkout-member-2"
+      ],
+      "responsibleId": "us12-checkout-member-3",
+      "tags": [
+        "acessibilidade",
+        "frontend"
+      ],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-10-30",
+      "sprintId": "current",
+      "phaseMode": "explicit",
+      "phaseId": "delivery",
+      "milestoneMode": "explicit",
+      "milestoneId": "accessible",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "stepsToReproduce": "Navegar por teclado até ao botão Pagar",
+      "expectedResult": "Foco visível",
+      "actualResult": "Sem indicação de foco",
+      "environment": "Chrome / macOS",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1208,
+      "permanentId": "workitem:us12-checkout:1208:2026-10-28T10:00:00.000Z",
+      "type": "story",
+      "title": "Consultar comprovativo",
+      "description": "Story sem Tasks: segue o percurso manual e exige aceitação funcional.",
+      "status": "testing",
+      "parentId": null,
+      "assigneeIds": [
+        "us12-checkout-member-1"
+      ],
+      "responsibleId": "us12-checkout-member-1",
+      "tags": [
+        "pagamentos"
+      ],
+      "priority": null,
+      "effort": "M",
+      "dueDate": null,
+      "sprintId": "current",
+      "phaseMode": "explicit",
+      "phaseId": "delivery",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "Comprovativo pode ser descarregado",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1209,
+      "permanentId": "workitem:us12-checkout:1209:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Trabalho independente",
+      "description": "Atualizar instruções de integração. Não pertence a Epic/Story e ainda não tem Sprint.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [
+        "us12-checkout-member-2"
+      ],
+      "responsibleId": "us12-checkout-member-2",
+      "tags": [
+        "documentação"
+      ],
+      "priority": "low",
+      "effort": "S",
+      "dueDate": "2026-11-05",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "stabilization",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1210,
+      "permanentId": "workitem:us12-checkout:1210:2026-10-28T10:00:00.000Z",
+      "type": "epic",
+      "title": "Epic sem trabalho elegível",
+      "description": "Estado vazio: progresso sem percentagem e sem filhos.",
+      "status": "backlog",
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "dueDate": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "attachments": [],
+      "objective": "Explorar pagamentos alternativos",
+      "scope": "",
+      "businessValue": "",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1211,
+      "permanentId": "workitem:us12-checkout:1211:2026-10-28T10:00:00.000Z",
+      "type": "story",
+      "title": "Story do Sprint futuro",
+      "description": "Continua visível no Funcional; a Task subordinada só entra no Técnico quando o Sprint estiver ativo.",
+      "status": "to-do",
+      "parentId": 1201,
+      "assigneeIds": [
+        "us12-checkout-member-1"
+      ],
+      "responsibleId": "us12-checkout-member-1",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": "2026-11-10",
+      "sprintId": "future",
+      "phaseMode": "inherit",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "Resultado futuro",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1212,
+      "permanentId": "workitem:us12-checkout:1212:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Task futura oculta no Técnico",
+      "description": "",
+      "status": "to-do",
+      "parentId": 1211,
+      "assigneeIds": [
+        "us12-checkout-member-2"
+      ],
+      "responsibleId": "us12-checkout-member-2",
+      "tags": [],
+      "priority": null,
+      "effort": "M",
+      "dueDate": null,
+      "sprintId": "future",
+      "phaseMode": "inherit",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1213,
+      "permanentId": "workitem:us12-checkout:1213:2026-10-28T10:00:00.000Z",
+      "type": "bug",
+      "title": "Registo rápido por completar",
+      "description": "Bug mínimo no Backlog, sem responsável, prioridade ou campos de reprodução.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "stepsToReproduce": "",
+      "expectedResult": "",
+      "actualResult": "",
+      "environment": "",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "release",
+        "title": "Primeira entrega",
+        "color": "#2563eb",
+        "dueDate": "2026-11-13"
+      },
+      {
+        "id": "accessible",
+        "title": "Revisão de acessibilidade",
+        "color": "#7c3aed",
+        "dueDate": "2026-11-20"
+      }
+    ],
+    "phases": [
+      {
+        "id": "checkout",
+        "title": "Checkout",
+        "startDate": "2026-10-01",
+        "endDate": "2026-12-04"
+      },
+      {
+        "id": "discovery",
+        "title": "Análise",
+        "color": "#7c3aed",
+        "parentId": "checkout",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-18"
+      },
+      {
+        "id": "delivery",
+        "title": "Entrega",
+        "color": "#2563eb",
+        "parentId": "checkout",
+        "startDate": "2026-10-19",
+        "endDate": "2026-11-15"
+      },
+      {
+        "id": "stabilization",
+        "title": "Estabilização",
+        "color": "#0f766e",
+        "parentId": "checkout",
+        "startDate": "2026-11-16",
+        "endDate": "2026-12-04"
+      }
+    ],
+    "sprints": [
+      {
+        "id": "previous",
+        "title": "Checkout · Sprint anterior",
+        "startDate": "2026-10-05",
+        "endDate": "2026-10-18",
+        "status": "done"
+      },
+      {
+        "id": "current",
+        "title": "Checkout · Sprint atual",
+        "startDate": "2026-10-19",
+        "endDate": "2026-11-01",
+        "status": "done"
+      },
+      {
+        "id": "future",
+        "title": "Checkout · Sprint futuro",
+        "startDate": "2026-11-02",
+        "endDate": "2026-11-15",
+        "status": "done"
+      }
+    ],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 1213
+      },
+      "sprints": {
+        "lastNumber": 3
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [
+      {
+        "sprintId": "previous",
+        "number": 1,
+        "createdAt": null
+      },
+      {
+        "sprintId": "current",
+        "number": 2,
+        "createdAt": null
+      },
+      {
+        "sprintId": "future",
+        "number": 3,
+        "createdAt": null
+      }
+    ],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

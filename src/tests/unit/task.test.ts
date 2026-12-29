@@ -20,7 +20,6 @@ import {
   resolveKnownTaskStatus,
   findTaskInBoardData,
   getBoardTagSuggestions,
-  isAcceptedLegacyAssigneeValue,
   nextTaskIdForBoard,
   touchTask,
   getTaskStatusAgeBaseTimestamp,
@@ -377,26 +376,6 @@ describe('getBoardTagSuggestions', () => {
 
   it('returns an empty array when there are no tasks', () => {
     expect(getBoardTagSuggestions({})).toEqual([]);
-  });
-});
-
-describe('isAcceptedLegacyAssigneeValue', () => {
-  it('accepts a plain string', () => {
-    expect(isAcceptedLegacyAssigneeValue('Ada')).toBe(true);
-  });
-
-  it('accepts an array of strings', () => {
-    expect(isAcceptedLegacyAssigneeValue(['Ada', 'Grace'])).toBe(true);
-  });
-
-  it('rejects an array containing a non-string entry', () => {
-    expect(isAcceptedLegacyAssigneeValue(['Ada', 42])).toBe(false);
-  });
-
-  it('rejects non-string, non-array values', () => {
-    expect(isAcceptedLegacyAssigneeValue(42)).toBe(false);
-    expect(isAcceptedLegacyAssigneeValue(null)).toBe(false);
-    expect(isAcceptedLegacyAssigneeValue({})).toBe(false);
   });
 });
 

@@ -1,0 +1,450 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-19T09:00:00Z",
+    "updatedAt": "2026-10-19T09:00:00Z"
+  },
+  "project": {
+    "id": "project_us_5_atlas_delivery_plan",
+    "title": "US-5 · Atlas delivery plan",
+    "description": "",
+    "status": null,
+    "tags": [],
+    "members": [
+      {
+        "id": "member_ana",
+        "name": "Ana"
+      },
+      {
+        "id": "member_bruno",
+        "name": "Bruno"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "Doing",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "Doing",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 501,
+      "permanentId": "workitem:project_us_5_atlas_delivery_plan:501:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Completed foundation",
+      "description": "One of four eligible leaves.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "october",
+      "phaseMode": "explicit",
+      "phaseId": "api",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 502,
+      "permanentId": "workitem:project_us_5_atlas_delivery_plan:502:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "API contracts",
+      "description": "Independent sprint, phase and milestone.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana",
+        "member_bruno"
+      ],
+      "responsibleId": "member_ana",
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "october",
+      "phaseMode": "explicit",
+      "phaseId": "api",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 503,
+      "permanentId": "workitem:project_us_5_atlas_delivery_plan:503:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Archived research",
+      "description": "Included in global progress despite archive filter.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "ui",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 504,
+      "permanentId": "workitem:project_us_5_atlas_delivery_plan:504:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "UI build",
+      "description": "Fourth eligible phase leaf; independently has no milestone and no sprint.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "ui",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 505,
+      "permanentId": "workitem:project_us_5_atlas_delivery_plan:505:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Unplanned follow-up",
+      "description": "Try associating this item from its detail.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 506,
+      "permanentId": "workitem:project_us_5_atlas_delivery_plan:506:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Release item without a phase",
+      "description": "Has milestone and sprint, but no phase; accessible through either association.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "october",
+      "phaseMode": "none",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    },
+    {
+      "id": 507,
+      "permanentId": "workitem:project_us_5_atlas_delivery_plan:507:2026-10-19T09:00:00Z",
+      "type": "task",
+      "title": "Other phase in the same sprint",
+      "description": "Must not leak into Delivery when grouping by the shared October sprint.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [
+        "member_bruno"
+      ],
+      "responsibleId": "member_bruno",
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "october",
+      "phaseMode": "explicit",
+      "phaseId": "future",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-19T09:00:00Z",
+      "updatedAt": "2026-10-19T09:00:00Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "release",
+        "title": "Public release",
+        "color": "#2563eb",
+        "dueDate": "2026-12-15"
+      },
+      {
+        "id": "empty",
+        "title": "Unassigned decision",
+        "color": "#7c3aed",
+        "dueDate": "2026-11-10"
+      },
+      {
+        "id": "checkpoint",
+        "title": "Nearby review checkpoint",
+        "color": "#0f766e",
+        "dueDate": "2026-12-15"
+      }
+    ],
+    "phases": [
+      {
+        "id": "delivery",
+        "title": "Delivery",
+        "startDate": "2026-10-01",
+        "endDate": "2026-11-15"
+      },
+      {
+        "id": "engineering",
+        "title": "Engineering",
+        "parentId": "delivery",
+        "startDate": "2026-10-01",
+        "endDate": "2026-11-15"
+      },
+      {
+        "id": "api",
+        "title": "API",
+        "color": "#7c3aed",
+        "parentId": "engineering",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-30"
+      },
+      {
+        "id": "ui",
+        "title": "Interface",
+        "parentId": "engineering",
+        "startDate": "2026-10-10",
+        "endDate": "2026-11-15"
+      },
+      {
+        "id": "future",
+        "title": "Future work",
+        "color": "#0f766e",
+        "startDate": "2026-12-01",
+        "endDate": "2027-02-20"
+      },
+      {
+        "id": "empty-phase",
+        "title": "Exploration without work",
+        "startDate": "2026-11-20",
+        "endDate": "2026-11-25"
+      }
+    ],
+    "sprints": [
+      {
+        "id": "october",
+        "title": "October execution",
+        "startDate": "2026-10-01",
+        "endDate": "2026-10-14",
+        "status": "done"
+      }
+    ],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 507
+      },
+      "sprints": {
+        "lastNumber": 1
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [
+      {
+        "sprintId": "october",
+        "number": 1,
+        "createdAt": null
+      }
+    ],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

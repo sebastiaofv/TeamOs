@@ -32,7 +32,7 @@ export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
         const weekDates = weekDateList ? new Set(weekDateList) : null;
 
         if ([dateFilter, weekFilter].some(date => date !== undefined && !parseRoadmapIsoDate(date))) throw new CliError('INVALID_DATES', 'Use YYYY-MM-DD.');
-        const { targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
+        const { targets, errors } = resolvePortfolioTargets(args.flags);
 
         const blocks = targets.flatMap((loaded) => {
             const taskById = new Map(loaded.data.board.tasks.map((t) => [t.id, t]));
@@ -111,8 +111,7 @@ export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
             total: blocks.length,
             blocks,
             ...(deadlines !== undefined ? { deadlines } : {}),
-            errors,
-            legacyFiles
+            errors
         };
     }
 

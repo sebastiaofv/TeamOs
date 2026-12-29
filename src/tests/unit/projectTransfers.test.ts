@@ -1,5 +1,5 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import type { ConfirmOptions } from '@/app/overlays/appMessages';
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
@@ -186,7 +186,7 @@ describe('transfer persistence and recovery', () => {
 
 describe('US-13 acceptance fixtures', () => {
     it.each(['us-13', 'us-13-maintenance', 'us-13-other', 'us-13-independent', 'us-13-hierarchy'])('validates and round-trips %s without losing identities, relations, comments or planning', (name) => {
-        const raw = JSON.parse(readFileSync(`tests/fixtures/manual/${name}.board.json`, 'utf8'));
+        const raw = loadV1Fixture(`tests/fixtures/manual/${name}`);
         validateBoardData(raw);
         const saved = serializeBoardDataFromObject(raw); validateBoardData(saved);
         const reopened = serializeBoardDataFromObject(JSON.parse(JSON.stringify(saved))); validateBoardData(reopened);

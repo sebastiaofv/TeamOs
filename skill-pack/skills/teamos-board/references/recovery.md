@@ -3,7 +3,7 @@
 | Error / Signal | Action |
 |---|---|
 | Missing skills or Node < 22 | Confirm Node 22+, `.agents/skills/teamos-*` in the opened root, and shell permissions. Restart the agent session and verify `--help` and `discover --read-only`. |
-| `NO_PROJECTS` / `LEGACY_ONLY` / `INVALID_HISTORY` | Verify `--root`, inspect `discover.errors` and `legacyFiles` (TeamOS v1 supports project folders only). Never hand-edit JSON files. |
+| `NO_PROJECTS` / `INVALID_HISTORY` | Verify `--root` and inspect `discover.errors` (TeamOS v1 supports project folders only). Never hand-edit JSON files. |
 | `AMBIGUOUS_PROJECT` / `UNKNOWN_AUTHOR` / `UNKNOWN_MEMBER` | Ask the user for the exact project folder/acronym and existing member name. Confirm separately before adding a new member via `project update --add-member`. |
 | `READ_ONLY` / permission denied | Stay in read-only mode and report what could be inspected. |
 | `AUTOMATION_CHOICE` | Present the returned `proposals`, ask the user to approve or skip, then run a fresh `--dry-run` with `--approve-automations` or `--skip-automations`. |

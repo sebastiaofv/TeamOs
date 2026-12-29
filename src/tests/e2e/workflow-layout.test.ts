@@ -1,5 +1,5 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { gotoApp, seedPortfolioBoards, toggleTheme, openProjectSettingsFromPicker } from '../support/portfolio';
 
 for (const theme of ['light', 'dark']) {
@@ -7,7 +7,7 @@ for (const theme of ['light', 'dark']) {
         test(`workflow dropdown arrows stay inside themed fields at ${width}px (${theme})`, async ({ page }, testInfo) => {
             await page.setViewportSize({ width, height: 900 });
             await gotoApp(page);
-            const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-4.board.json', 'utf8'));
+            const fixture = loadV1Fixture('tests/fixtures/manual/us-4');
             await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
             if (theme === 'dark') await toggleTheme(page);
             await openProjectSettingsFromPicker(page);

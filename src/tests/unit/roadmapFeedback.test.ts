@@ -1,8 +1,8 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it } from 'vitest';
 import { getRoadmapAxisTicks, getRoadmapYearTicks, normalizeRoadmapExtension, parseRoadmapIsoDate } from '../../src/domain/roadmap';
 import { serializeBoardDataFromObject } from '../../src/domain/serialize';
 import { validateBoardData } from '../../src/domain/board';
-import { readFileSync } from 'node:fs';
 
 describe('roadmap temporal scale', () => {
     const range = { start: parseRoadmapIsoDate('2026-10-01')!, end: parseRoadmapIsoDate('2028-03-01')! };
@@ -36,7 +36,7 @@ describe('roadmap temporal scale', () => {
 
 describe('phase colour persistence', () => {
     it('round-trips colours without modifying workitem progress inputs or history', () => {
-        const board = JSON.parse(readFileSync('tests/fixtures/manual/us-5.board.json', 'utf8'));
+        const board = loadV1Fixture('tests/fixtures/manual/us-5');
         const saved = serializeBoardDataFromObject(board);
         validateBoardData(saved);
         expect(saved.extensions.roadmap).toEqual(normalizeRoadmapExtension(board.extensions.roadmap));

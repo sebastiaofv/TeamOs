@@ -1,6 +1,6 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { describe, expect, it, vi } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { readFileSync } from 'node:fs';
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '@/domain/serialize';
 import { applyProjectSettings, parseProjectData, PROJECT_STATUSES, syncProjectAssignments } from '@/domain/projectData';
@@ -26,7 +26,7 @@ function setup({ writable = true, saved = true } = {}) {
 
 describe('project master data and curated values', () => {
     it.each(['us-11', 'us-21'])('validates and round-trips the %s manual test board', (name) => {
-        const raw = JSON.parse(readFileSync(`tests/fixtures/manual/${name}.board.json`, 'utf8'));
+        const raw = loadV1Fixture(`tests/fixtures/manual/${name}`);
         validateBoardData(raw);
         const migrated = serializeBoardDataFromObject(raw);
         validateBoardData(migrated);

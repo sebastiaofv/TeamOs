@@ -63,8 +63,8 @@ export function skillsSection(language: 'en' | 'pt'): DocSection {
                     { kind: 'h', text: text('Verify in two minutes (read-only)', 'Verificar em dois minutos (só leitura)') },
                     prompt(
                         text('First check', 'Primeiro teste'),
-                        'Use TeamOS in read-only mode. Which projects can you see, and are there any unreadable folders or legacy files?',
-                        'Usa o TeamOS só em leitura. Que projetos consegues consultar e há pastas ilegíveis ou ficheiros antigos?'
+                        'Use TeamOS in read-only mode. Which projects can you see, and are there any unreadable folders?',
+                        'Usa o TeamOS só em leitura. Que projetos consegues consultar e há pastas ilegíveis?'
                     ),
                     { kind: 'h', text: text('Author Identity & shared team preferences', 'Identidade de Autor e preferências da equipa') },
                     p(

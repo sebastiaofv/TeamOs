@@ -1,6 +1,6 @@
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, installControlledPortfolioWriter, mutateExternalBoardFile, triggerExternalFileCheck, setTimelineSlider, openProjectPicker } from '../support/portfolio';
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
@@ -115,7 +115,7 @@ test('a failed save keeps the applied publication and retry saves that same reco
 });
 
 test('manual volume fixture paginates by publication order and historic snapshots cannot show future posts', async ({ page }) => {
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-7.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-7');
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await portfolioCard(page, 'Delivery conversation').click();
@@ -174,7 +174,7 @@ test('independent external edits preserve unsaved publications and the unsent co
 
 test('opening comments reports structurally PNG-looking but undecodable image content rather than dropping it', async ({ page }) => {
     await gotoApp(page);
-    const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-7.board.json', 'utf8'));
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-7');
     const corrupt = Buffer.from(png, 'base64'); corrupt.fill(0, 41, 54);
     const targetEntry = [...fixture.extensions.conversations.entries].reverse().find((entry: { images?: unknown[] }) => entry.images?.length);
     targetEntry.images[0].dataUrl = `data:image/png;base64,${corrupt.toString('base64')}`;

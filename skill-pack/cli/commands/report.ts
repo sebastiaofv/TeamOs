@@ -33,7 +33,7 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
         const asOf = todayLocalIsoDate();
         const staleDays = Number(getStringFlag(args.flags, 'stale-days') ?? 14);
         if (!Number.isSafeInteger(staleDays) || staleDays < 1) throw new CliError('INVALID_INPUT', 'Use a positive number of days.');
-        const { mode, targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
+        const { mode, targets, errors } = resolvePortfolioTargets(args.flags);
 
         const healthFor = (loaded: (typeof targets)[number]) => {
             const { data, folder } = loaded;
@@ -80,8 +80,7 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                 asOf,
                 staleDays,
                 projects: targets.map(healthFor),
-                errors,
-                legacyFiles
+                errors
             };
         }
         return healthFor(targets[0]);
@@ -192,7 +191,7 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
             return {
                 mode: 'portfolio',
                 asOf,
-                projects, errors, legacyFiles: discovered.legacyFiles
+                projects, errors
             };
         }
 
@@ -206,7 +205,7 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
             throw new CliError('INVALID_DATES', 'report activity requires --start <YYYY-MM-DD> [--end <YYYY-MM-DD>] with end >= start.');
         }
         const phaseRef = getStringFlag(args.flags, 'phase');
-        const { mode, targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags, { withHistory: true });
+        const { mode, targets, errors } = resolvePortfolioTargets(args.flags, { withHistory: true });
         if (mode === 'portfolio' && phaseRef) {
             throw new CliError('INVALID_INPUT', 'With --all, --phase is not supported; pass --project for a single-project phase filter.');
         }
@@ -256,8 +255,7 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                 mode: 'portfolio',
                 period: { start, end },
                 projects: targets.map(activityFor),
-                errors,
-                legacyFiles
+                errors
             };
         }
         return activityFor(targets[0]);

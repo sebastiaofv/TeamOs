@@ -1,0 +1,610 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-01T09:00:00.000Z",
+    "updatedAt": "2026-10-19T22:00:00.000Z"
+  },
+  "project": {
+    "id": "project_us2_rela_es_e_bloqueios_12_itens",
+    "title": "US2 · Relações e bloqueios · 12 itens",
+    "description": "",
+    "status": null,
+    "tags": [
+      "nao-herdar"
+    ],
+    "members": [
+      {
+        "id": "member_ana_maria_silva",
+        "name": "Ana Maria Silva"
+      },
+      {
+        "id": "member_marta",
+        "name": "Marta"
+      },
+      {
+        "id": "member_rui_manuel_costa",
+        "name": "Rui Manuel Costa"
+      },
+      {
+        "id": "member_ana",
+        "name": "Ana"
+      },
+      {
+        "id": "member_rui",
+        "name": "Rui"
+      },
+      {
+        "id": "member_marta_sofia_costa",
+        "name": "Marta Sofia Costa"
+      },
+      {
+        "id": "member_jos_manuel_silva",
+        "name": "José Manuel Silva"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In Progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In Progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "completed": "done"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "doing",
+          "done"
+        ],
+        "to-do": [
+          "backlog",
+          "doing",
+          "done"
+        ],
+        "doing": [
+          "backlog",
+          "to-do",
+          "done"
+        ],
+        "done": [
+          "backlog",
+          "to-do",
+          "doing"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 201,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:201:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Bloqueador A · API com título longo para testar truncamento nas relações",
+      "description": "Bloqueia #203. Concluir este item não basta enquanto #202 estiver aberto. Depois de ambos concluídos, reabrir este item volta a bloquear #203.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana_maria_silva",
+        "member_marta"
+      ],
+      "responsibleId": "member_ana_maria_silva",
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": "2026-10-20",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 202,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:202:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Bloqueador B · infraestrutura",
+      "description": "Segundo bloqueador direto de #203. Arquivar sem concluir deve manter a dependência ativa.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [
+        "member_rui_manuel_costa"
+      ],
+      "responsibleId": "member_rui_manuel_costa",
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": "2026-10-21",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 203,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:203:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Dependente · integração com dois bloqueadores",
+      "description": "É bloqueado por #201 e #202; bloqueia #211. O bloqueio é informativo: experimentar alterar o estado mesmo enquanto está bloqueado.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [
+        "member_marta"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": "2026-10-23",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 204,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:204:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Bloqueador concluído · revisão",
+      "description": "Já concluído. A relação com #205 permanece visível, mas não gera um bloqueio de dependência ativo.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "medium",
+      "effort": null,
+      "dueDate": "2026-10-16",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 205,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:205:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Bloqueio manual independente",
+      "description": "Depende de #204, que já está concluído, mas o bloqueio manual deve manter-se. Reabrir e voltar a concluir #204 não pode apagar o motivo manual.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_rui"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "medium",
+      "effort": null,
+      "dueDate": "2026-10-26",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": true,
+      "blockerReason": "Aguardar aprovação jurídica, independente das dependências técnicas",
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 206,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:206:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Origem · criar relacionado a partir daqui",
+      "description": "Criar relacionado deve herdar apenas etapa build e milestone release, não participantes, prioridade, tags, sprint, prazo ou bloqueio. O novo item começa no Backlog. Cancelar não cria item nem ligação.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana",
+        "member_marta_sofia_costa"
+      ],
+      "responsibleId": "member_marta_sofia_costa",
+      "tags": [
+        "nao-herdar"
+      ],
+      "priority": "high",
+      "effort": "XL",
+      "dueDate": "2026-10-28",
+      "sprintId": "sprint-1",
+      "phaseMode": "explicit",
+      "phaseId": "build",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": true,
+      "blockerReason": "Motivo manual que não deve ser herdado",
+      "archived": false,
+      "checklist": [
+        {
+          "text": "Também não herdar esta checklist",
+          "done": false
+        }
+      ],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 207,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:207:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Relacionado · documentação sem dependência",
+      "description": "Relacionado com #206, sem bloquear qualquer item. Abrir a ligação em ambos os sentidos. Substituir por uma dependência e depois removê-la preserva os dois itens.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "low",
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 208,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:208:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Concluído e arquivado · pesquisável por ID ou título",
+      "description": "Está relacionado com #206. Deve surgir na pesquisa de associações, identificado como arquivado e concluído.",
+      "status": "done",
+      "parentId": null,
+      "assigneeIds": [
+        "member_jos_manuel_silva"
+      ],
+      "responsibleId": "member_jos_manuel_silva",
+      "tags": [],
+      "priority": "low",
+      "effort": null,
+      "dueDate": "2026-10-10",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 209,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:209:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Arquivado mas aberto · ainda bloqueia",
+      "description": "Bloqueia #210 apesar de estar arquivado. Ativar o filtro Todos para o encontrar; concluir resolve a dependência.",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_rui"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": "2026-10-15",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 210,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:210:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Dependente de bloqueador arquivado",
+      "description": "Deve aparecer bloqueado por #209. Eliminar #209 pede confirmação do impacto e remove a ligação, preservando este item.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [
+        "member_marta"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": "2026-10-29",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 211,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:211:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Fim da cadeia · testar ciclo indireto",
+      "description": "Cadeia existente: #201 → #203 → #211. Tentar fazer #211 bloquear #201 deve ser rejeitado por criar ciclo indireto. Tentar inverter #201 → #203 sem substituir deve ser rejeitado como duplicado.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [
+        "member_ana"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "medium",
+      "effort": null,
+      "dueDate": "2026-10-30",
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": 212,
+      "permanentId": "workitem:project_us2_rela_es_e_bloqueios_12_itens:212:2026-10-01T09:00:00.000Z",
+      "type": "task",
+      "title": "Item independente · associar e remover",
+      "description": "Sem relações iniciais. Usar para testar pesquisa, direção da relação, remoção, autoassociação e persistência após reabrir.",
+      "status": "to-do",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-01T09:00:00.000Z",
+      "updatedAt": "2026-10-18T10:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [
+      {
+        "source": "workitem:project_us2_rela_es_e_bloqueios_12_itens:201:2026-10-01T09:00:00.000Z",
+        "target": "workitem:project_us2_rela_es_e_bloqueios_12_itens:203:2026-10-01T09:00:00.000Z",
+        "kind": "blocks"
+      },
+      {
+        "source": "workitem:project_us2_rela_es_e_bloqueios_12_itens:202:2026-10-01T09:00:00.000Z",
+        "target": "workitem:project_us2_rela_es_e_bloqueios_12_itens:203:2026-10-01T09:00:00.000Z",
+        "kind": "blocks"
+      },
+      {
+        "source": "workitem:project_us2_rela_es_e_bloqueios_12_itens:203:2026-10-01T09:00:00.000Z",
+        "target": "workitem:project_us2_rela_es_e_bloqueios_12_itens:211:2026-10-01T09:00:00.000Z",
+        "kind": "blocks"
+      },
+      {
+        "source": "workitem:project_us2_rela_es_e_bloqueios_12_itens:204:2026-10-01T09:00:00.000Z",
+        "target": "workitem:project_us2_rela_es_e_bloqueios_12_itens:205:2026-10-01T09:00:00.000Z",
+        "kind": "blocks"
+      },
+      {
+        "source": "workitem:project_us2_rela_es_e_bloqueios_12_itens:206:2026-10-01T09:00:00.000Z",
+        "target": "workitem:project_us2_rela_es_e_bloqueios_12_itens:207:2026-10-01T09:00:00.000Z",
+        "kind": "related"
+      },
+      {
+        "source": "workitem:project_us2_rela_es_e_bloqueios_12_itens:206:2026-10-01T09:00:00.000Z",
+        "target": "workitem:project_us2_rela_es_e_bloqueios_12_itens:208:2026-10-01T09:00:00.000Z",
+        "kind": "related"
+      },
+      {
+        "source": "workitem:project_us2_rela_es_e_bloqueios_12_itens:209:2026-10-01T09:00:00.000Z",
+        "target": "workitem:project_us2_rela_es_e_bloqueios_12_itens:210:2026-10-01T09:00:00.000Z",
+        "kind": "blocks"
+      }
+    ],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "release",
+        "title": "Lançamento",
+        "dueDate": "2026-10-30"
+      }
+    ],
+    "phases": [
+      {
+        "id": "build",
+        "title": "Construção",
+        "startDate": "2026-10-12",
+        "endDate": "2026-10-30"
+      }
+    ],
+    "sprints": [
+      {
+        "id": "sprint-1",
+        "title": "Sprint 1",
+        "startDate": "2026-10-12",
+        "endDate": "2026-10-23",
+        "status": "done"
+      }
+    ],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 212
+      },
+      "sprints": {
+        "lastNumber": 1
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [
+      {
+        "sprintId": "sprint-1",
+        "number": 1,
+        "createdAt": null
+      }
+    ],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

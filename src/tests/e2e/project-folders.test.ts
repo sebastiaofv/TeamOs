@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { gotoApp, identifyOpenProjects, portfolioCard, renameTaskViaEditor, selectPortfolioBoard, showTimeline, expectProjectCount, openProjectPicker, standaloneUrl } from '../support/portfolio';
 import { fixtureTree, mockFolderPicker, readFolderJson } from '../support/folderProjects';
+import { loadV1Fixture } from '../support/v1Fixtures';
 import { readFileSync } from 'node:fs';
 
 test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
@@ -22,8 +23,8 @@ for (const standalone of [false, true]) {
         await expectProjectCount(page, 2);
         await selectPortfolioBoard(page, 'US-25 Alpha — attachments and comments');
         if (await page.locator('.board-active-sprints input').count()) await page.locator('.board-active-sprints input').uncheck();
-        const legacy = JSON.parse(readFileSync('tests/fixtures/manual/us-25/migration/legacy.board.json', 'utf8'));
-        const title = legacy.board.tasks[0].title;
+        const alphaFixture = loadV1Fixture('tests/fixtures/manual/us-25/projects/alpha');
+        const title = alphaFixture.board.tasks[0].title;
         await renameTaskViaEditor(page, title, 'Changed without visiting history');
         await expect.poll(async () => (await readFolderJson(page, 'alpha/project.json')).workitems[0].title).toBe('Changed without visiting history');
         expect(await page.evaluate(() => Object.keys(window.__folderDisk.fullReads).some((path) => path.includes('/attachments/')))).toBe(false);
@@ -42,7 +43,7 @@ for (const standalone of [false, true]) {
         await expect(page.locator('.comment-publication')).toContainText('This image lives in attachments/');
         await expect.poll(() => page.locator('.comment-images img').first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
         await page.getByRole('tab', { name: 'Attachments', exact: true }).click();
-        const imageAttachment = legacy.board.tasks[0].attachments.find((item: { mime: string }) => item.mime === 'image/png');
+        const imageAttachment = alphaFixture.board.tasks[0].attachments.find((item: { mime: string }) => item.mime === 'image/png')!;
         const row = page.locator('.detail-attachment-item').filter({ hasText: imageAttachment.name });
         const [download] = await Promise.all([page.waitForEvent('download'), row.getByRole('link', { name: /^Download/ }).click()]);
         expect(readFileSync((await download.path())!)).toEqual(Buffer.from(imageAttachment.dataUrl.split(',')[1], 'base64'));
@@ -107,17 +108,16 @@ test('reports incomplete projects, keeps valid siblings, and defers corrupt hist
     await expect(page.locator('#portfolioTimelinePanel .timeline-slider')).toBeAttached();
     await selectPortfolioBoard(page, 'US-25 missing-binary');
     if (await page.locator('.board-active-sprints input').count()) await page.locator('.board-active-sprints input').uncheck();
-    const legacy = JSON.parse(readFileSync('tests/fixtures/manual/us-25/migration/legacy.board.json', 'utf8'));
-    await portfolioCard(page, legacy.board.tasks[0].title).click();
+    const alphaFixture = loadV1Fixture('tests/fixtures/manual/us-25/projects/alpha');
+    await portfolioCard(page, alphaFixture.board.tasks[0].title).click();
     await page.getByRole('tab', { name: 'Attachments', exact: true }).click();
     await expect(page.locator('#detailAttachments [role="alert"]').first()).toContainText('attachments/');
 });
 
 test('Import Projects ignores loose legacy .board.json files without modifying them', async ({ page }) => {
     await gotoApp(page);
-    const legacyTree = fixtureTree('tests/fixtures/manual/us-25/migration');
-    await mockFolderPicker(page, legacyTree);
-    const legacy = readFileSync('tests/fixtures/manual/us-25/migration/legacy.board.json', 'utf8');
+    const legacy = JSON.stringify({ meta: { schemaVersion: 6, appId: 'teamos-kanban' }, board: { columns: [], tasks: [], settings: { title: 'Legacy' } }, extensions: {} });
+    await mockFolderPicker(page, { files: { 'legacy.board.json': [...Buffer.from(legacy)] }, directories: [] });
     await page.locator('#importProjectsBtn').click();
     await expectProjectCount(page, 0);
     expect(await page.evaluate(() => new TextDecoder().decode(new Uint8Array(window.__folderDisk.files['legacy.board.json'])))).toBe(legacy);
@@ -190,8 +190,12 @@ test('the import shortcut and palette use the same folder picker', async ({ page
 
 test('rejects a legacy schema-6 project folder without modifying files or creating a backup', async ({ page }) => {
     await gotoApp(page);
-    const legacyFolderTree = fixtureTree('tests/fixtures/legacy/folder-v6');
-    await mockFolderPicker(page, legacyFolderTree);
+    const legacyProject = JSON.stringify({ meta: { schemaVersion: 6, appId: 'teamos-kanban' }, board: { columns: [], tasks: [], settings: { title: 'Legacy' } }, extensions: {} });
+    const legacyHistory = JSON.stringify({ version: 1, timeline: { version: 1, baselineEventId: 'b1', events: [] }, archives: {} });
+    await mockFolderPicker(page, {
+        files: { 'alpha/project.json': [...Buffer.from(legacyProject)], 'alpha/history.json': [...Buffer.from(legacyHistory)] },
+        directories: ['alpha', 'alpha/attachments']
+    });
     await page.locator('#importProjectsBtn').click();
     await expect(page.locator('#appMessageModal')).toContainText('Unsupported project.json format');
     await page.locator('#appMessageModal').getByRole('button', { name: 'OK', exact: true }).click();

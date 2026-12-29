@@ -27,7 +27,7 @@ import { CliError, commitMutation, hydrateProjectHistory } from '../storage';
 export function runSprintCommand(subcommand: string, args: ParsedArgs) {
     if (subcommand === 'list') {
         const statusFilter = getStringFlag(args.flags, 'status')?.toLowerCase();
-        const { mode, targets, errors, legacyFiles } = resolvePortfolioTargets(args.flags);
+        const { mode, targets, errors } = resolvePortfolioTargets(args.flags);
         const listFor = (loaded: (typeof targets)[number]) => {
             const data = loaded.data;
             const catalog = getSprintCatalog(data);
@@ -59,7 +59,7 @@ export function runSprintCommand(subcommand: string, args: ParsedArgs) {
         };
         if (mode === 'portfolio') {
             const sprints = targets.flatMap(listFor);
-            return { mode: 'portfolio', total: sprints.length, sprints, errors, legacyFiles };
+            return { mode: 'portfolio', total: sprints.length, sprints, errors };
         }
         const loaded = targets[0];
         return {

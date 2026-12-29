@@ -1,0 +1,811 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 0,
+    "createdAt": "2026-10-28T10:00:00.000Z",
+    "updatedAt": "2026-10-28T10:00:00.000Z"
+  },
+  "project": {
+    "id": "us12-support",
+    "title": "US-12 · Suporte",
+    "description": "Projeto independente de suporte: estados diferentes, IDs locais repetidos e catálogos próprios para testar a vista All.",
+    "status": "active",
+    "tags": [
+      "suporte",
+      "pesquisa",
+      "conteúdos",
+      "email"
+    ],
+    "members": [
+      {
+        "id": "us12-support-member-1",
+        "name": "Ana"
+      },
+      {
+        "id": "us12-support-member-2",
+        "name": "Bruno"
+      },
+      {
+        "id": "us12-support-member-3",
+        "name": "Beatriz QA"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "category": "backlog",
+          "color": "#94a3b8"
+        },
+        {
+          "id": "queued",
+          "name": "Pronto",
+          "category": "to-do",
+          "color": "#60a5fa"
+        },
+        {
+          "id": "triage",
+          "name": "Em triagem",
+          "category": "to-do",
+          "color": "#a78bfa"
+        },
+        {
+          "id": "building",
+          "name": "Em execução",
+          "category": "in-progress",
+          "color": "#fbbf24"
+        },
+        {
+          "id": "review",
+          "name": "Em revisão",
+          "category": "in-progress",
+          "color": "#38bdf8"
+        },
+        {
+          "id": "validated",
+          "name": "Validado",
+          "category": "completed",
+          "color": "#34d399"
+        },
+        {
+          "id": "released",
+          "name": "Publicado",
+          "category": "completed",
+          "color": "#0f766e"
+        },
+        {
+          "id": "discarded",
+          "name": "Descartado",
+          "category": "cancelled",
+          "color": "#f87171"
+        }
+      ],
+      "entryStateId": "queued",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "queued",
+        "in-progress": "building",
+        "completed": "released",
+        "cancelled": "discarded"
+      },
+      "transitions": {
+        "backlog": [
+          "queued",
+          "triage",
+          "discarded"
+        ],
+        "queued": [
+          "building",
+          "discarded"
+        ],
+        "triage": [
+          "building",
+          "discarded"
+        ],
+        "building": [
+          "review",
+          "validated",
+          "released",
+          "discarded"
+        ],
+        "review": [
+          "building",
+          "validated",
+          "released",
+          "discarded"
+        ],
+        "validated": [
+          "building",
+          "released"
+        ],
+        "released": [
+          "building"
+        ],
+        "discarded": [
+          "queued"
+        ]
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "category": "backlog",
+          "color": "#94a3b8"
+        },
+        {
+          "id": "queued",
+          "name": "Pronto",
+          "category": "to-do",
+          "color": "#60a5fa"
+        },
+        {
+          "id": "triage",
+          "name": "Em triagem",
+          "category": "to-do",
+          "color": "#a78bfa"
+        },
+        {
+          "id": "building",
+          "name": "Em execução",
+          "category": "in-progress",
+          "color": "#fbbf24"
+        },
+        {
+          "id": "review",
+          "name": "Em revisão",
+          "category": "in-progress",
+          "color": "#38bdf8"
+        },
+        {
+          "id": "validated",
+          "name": "Validado",
+          "category": "completed",
+          "color": "#34d399"
+        },
+        {
+          "id": "released",
+          "name": "Publicado",
+          "category": "completed",
+          "color": "#0f766e"
+        },
+        {
+          "id": "discarded",
+          "name": "Descartado",
+          "category": "cancelled",
+          "color": "#f87171"
+        }
+      ],
+      "entryStateId": "queued",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "queued",
+        "in-progress": "building",
+        "completed": "released",
+        "cancelled": "discarded"
+      },
+      "transitions": {
+        "backlog": [
+          "queued",
+          "triage",
+          "discarded"
+        ],
+        "queued": [
+          "building",
+          "discarded"
+        ],
+        "triage": [
+          "building",
+          "discarded"
+        ],
+        "building": [
+          "review",
+          "validated",
+          "released",
+          "discarded"
+        ],
+        "review": [
+          "building",
+          "validated",
+          "released",
+          "discarded"
+        ],
+        "validated": [
+          "building",
+          "released"
+        ],
+        "released": [
+          "building"
+        ],
+        "discarded": [
+          "queued"
+        ]
+      }
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 1201,
+      "permanentId": "workitem:us12-support:1201:2026-10-28T10:00:00.000Z",
+      "type": "epic",
+      "title": "Portal de suporte",
+      "description": "",
+      "status": "building",
+      "assigneeIds": [
+        "us12-support-member-1"
+      ],
+      "responsibleId": "us12-support-member-1",
+      "tags": [
+        "suporte"
+      ],
+      "priority": "high",
+      "dueDate": null,
+      "phaseMode": "explicit",
+      "phaseId": "delivery",
+      "milestoneMode": "explicit",
+      "milestoneId": "release",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "attachments": [],
+      "objective": "Permitir acompanhar pedidos sem contactar a equipa",
+      "scope": "",
+      "businessValue": "",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1202,
+      "permanentId": "workitem:us12-support:1202:2026-10-28T10:00:00.000Z",
+      "type": "story",
+      "title": "Abrir pedido de suporte",
+      "description": "Mesmo número local da Story de Checkout, mas conteúdo e projeto diferentes.",
+      "status": "review",
+      "parentId": 1201,
+      "assigneeIds": [
+        "us12-support-member-1",
+        "us12-support-member-2"
+      ],
+      "responsibleId": "us12-support-member-1",
+      "tags": [
+        "suporte",
+        "email"
+      ],
+      "priority": "high",
+      "effort": "M",
+      "dueDate": "2026-10-30",
+      "sprintId": "current",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "Pedido criado com referência e confirmação por email",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1203,
+      "permanentId": "workitem:us12-support:1203:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Criar formulário de pedido",
+      "description": "",
+      "status": "validated",
+      "parentId": 1202,
+      "assigneeIds": [
+        "us12-support-member-2"
+      ],
+      "responsibleId": "us12-support-member-2",
+      "tags": [],
+      "priority": null,
+      "effort": "M",
+      "dueDate": null,
+      "sprintId": "current",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1204,
+      "permanentId": "workitem:us12-support:1204:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Enviar confirmação por email",
+      "description": "",
+      "status": "building",
+      "parentId": 1202,
+      "assigneeIds": [
+        "us12-support-member-2"
+      ],
+      "responsibleId": "us12-support-member-2",
+      "tags": [
+        "email"
+      ],
+      "priority": "high",
+      "effort": "S",
+      "dueDate": "2026-10-29",
+      "sprintId": "current",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1205,
+      "permanentId": "workitem:us12-support:1205:2026-10-28T10:00:00.000Z",
+      "type": "story",
+      "title": "Consultar estado do pedido",
+      "description": "",
+      "status": "queued",
+      "parentId": 1201,
+      "assigneeIds": [
+        "us12-support-member-1"
+      ],
+      "responsibleId": "us12-support-member-1",
+      "tags": [],
+      "priority": null,
+      "effort": "M",
+      "dueDate": null,
+      "sprintId": "future",
+      "phaseMode": "inherit",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "Cliente consulta o estado e a última atualização",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1206,
+      "permanentId": "workitem:us12-support:1206:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Mostrar histórico do pedido",
+      "description": "",
+      "status": "queued",
+      "parentId": 1205,
+      "assigneeIds": [
+        "us12-support-member-2"
+      ],
+      "responsibleId": "us12-support-member-2",
+      "tags": [],
+      "priority": null,
+      "effort": "S",
+      "dueDate": null,
+      "sprintId": "future",
+      "phaseMode": "inherit",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1207,
+      "permanentId": "workitem:us12-support:1207:2026-10-28T10:00:00.000Z",
+      "type": "bug",
+      "title": "Pesquisa falha com acentos",
+      "description": "",
+      "status": "review",
+      "parentId": null,
+      "assigneeIds": [
+        "us12-support-member-3",
+        "us12-support-member-2"
+      ],
+      "responsibleId": "us12-support-member-3",
+      "tags": [
+        "pesquisa"
+      ],
+      "priority": "medium",
+      "effort": "S",
+      "dueDate": "2026-10-30",
+      "sprintId": "current",
+      "phaseMode": "explicit",
+      "phaseId": "knowledge",
+      "milestoneMode": "explicit",
+      "milestoneId": "docs",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "stepsToReproduce": "Pesquisar por confirmação",
+      "expectedResult": "Apresentar artigos com acentos",
+      "actualResult": "Nenhum resultado",
+      "environment": "Firefox / macOS",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1208,
+      "permanentId": "workitem:us12-support:1208:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Atualizar base de conhecimento",
+      "description": "Bloqueio manual informativo: aguarda revisão dos textos.",
+      "status": "building",
+      "parentId": null,
+      "assigneeIds": [
+        "us12-support-member-1"
+      ],
+      "responsibleId": "us12-support-member-1",
+      "tags": [
+        "conteúdos"
+      ],
+      "priority": "high",
+      "effort": "L",
+      "dueDate": "2026-11-04",
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "knowledge",
+      "milestoneMode": "explicit",
+      "milestoneId": "docs",
+      "blocked": true,
+      "blockerReason": "Aguardar revisão jurídica dos textos",
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1209,
+      "permanentId": "workitem:us12-support:1209:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Rever respostas automáticas",
+      "description": "",
+      "status": "queued",
+      "parentId": null,
+      "assigneeIds": [
+        "us12-support-member-2"
+      ],
+      "responsibleId": "us12-support-member-2",
+      "tags": [
+        "email"
+      ],
+      "priority": null,
+      "effort": "S",
+      "dueDate": null,
+      "sprintId": "current",
+      "phaseMode": "explicit",
+      "phaseId": "delivery",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1210,
+      "permanentId": "workitem:us12-support:1210:2026-10-28T10:00:00.000Z",
+      "type": "epic",
+      "title": "Métricas de atendimento",
+      "description": "",
+      "status": "backlog",
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "dueDate": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "attachments": [],
+      "objective": "Medir tempo de resposta e satisfação",
+      "scope": "",
+      "businessValue": "",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1211,
+      "permanentId": "workitem:us12-support:1211:2026-10-28T10:00:00.000Z",
+      "type": "story",
+      "title": "Receber número do pedido",
+      "description": "",
+      "status": "released",
+      "parentId": 1201,
+      "assigneeIds": [
+        "us12-support-member-1"
+      ],
+      "responsibleId": "us12-support-member-1",
+      "tags": [],
+      "priority": null,
+      "effort": "S",
+      "dueDate": null,
+      "sprintId": "current",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "Cada pedido recebe uma referência única",
+      "acceptance": {
+        "author": "Beatriz QA",
+        "at": "2026-10-27T16:00:00.000Z",
+        "local": true
+      },
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1212,
+      "permanentId": "workitem:us12-support:1212:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Gerar referência única",
+      "description": "",
+      "status": "validated",
+      "parentId": 1211,
+      "assigneeIds": [
+        "us12-support-member-2"
+      ],
+      "responsibleId": "us12-support-member-2",
+      "tags": [],
+      "priority": null,
+      "effort": "XS",
+      "dueDate": null,
+      "sprintId": "current",
+      "phaseMode": "inherit",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1213,
+      "permanentId": "workitem:us12-support:1213:2026-10-28T10:00:00.000Z",
+      "type": "bug",
+      "title": "Exportação repete pedidos",
+      "description": "Bug descartado por duplicação de um incidente já corrigido.",
+      "status": "discarded",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [
+        "suporte"
+      ],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "stepsToReproduce": "",
+      "expectedResult": "",
+      "actualResult": "",
+      "environment": "",
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1214,
+      "permanentId": "workitem:us12-support:1214:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Investigar timeout intermitente",
+      "description": "A vista All deve preservar o estado Em triagem dentro da categoria To Do.",
+      "status": "triage",
+      "parentId": null,
+      "assigneeIds": [
+        "us12-support-member-2"
+      ],
+      "responsibleId": "us12-support-member-2",
+      "tags": [],
+      "priority": "medium",
+      "effort": "M",
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1215,
+      "permanentId": "workitem:us12-support:1215:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Atualizar texto de ajuda",
+      "description": "Trabalho por planear no Backlog.",
+      "status": "backlog",
+      "parentId": null,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [
+        "conteúdos"
+      ],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    },
+    {
+      "id": 1216,
+      "permanentId": "workitem:us12-support:1216:2026-10-28T10:00:00.000Z",
+      "type": "task",
+      "title": "Rascunho antigo de FAQ",
+      "description": "Ativar o filtro de arquivo para consultar este cartão.",
+      "status": "validated",
+      "parentId": null,
+      "assigneeIds": [
+        "us12-support-member-1"
+      ],
+      "responsibleId": "us12-support-member-1",
+      "tags": [
+        "conteúdos"
+      ],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": null,
+      "phaseMode": "explicit",
+      "phaseId": "knowledge",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": true,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "createdAt": "2026-10-28T10:00:00.000Z",
+      "updatedAt": "2026-10-28T10:00:00.000Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [
+      {
+        "id": "release",
+        "title": "Portal disponível",
+        "color": "#0f766e",
+        "dueDate": "2026-11-06"
+      },
+      {
+        "id": "docs",
+        "title": "FAQ revista",
+        "color": "#b45309",
+        "dueDate": "2026-11-20"
+      }
+    ],
+    "phases": [
+      {
+        "id": "delivery",
+        "title": "Pedidos de suporte",
+        "color": "#0f766e",
+        "startDate": "2026-10-12",
+        "endDate": "2026-11-20"
+      },
+      {
+        "id": "knowledge",
+        "title": "Base de conhecimento",
+        "color": "#b45309",
+        "startDate": "2026-10-26",
+        "endDate": "2026-11-27"
+      }
+    ],
+    "sprints": [
+      {
+        "id": "previous",
+        "title": "Suporte · Sprint anterior",
+        "startDate": "2026-10-05",
+        "endDate": "2026-10-18",
+        "status": "done"
+      },
+      {
+        "id": "current",
+        "title": "Suporte · Sprint atual",
+        "startDate": "2026-10-19",
+        "endDate": "2026-11-01",
+        "status": "done"
+      },
+      {
+        "id": "future",
+        "title": "Suporte · Sprint futuro",
+        "startDate": "2026-11-02",
+        "endDate": "2026-11-15",
+        "status": "done"
+      }
+    ],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": []
+  },
+  "dayPlanner": {
+    "blocks": []
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 1216
+      },
+      "sprints": {
+        "lastNumber": 3
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [
+      {
+        "sprintId": "previous",
+        "number": 1,
+        "createdAt": null
+      },
+      {
+        "sprintId": "current",
+        "number": 2,
+        "createdAt": null
+      },
+      {
+        "sprintId": "future",
+        "number": 3,
+        "createdAt": null
+      }
+    ],
+    "storage": {
+      "baselineEventId": "",
+      "checkpointBytes": 0,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}
