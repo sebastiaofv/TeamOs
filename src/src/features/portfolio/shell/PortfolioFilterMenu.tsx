@@ -100,7 +100,6 @@ export function FilterMenu({ fields, activeCount, onClear, panelClassName = '', 
                     }}>
                     <div className="portfolio-filters-panel-head">
                         <h2 id={titleId}>{title || t('toolbar.filtersButton')}</h2>
-                        <span className="filter-scope-pill">{t('toolbar.scopeLocal')}</span>
                         {showClearAll && <button className="btn-text" type="button" disabled={!activeCount} onClick={onClear}>{t('toolbar.clearAllFilters')}</button>}
                         <button className="btn-text" id={scopedId('resetPortfolioFiltersBtn')} type="button" disabled={!activeCount} onClick={onClear}>
                             {t('toolbar.resetShort')}
