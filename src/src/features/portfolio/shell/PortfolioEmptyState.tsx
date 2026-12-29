@@ -13,7 +13,6 @@ export function PortfolioEmptyState() {
                 <button className="btn" type="button" onClick={() => { void importPortfolioProjects(); }}><WorkspaceIcon name="folder" />{t('workspace.emptyOpenFolder')}</button>
                 <button className="btn btn-primary" type="button" onClick={() => { void createNewProject(); }}><WorkspaceIcon name="plus" />{t('workspace.emptyCreateProject')}</button>
             </div>
-            <p className="portfolio-empty-storage-note">{t('workspace.emptyStorageNote')}</p>
         </div>
     </section>;
 }
