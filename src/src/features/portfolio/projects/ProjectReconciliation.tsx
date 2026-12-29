@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { closeDialog, openDialog } from '@/app/overlays/dialogs';
-import { useI18n } from '@/shared/i18n';
+import { useI18n, type TranslationKey } from '@/shared/i18n';
 import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
 import type { MergeDecisions, ProjectConflict } from '@/domain/projectMerge';
 import { projectStorage, type ProjectRecovery } from '@/infrastructure/persistence/projectStorage';
@@ -58,9 +58,42 @@ export function ProjectFileNotices() {
     </section>;
 }
 
-function conflictLabel(conflict: ProjectConflict, tasks: { permanentId?: string; id: number; title: string }[]): string {
+const FIELD_LABEL_KEYS: Record<string, TranslationKey> = {
+    title: 'task.title',
+    description: 'task.description',
+    status: 'task.status',
+    priority: 'task.priority',
+    effort: 'task.effort',
+    dueDate: 'task.due',
+    blocked: 'task.blocked',
+    blockerReason: 'task.blocker',
+    responsible: 'task.responsible',
+    assignees: 'task.assignees',
+    tags: 'task.tags',
+    storyPoints: 'task.storyPoints',
+    checklist: 'task.todoList',
+    phaseId: 'task.phase',
+    milestoneId: 'task.milestone',
+    sprintId: 'task.sprint'
+};
+
+function conflictLabel(conflict: ProjectConflict, tasks: { permanentId?: string; id: number; displayId?: string; title: string }[], t: (key: TranslationKey) => string): string {
     const task = tasks.find((item) => conflict.path.includes(`[${item.permanentId}]`));
-    return task ? `${task.title} (#${task.id}) · ${conflict.path.split(']').slice(1).join(']') || conflict.path}` : conflict.path;
+    const rawField = conflict.path.split(']').slice(1).join(']').replace(/^\./, '');
+    const fieldName = FIELD_LABEL_KEYS[rawField] ? t(FIELD_LABEL_KEYS[rawField]) : rawField;
+    if (task) {
+        const ref = task.displayId || `#${task.id}`;
+        return fieldName ? `${fieldName} · ${ref} ${task.title}` : `${ref} ${task.title}`;
+    }
+    return fieldName || conflict.path;
+}
+
+function formatReadableConflictValue(data: unknown, missingText: string): string {
+    if (data === undefined || data === null || data === '') return missingText;
+    if (typeof data === 'string') return data;
+    if (typeof data === 'number' || typeof data === 'boolean') return String(data);
+    if (Array.isArray(data) && data.every((item) => typeof item === 'string')) return data.join(', ') || missingText;
+    return JSON.stringify(data, (key, item: unknown) => key === 'dataUrl' ? '(image / attachment)' : item, 2);
 }
 
 function saveError(state: ProjectSaveState | undefined): string {
@@ -77,8 +110,10 @@ function ReconciliationForm({ boardId }: { boardId: string }) {
     const busy = submit === 'submitting';
     const { t } = useI18n();
     const conflicts = state?.phase.kind === 'conflict' ? state.phase.merge?.conflicts || [] : [];
+    const remainingCount = conflicts.filter((conflict) => !decisions[conflict.key]).length;
     const all = (choice: 'local' | 'external') => setDecisions((current) => ({ ...current, ...Object.fromEntries(conflicts.map((conflict) => [conflict.key, choice])) }));
-    const value = (data: unknown) => data === undefined ? t('conflict.missing') : JSON.stringify(data, (key, item: unknown) => key === 'dataUrl' ? '(image / attachment)' : item, 2);
+    const rawValue = (data: unknown) => data === undefined ? t('conflict.missing') : JSON.stringify(data, (key, item: unknown) => key === 'dataUrl' ? '(image / attachment)' : item, 2);
+    const value = (data: unknown) => formatReadableConflictValue(data, t('conflict.missing'));
     return <>
         <div className="modal-header">
             <div><Dialog.Title className="modal-title">{t('conflict.title')} · {board?.title}</Dialog.Title>
@@ -92,28 +127,42 @@ function ReconciliationForm({ boardId }: { boardId: string }) {
                 <button className="btn" disabled={busy} onClick={() => all('external')}>{t('conflict.allExternal')}</button>
             </div>
             {conflicts.map((conflict) => <fieldset className="reconciliation-conflict" key={conflict.key} disabled={busy}>
-                <legend>{conflictLabel(conflict, board?.data.board.tasks || [])}</legend>
+                <legend>{conflictLabel(conflict, board?.data.board.tasks || [], t)}</legend>
                 {conflict.reason === 'integrity' && <p>{t('conflict.integrity', { error: conflict.message || '' })}</p>}
                 <div className="reconciliation-values">
                     <div><strong>{t('conflict.base')}</strong><pre>{value(conflict.base)}</pre></div>
-                    {(['local', 'external'] as const).map((side) => <label key={side}>
+                    {(['local', 'external'] as const).map((side) => <label key={side} className={decisions[conflict.key] === side ? 'is-chosen' : undefined}>
                         <input type="radio" name={conflict.key} checked={decisions[conflict.key] === side} onChange={() => setDecisions((current) => ({ ...current, [conflict.key]: side }))} />
                         {t(side === 'local' ? 'conflict.local' : 'conflict.external')}
                         <pre>{value(conflict[side])}</pre>
                     </label>)}
                 </div>
+                <details className="reconciliation-raw">
+                    <summary>{t('conflict.rawValues')}</summary>
+                    <code>{conflict.path}</code>
+                    <div className="reconciliation-raw-grid">
+                        <pre>{rawValue(conflict.base)}</pre>
+                        <pre>{rawValue(conflict.local)}</pre>
+                        <pre>{rawValue(conflict.external)}</pre>
+                    </div>
+                </details>
             </fieldset>)}
         </div>
         {submit === 'stillConflicting' && <p className="reconciliation-description reconciliation-error" role="status">{saveError(state) || t('conflict.changed')}</p>}
-        <div className="modal-footer">
+        <div className="modal-footer workitem-detail-footer">
+            <span className="reconciliation-pending-count" role="status">
+                {remainingCount > 0 ? t('conflict.pendingDecisions', { count: remainingCount }) : t('conflict.allResolved')}
+            </span>
+            <div className="modal-footer-actions">
             <button className="btn" disabled={busy} onClick={() => closeDialog('projectReconciliation')}>{t('conflict.defer')}</button>
-            <button className="btn btn-primary" disabled={busy || conflicts.some((conflict) => !decisions[conflict.key])} onClick={async () => {
+            <button className="btn btn-primary" disabled={busy || remainingCount > 0} onClick={async () => {
                 setSubmit('submitting');
                 let resolved = false;
                 try { resolved = await projectStorage.resolveConflicts(boardId, decisions); }
                 finally { setSubmit(resolved ? 'idle' : 'stillConflicting'); }
                 if (resolved) closeDialog('projectReconciliation');
             }}>{t('conflict.confirm')}</button>
+            </div>
         </div>
     </>;
 }

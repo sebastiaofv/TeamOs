@@ -273,6 +273,27 @@
     flex-wrap: wrap;
 }
 
+.timeline-back-present-btn {
+    padding: 4px 10px;
+    font-size: var(--text-xs, 0.75rem);
+    font-weight: 600;
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.timeline-event-technical-meta {
+    margin: 4px 0 10px;
+    font-size: var(--text-xs, 0.75rem);
+    color: var(--text-muted);
+}
+
+.timeline-event-technical-meta code {
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+
 @media (max-width: 900px) {
     .timeline-body {
         grid-template-columns: 1fr;

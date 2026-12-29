@@ -76,7 +76,7 @@ test('ALL Roadmap groups active projects, drills into completed work and preserv
     await expect(page.getByRole('button', { name: 'Add Milestone', exact: true })).toBeVisible();
     await expect(roadmap.locator('.milestone-annotation')).toHaveCount(1);
     await expect(roadmap.locator('[data-roadmap-kind="sprints"]')).toBeVisible();
-    await selectProject(page, 'All');
+    await selectProject(page, 'All projects');
     await expect(roadmap).toBeVisible();
     await expect(projects).toHaveCount(2);
     await expect(page).toHaveURL(/pv=roadmap/);

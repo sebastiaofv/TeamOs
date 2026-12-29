@@ -22,6 +22,13 @@ import { portfolioActions as actions } from '@/features/portfolio/commands/portf
 import { useI18n } from '@/shared/i18n';
 import { useLocalToday } from '@/shared/hooks/useLocalToday';
 
+function shiftIsoDate(isoDate: string, days: number): string {
+    const date = new Date(`${isoDate}T12:00:00Z`);
+    if (Number.isNaN(date.getTime())) return isoDate;
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
 function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const state = useAppStore(useShallow((value) => ({ portfolioBoards: value.portfolioBoards, selectedPortfolioBoardId: value.selectedPortfolioBoardId, portfolioTimelineSelection: value.portfolioTimelineSelection, unloadedRelationSources: value.unloadedRelationSources })));
     const today = useLocalToday();
@@ -31,12 +38,24 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const [datesOpen, setDatesOpen] = useState(false);
     const [selectedSprint, setSelectedSprint] = useState('');
     const [drill, setDrill] = useState<DashboardSelection>(null);
-    const [from, setFrom] = useState(() => { const date = new Date(`${today}T12:00:00Z`); date.setUTCDate(date.getUTCDate() - 7); return date.toISOString().slice(0, 10); });
+    const [from, setFrom] = useState(() => shiftIsoDate(today, -7));
     const [to, setTo] = useState('');
+    const [historicalRange, setHistoricalRange] = useState<{ eventIndex: number; from: string; to: string } | null>(null);
     const [localActivityLayout, setLocalActivityLayout] = useState<DashboardActivityLayout | null>(null);
+    const previewEventIndex = state.portfolioTimelineSelection.boardId === boardId ? state.portfolioTimelineSelection.eventIndex : null;
+    const isHistoricalPreview = previewEventIndex !== null;
+    const activeFrom = isHistoricalPreview && historicalRange?.eventIndex === previewEventIndex ? historicalRange.from : from;
+    const activeTo = isHistoricalPreview && historicalRange?.eventIndex === previewEventIndex ? historicalRange.to : to;
     const context = useMemo(
-        () => hidden ? null : buildPortfolioDashboardContext(state, { from, to, today, tab, localLayout: localActivityLayout }),
-        [hidden, state, from, to, today, tab, localActivityLayout]
+        () => hidden ? null : buildPortfolioDashboardContext(state, {
+            from: activeFrom,
+            to: activeTo,
+            today,
+            tab,
+            localLayout: localActivityLayout,
+            autoClampHistorical: isHistoricalPreview && historicalRange?.eventIndex !== previewEventIndex
+        }),
+        [hidden, state, activeFrom, activeTo, today, tab, localActivityLayout, isHistoricalPreview, historicalRange, previewEventIndex]
     );
     const timeline = context?.timeline || null;
     const board = timeline?.boardRecord;
@@ -63,7 +82,23 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     if (hidden) return null;
     if (context?.historyUnavailable) return <section className="dashboard-panel"><p>{t('dashboard.noHistoryBaseline')}</p><button type="button" className="btn" onClick={() => actions.movePortfolioTimelineToLatest(boardId)}>{t('dashboard.current')}</button></section>;
     if (!context || !board || !data || !timeline) return null;
-    const { end, referenceDate, invalidPeriod, layout, overview } = context;
+    const { end, start, referenceDate, invalidPeriod, layout, overview } = context;
+    const updateFrom = (value: string) => {
+        if (isHistoricalPreview && previewEventIndex !== null) setHistoricalRange({ eventIndex: previewEventIndex, from: value, to: activeTo });
+        else setFrom(value);
+        setDrill(current => current && 'kind' in current ? current : null);
+    };
+    const updateTo = (value: string) => {
+        if (isHistoricalPreview && previewEventIndex !== null) setHistoricalRange({ eventIndex: previewEventIndex, from: start, to: value });
+        else setTo(value);
+        setDrill(current => current && 'kind' in current ? current : null);
+    };
+    const useEventWeek = () => {
+        const nextFrom = shiftIsoDate(referenceDate, -7);
+        if (isHistoricalPreview && previewEventIndex !== null) setHistoricalRange({ eventIndex: previewEventIndex, from: nextFrom, to: referenceDate });
+        else { setFrom(nextFrom); setTo(referenceDate); }
+        setDrill(null);
+    };
     const inspect: DashboardInspect = (name, members, context = displayData || data) => setDrill({ name, tasks: members, data: context, historyEventIndex: context === displayData ? overview?.historyEventIndex : undefined });
     const openRoadmap = (kind: 'phases' | 'milestones' | 'sprints', item: RoadmapItem) => {
         if (overview?.historyEventIndex !== undefined) actions.setPortfolioTimelineSelection(boardId, overview.historyEventIndex);
@@ -79,15 +114,15 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
             {tab === 'overview' ? <><DashboardWidgetMenu layout={layout} onChange={changeActivityLayout} shared={canSaveLayout} hidden={hidden} />
             <div className="dashboard-date-range"><span id="dashboardDatesLabel" className="sr-only">{t('dashboard.dateRange')}</span>
                 <Popover.Root open={datesOpen && !hidden} onOpenChange={setDatesOpen}>
-                    <Popover.Trigger asChild><button type="button" className="btn dashboard-range-field" aria-labelledby="dashboardDatesLabel dashboardDatesValue"><WorkspaceIcon name="planner" /><span id="dashboardDatesValue">{formatDate(from) || t('dashboard.na')} – {formatDate(end)}</span><WorkspaceIcon name="chevronDown" /></button></Popover.Trigger>
+                    <Popover.Trigger asChild><button type="button" className="btn dashboard-range-field" aria-labelledby="dashboardDatesLabel dashboardDatesValue"><WorkspaceIcon name="planner" /><span id="dashboardDatesValue">{formatDate(start) || t('dashboard.na')} – {formatDate(end)}</span><WorkspaceIcon name="chevronDown" /></button></Popover.Trigger>
                     <FloatingPanel className="dashboard-range-panel" data-table-panel aria-labelledby="dashboardDatesLabel">
-                        <label>{t('dashboard.startDate')}<DateInput aria-label={t('dashboard.startDate')} value={from} max={end} onChange={(event) => { setFrom(event.target.value); setDrill(current => current && 'kind' in current ? current : null); }} /></label>
-                        <label>{t('dashboard.endDate')}<DateInput aria-label={t('dashboard.endDate')} value={end} min={from} max={referenceDate} onChange={(event) => { setTo(event.target.value); setDrill(current => current && 'kind' in current ? current : null); }} /></label>
+                        <label>{t('dashboard.startDate')}<DateInput aria-label={t('dashboard.startDate')} value={start} max={end} onChange={(event) => updateFrom(event.target.value)} /></label>
+                        <label>{t('dashboard.endDate')}<DateInput aria-label={t('dashboard.endDate')} value={end} min={start} max={referenceDate} onChange={(event) => updateTo(event.target.value)} /></label>
                     </FloatingPanel>
                 </Popover.Root>
             </div></> : <label className="dashboard-sprint-picker"><span className="sr-only">{t('roadmap.sprint')}</span><WorkspaceIcon name="runner" /><select aria-label={t('roadmap.sprint')} value={selectedSprintId} onChange={event => setSelectedSprint(event.target.value)}><option value="">{t('dashboard.allSprints')}</option>{sprintOptions.map(sprint => <option key={sprint.id} value={sprint.id}>{sprint.title}</option>)}</select></label>}
         </div></div>
-        {tab === 'sprintAnalytics' ? historyLoad.loading && !projectStorage.isHistoryLoaded(boardId) ? <SprintAnalyticsLoading message={t('dashboard.analytics.loading.project')} /> : historyLoad.error ? <div role="alert"><p>{historyLoad.error}</p><button type="button" className="btn" onClick={historyLoad.retry}>{t('projects.loadHistory')}</button></div> : <SprintAnalytics boardId={boardId} data={data} selected={selectedSprintId} /> : invalidPeriod ? <p role="alert">{t('dashboard.invalidPeriod')}</p> : !overview ? <p role="status">{t('dashboard.noHistoryBaseline')}</p> : <>
+        {tab === 'sprintAnalytics' ? historyLoad.loading && !projectStorage.isHistoryLoaded(boardId) ? <SprintAnalyticsLoading message={t('dashboard.analytics.loading.project')} /> : historyLoad.error ? <div role="alert"><p>{historyLoad.error}</p><button type="button" className="btn" onClick={historyLoad.retry}>{t('projects.loadHistory')}</button></div> : <SprintAnalytics boardId={boardId} data={data} selected={selectedSprintId} /> : invalidPeriod ? <div className="dashboard-invalid-period" role="alert"><p>{t('dashboard.invalidPeriod')}</p><button type="button" className="btn" onClick={useEventWeek}>{t('dashboard.useEventWeek')}</button></div> : !overview ? <p role="status">{t('dashboard.noHistoryBaseline')}</p> : <>
             <details className="dashboard-reporting-info"><summary aria-label={t('dashboard.reportingInfo')} title={t('dashboard.reportingInfo')}><WorkspaceIcon name="info" /></summary><p className="dashboard-note">{t('dashboard.periodNote', { date: end })}</p></details>
             <DashboardOverview report={overview} boardId={boardId} selection={drill} onSelect={setDrill} inspect={inspect} openRoadmap={openRoadmap} />
         </>}

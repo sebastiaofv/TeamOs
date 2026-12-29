@@ -5,15 +5,17 @@ import { DateInput } from '@/shared/ui/DateInput';
 import { ControlAssociations } from '@/features/portfolio/control/ControlAssociations';
 import { controlRecords } from '@/domain/projectControl';
 import { lastCommentAuthor } from '@/features/portfolio/task/conversationDrafts';
-import { useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { RoadmapEntityDates, RoadmapEntityViewModel } from '@/features/portfolio/types';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { portfolioActions } from '@/features/portfolio/commands/portfolioCommands';
 import type { RoadmapFocusField } from '@/features/portfolio/commands/roadmapCommands';
+import { areSerializableValuesEqual } from '@/domain/serializable';
 import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
 import { keepOpenOnUndoToast } from '@/shared/ui/dialogs/keepOpenOnUndoToast';
 import { escapeAnswersAppMessage } from '@/shared/ui/dialogs/escapeAnswersAppMessage';
+import { useUnsavedDraftGuard } from '@/shared/ui/dialogs/useUnsavedDraftGuard';
 import { useI18n } from '@/shared/i18n';
 import { useLocalToday } from '@/shared/hooks/useLocalToday';
 import { buildAssignableSprintOptions } from '@/features/portfolio/queries/sprintPlanning';
@@ -28,12 +30,14 @@ export function RoadmapEntityDialog() {
     const vm = useAppStore((s) => (s.activeDialog === 'roadmapEntity' ? s.dialogProps as RoadmapEntityViewModel : null));
     const titleRef = useRef<HTMLInputElement>(null);
     const sprintRef = useRef<HTMLSelectElement>(null);
+    const isDirtyRef = useRef(false);
+    const requestClose = useUnsavedDraftGuard(() => isDirtyRef.current, closeRoadmapEntity);
     const returnFocus = useReturnFocus({
         initialFocus: vm?.initialFocus === 'existingSprint' ? sprintRef : titleRef
     });
 
     return (
-        <Dialog.Root open={open} onOpenChange={(next) => { if (!next) closeRoadmapEntity(); }}>
+        <Dialog.Root open={open} onOpenChange={(next) => { if (!next) requestClose(); }}>
             <Dialog.Portal>
                 <Dialog.Overlay className="modal active" id="roadmapEntityModal">
                     <Dialog.Content
@@ -49,6 +53,7 @@ export function RoadmapEntityDialog() {
                                 vm={vm}
                                 titleRef={titleRef}
                                 sprintRef={sprintRef}
+                                isDirtyRef={isDirtyRef}
                             />
                         )}
                     </Dialog.Content>
@@ -60,10 +65,11 @@ export function RoadmapEntityDialog() {
 
 // Remounts on every open (Radix unmounts Content when closed), so the draft
 // always starts from the view model's initial values.
-function RoadmapEntityForm({ vm, titleRef, sprintRef }: {
+function RoadmapEntityForm({ vm, titleRef, sprintRef, isDirtyRef }: {
     vm: RoadmapEntityViewModel;
     titleRef: RefObject<HTMLInputElement | null>;
     sprintRef: RefObject<HTMLSelectElement | null>;
+    isDirtyRef: RefObject<boolean>;
 }) {
     const { saveRoadmapEntity, deleteRoadmapEntity, closeRoadmapEntity } = portfolioActions;
     const { t, language } = useI18n();
@@ -77,7 +83,15 @@ function RoadmapEntityForm({ vm, titleRef, sprintRef }: {
     const liveControlBoard = useAppStore((state) => state.portfolioBoards.find((board) => board.id === vm.boardId)?.data);
     const controlBoard = vm.readOnly ? vm.boardData : liveControlBoard;
     const [controlIds, setControlIds] = useState(() => controlRecords(controlBoard).filter((record) => (vm.kind === 'phases' ? record.related.phaseIds : record.related.milestoneIds).includes(vm.itemId)).map((record) => record.id));
+    const [initialControlIds] = useState(() => [...controlIds]);
     const [draft, setDraft] = useState<RoadmapEntityFormDraft>(() => ({ ...vm.initial, existingSprintId: '', parentId: vm.parentId || '' }));
+    const [initialDraft] = useState<RoadmapEntityFormDraft>(() => ({ ...vm.initial, existingSprintId: '', parentId: vm.parentId || '' }));
+    useLayoutEffect(() => {
+        isDirtyRef.current = !vm.readOnly && (
+            !areSerializableValuesEqual(initialDraft, draft)
+            || !areSerializableValuesEqual(initialControlIds, controlIds)
+        );
+    }, [vm.readOnly, initialDraft, draft, initialControlIds, controlIds, isDirtyRef]);
     const selectedSprintId = sprintOptions.some((option) => option.value === draft.existingSprintId) ? draft.existingSprintId : '';
     const isSprintEditor = vm.kind === 'sprints' && !vm.showExistingSprint;
     // Sprint duration in business days: start + duration gives the end date,
@@ -199,7 +213,7 @@ function RoadmapEntityForm({ vm, titleRef, sprintRef }: {
                 </form>
             </div>
             <div className="modal-footer">
-                <Dialog.Close className="btn" id="roadmapEntityModalCancelBtn">{t('roadmapDialog.cancel')}</Dialog.Close>
+                <button type="button" className="btn" id="roadmapEntityModalCancelBtn" onClick={() => closeRoadmapEntity()}>{t('roadmapDialog.cancel')}</button>
                 <SaveButton boardId={vm.boardId} busy={busy}
                     className="btn btn-primary"
                     id="roadmapEntityModalSaveBtn"

@@ -7,18 +7,19 @@ import { PortfolioToolbarFilters, type AdditionalPortfolioFilter } from './Portf
 import type { WorkflowKind } from '@/domain/types';
 
 /** Reused fields inside the active view's existing toolbar. */
-type QueryProps = { boardMode?: WorkflowKind; scope?: string; filterScope?: string; additionalFields?: AdditionalPortfolioFilter[]; iconOnlyFilters?: boolean };
+type QueryProps = { boardMode?: WorkflowKind; visibleCount?: number; scope?: string; filterScope?: string; additionalFields?: AdditionalPortfolioFilter[]; iconOnlyFilters?: boolean };
 export function PortfolioQueryControls({ active = true, ...props }: QueryProps & { active?: boolean }) {
     return active ? <QueryControlsContent {...props} /> : null;
 }
 
-function QueryControlsContent({ boardMode, scope = '', filterScope = '', additionalFields = [], iconOnlyFilters = false }: QueryProps) {
+function QueryControlsContent({ boardMode, visibleCount, scope = '', filterScope = '', additionalFields = [], iconOnlyFilters = false }: QueryProps) {
     const scopedId = (id: string) => scope ? `${id}-${scope}` : id;
     const { t } = useI18n();
     const state = useAppStore(useShallow((s) => ({
         count: s.portfolioVisibleRows.length,
         search: filterScope ? (s.tableFiltersByScope[filterScope] || DEFAULT_TABLE_FILTER_STATE).search : s.portfolioFilters.search
     })));
+    const announcedCount = visibleCount ?? state.count;
     const table = !boardMode;
     const setSearch = (value: string) => filterScope ? setTableFilter('search', value, filterScope) : setPortfolioFilter('search', value);
     const search = state.search;
@@ -35,6 +36,6 @@ function QueryControlsContent({ boardMode, scope = '', filterScope = '', additio
             </div>
             <PortfolioToolbarFilters boardMode={boardMode} scope={scope} filterScope={filterScope} additionalFields={additionalFields} iconOnly={iconOnlyFilters} />
         </div>
-        {!table && <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{t('toolbar.resultsCount', { count: state.count })}</span>}
+        {!table && <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{t('toolbar.resultsCount', { count: announcedCount })}</span>}
     </div>;
 }

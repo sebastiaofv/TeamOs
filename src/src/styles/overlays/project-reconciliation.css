@@ -13,3 +13,10 @@
 .reconciliation-dialog .modal-close { flex-shrink: 0; }
 .reconciliation-error { margin: 0 20px 12px; }
 .reconciliation-values input { margin-right: 6px; }
+.reconciliation-values label { padding: 8px; border: 1px solid var(--border-light); border-radius: var(--radius-control, 4px); cursor: pointer; }
+.reconciliation-values label.is-chosen { border-color: var(--accent); background: var(--accent-soft); }
+.reconciliation-pending-count { font-size: var(--text-xs, 0.75rem); color: var(--text-secondary); font-weight: 500; }
+.reconciliation-raw { margin-top: 8px; font-size: var(--text-xs, 0.75rem); color: var(--text-muted); }
+.reconciliation-raw summary { cursor: pointer; }
+.reconciliation-raw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.reconciliation-raw-grid pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 120px; overflow: auto; padding: 6px; background: var(--bg-secondary); font-size: 0.75rem; }

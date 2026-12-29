@@ -12,15 +12,26 @@ import { ActiveUserMenu } from '@/features/portfolio/projects/ActiveUserMenu';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { openCommandPalette, PALETTE_SHORTCUT_LABEL } from '@/features/portfolio/palette/openCommandPalette';
 
-// One button, two states: a book opens the documentation; an application icon
-// returns to the workspace. The label always names the available action.
+// One button, two states: a book opens the documentation; a back arrow with
+// the destination view name returns to the workspace.
 function DocsToggleButton() {
     const { t } = useI18n();
     const docsOpen = useAppStore((state) => state.appMode === 'docs');
-    const label = docsOpen ? t('docs.back') : t('docs.open');
+    const hasProjects = useAppStore((state) => state.portfolioBoards.length > 0);
+    const viewMode = useAppStore((state) => state.selectedPortfolioViewMode);
+    const viewLabel = t(({
+        board: 'toolbar.board',
+        table: 'table.view',
+        roadmap: 'toolbar.roadmap',
+        control: 'control.view',
+        planner: 'toolbar.planner',
+        calendar: 'toolbar.calendar',
+        dashboard: 'dashboard.title'
+    } as const)[viewMode] || 'toolbar.board');
+    const label = docsOpen ? (hasProjects ? t('docs.backToView', { view: viewLabel }) : t('docs.back')) : t('docs.open');
     return (
         <button
-            className={`btn icon-btn docs-toggle-btn${docsOpen ? ' active' : ''}`}
+            className={`btn${docsOpen ? ' docs-back-btn active' : ' icon-btn'} docs-toggle-btn`}
             id={DOCS_TOGGLE_ID}
             type="button"
             aria-label={label}
@@ -30,7 +41,10 @@ function DocsToggleButton() {
             onClick={() => toggleDocs()}
         >
             {docsOpen ? (
-                <WorkspaceIcon name="dashboard" className="docs-toggle-icon" />
+                <>
+                    <WorkspaceIcon name="arrowLeft" className="docs-toggle-icon" />
+                    <span>{label}</span>
+                </>
             ) : (
                 <WorkspaceIcon name="book" className="docs-toggle-icon" />
             )}
@@ -41,9 +55,10 @@ function DocsToggleButton() {
 export function AppHeader({ theme }: { theme: Theme }) {
     const { t } = useI18n();
     const settingsOpen = useAppStore((state) => state.activeDialog === 'appSettings');
+    const hasProjects = useAppStore((state) => state.portfolioBoards.length > 0);
     const search = useAppStore(getActivePortfolioSearch);
     return (
-        <header className="header">
+        <header className={`header${hasProjects ? ' has-projects' : ''}`}>
             <div className="header-identity">
                 <h1 className="app-title" id="appTitle">
                     <img className="app-logo" src={theme === 'dark' ? teamosLogoDark : teamosLogo} alt="Teamos" width="128" height="32" />
@@ -71,7 +86,7 @@ export function AppHeader({ theme }: { theme: Theme }) {
                 </button>
                 <span className="toolbar-divider" aria-hidden="true" />
                 <button className="btn header-project-action" id="importProjectsBtn" type="button" onClick={() => { closeDocs(); void importPortfolioProjects(); }}><WorkspaceIcon name="folder" />{t('header.importProjects')}</button>
-                <button className="btn btn-primary header-project-action" id="newProjectBtn" type="button" onClick={() => { closeDocs(); void createNewProject(); }}><WorkspaceIcon name="plus" />{t('header.newProject')}</button>
+                <button className={`btn${hasProjects ? '' : ' btn-primary'} header-project-action`} id="newProjectBtn" type="button" onClick={() => { closeDocs(); void createNewProject(); }}><WorkspaceIcon name="plus" />{t('header.newProject')}</button>
                 <ActiveUserMenu />
             </div>
         </header>

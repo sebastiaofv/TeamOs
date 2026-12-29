@@ -85,8 +85,15 @@ export function useProjectSettingsEditor(vm: DialogPropsByName['projectSettings'
         });
     }
 
+    const isDirty = !vm.readOnly && (
+        !areSerializableValuesEqual(original, general)
+        || !areSerializableValuesEqual(originalAutomations, automations)
+        || !areSerializableValuesEqual([...originalTypes].sort(), [...functionalTypes].sort())
+        || [technical, functional].some((editor) => !areSerializableValuesEqual(editor.original, editor.draft))
+    );
+
     return {
-        general, tab, selectTab, busy, save, error, technical, functional, types, automations,
+        general, tab, selectTab, busy, save, error, technical, functional, types, automations, isDirty,
         editAutomations: (config: HierarchyAutomations) => { if (canEdit()) setAutomations(config); },
         editGeneral: (patch: Partial<ProjectSettingsDraft>) => { if (canEdit()) setGeneral((value) => ({ ...value, ...patch })); }
     };

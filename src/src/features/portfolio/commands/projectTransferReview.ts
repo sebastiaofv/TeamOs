@@ -44,7 +44,9 @@ export function projectTransferFields(source: BoardData, destination: BoardData,
     }
     for (const field of fields) {
         field.group = `${task.displayId || `#${task.id}`} · ${task.title}`;
-        field.defaultValue = field.options[0]?.value || '';
+        // States default to the first destination state; project associations
+        // always start unselected so every mapping or removal requires explicit choice.
+        field.defaultValue = field.id === `${prefix}state` ? (field.options[0]?.value || '') : '';
     }
     return {
         fields,

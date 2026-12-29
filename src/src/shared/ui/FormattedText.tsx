@@ -30,7 +30,11 @@ export function FormattedText({ text, id, className = '', emptyText }: {
     return (
         <div id={id} className={classes}>
             {blocks.map((block, blockIndex) => (
-                block.kind === 'list' ? (
+                block.kind === 'heading' ? (
+                    <h4 key={blockIndex} className={`formatted-heading formatted-heading-${block.level}`}>
+                        {renderInlineNodes(block.content)}
+                    </h4>
+                ) : block.kind === 'list' ? (
                     <ul key={blockIndex}>
                         {block.items.map((item, itemIndex) => (
                             <li key={itemIndex}>{renderInlineNodes(item)}</li>

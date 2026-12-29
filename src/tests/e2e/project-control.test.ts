@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { gotoApp, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, showTimeline, toggleTheme, toggleLanguage } from '../support/portfolio';
+import { gotoApp, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, showTimeline, toggleTheme, toggleLanguage, answerAppMessage } from '../support/portfolio';
 
 const fixture = JSON.parse(readFileSync('tests/fixtures/manual/us-20.board.json', 'utf8'));
 async function seed(page: Page, writable = true) {
@@ -272,7 +272,8 @@ for (const language of ['en', 'pt']) test(`control history preserves complete op
 test('creation offers all three item types with project IDs, singular badges and colored table values', async ({ page }) => {
     await seed(page);
     const riskRow = page.locator('.control-table tbody tr').filter({ hasText: 'Supplier availability' });
-    await expect(riskRow.locator('.table-status-badge')).toHaveCount(4);
+    await expect(riskRow.locator('.table-status-badge')).toHaveCount(2);
+    await expect(riskRow.locator('.control-factor-value')).toHaveCount(2);
     await expect(riskRow.locator('.table-status-badge').first()).toHaveAttribute('data-state-color', '#60a5fa');
     for (const [kind, label, code, number] of [['risks', 'Risk', 'RK', 9], ['decisions', 'Decision', 'DC', 10], ['deliverables', 'Deliverable', 'DL', 11]] as const) {
         await page.getByRole('button', { name: 'New record', exact: true }).click();
@@ -448,6 +449,7 @@ test('records can be created and associated during phase creation, without losin
     await dialog(page).getByRole('button', { name: 'Edit', exact: true }).click();
     await dialog(page).getByLabel('Title', { exact: true }).fill('Discarded nested edit');
     await page.keyboard.press('Escape');
+    await answerAppMessage(page, { button: 'Discard changes' });
     await expect(dialog(page)).toHaveCount(0);
     await expect(page.locator('#roadmapEntityTitle')).toHaveValue('New phase');
     await page.locator('#roadmapEntityModal').getByRole('button', { name: 'Save Item', exact: true }).click();
@@ -485,7 +487,7 @@ test('table search, filters, sorting, overdue and empty states work in both lang
     await expect(page.locator('.control-empty')).toContainText('No records match');
     await toggleLanguage(page);
     await expect(page.getByRole('region', { name: 'Controlo do projeto', exact: true })).toBeVisible();
-    await expect(page.locator('.control-empty')).toContainText('Nenhum registo encontrado');
+    await expect(page.locator('.control-empty')).toContainText('Sem correspondências para os filtros atuais.');
 });
 
 test('read-only projects permit consultation and navigation while blocking writes', async ({ page }) => {

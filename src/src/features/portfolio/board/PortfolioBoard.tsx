@@ -4,7 +4,8 @@ import { boardKeyboardCoordinates } from './boardKeyboardCoordinates';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { pointerOrKeyboardCollision } from '@/shared/ui/dragCollision';
 import { PortfolioQueryControls } from '@/features/portfolio/shell/PortfolioQueryControls';
-import { setPortfolioFilter } from '@/features/portfolio/commands/portfolioControls';
+import { resetPortfolioFilters, setPortfolioFilter } from '@/features/portfolio/commands/portfolioControls';
+import { getActivePortfolioFilterNames } from '@/domain/portfolioFilters';
 import { useLocalToday } from '@/shared/hooks/useLocalToday';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -103,6 +104,7 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
     const setActiveSprintsOnly = (value: boolean) => useAppStore.setState({ portfolioBoardActiveSprintsOnly: value });
     const [mode, setMode] = useState<'technical' | 'functional'>('technical');
     const [activeCardId, setActiveCardId] = useState<UniqueIdentifier | null>(null);
+    const [mobileSelectedStatus, setMobileSelectedStatus] = useState<string | null>(null);
     const reducedMotion = useReducedMotion();
     const sensors = useSensors(
         // A short move before dragging keeps clicks on the card working.
@@ -118,8 +120,31 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
     const { portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection } = state;
     const { columns, buckets } = useMemo(() => buildPortfolioBoardView({ portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection }, mode, { activeSprintsOnly, today }),
         [portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection, mode, activeSprintsOnly, today]);
+    const unfilteredSprintView = useMemo(() => activeSprintsOnly && !portfolioFilters.sprintId
+        ? buildPortfolioBoardView({ portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection }, mode, { activeSprintsOnly: false, today })
+        : null,
+        [portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection, mode, activeSprintsOnly, today]);
+    const visibleCount = columns.reduce((sum, col) => sum + (buckets[col.status]?.length || 0), 0);
+    const unfilteredSprintCount = unfilteredSprintView
+        ? unfilteredSprintView.columns.reduce((sum, col) => sum + (unfilteredSprintView.buckets[col.status]?.length || 0), 0)
+        : visibleCount;
+    const hiddenByActiveSprints = Math.max(0, unfilteredSprintCount - visibleCount);
+    const filtersActive = Boolean(portfolioFilters.search?.trim()) || getActivePortfolioFilterNames(portfolioFilters).length > 0;
     const layout = useBoardColumnLayout(columns.length);
     const activeRow = activeCardId ? rows.find((row) => cardDragId(row) === activeCardId) : null;
+
+    // Smart initial mobile column: prefer an in-progress column with tasks,
+    // else the first column with tasks, else the first column. Once the user
+    // picks a column explicitly, keep their choice while that column exists.
+    const defaultMobileStatus = useMemo(() => {
+        const activeNonEmpty = columns.find((col) => (buckets[col.status]?.length || 0) > 0 && ['in-progress', 'testing', 'to-do'].includes(col.category));
+        if (activeNonEmpty) return activeNonEmpty.status;
+        const firstNonEmpty = columns.find((col) => (buckets[col.status]?.length || 0) > 0);
+        return firstNonEmpty?.status ?? columns[0]?.status ?? '';
+    }, [columns, buckets]);
+    const effectiveMobileStatus = mobileSelectedStatus && columns.some((col) => col.status === mobileSelectedStatus)
+        ? mobileSelectedStatus
+        : defaultMobileStatus;
 
     const canAddTasks = Boolean(state.selectedPortfolioBoardId)
         && isBoardWritableForIdentity(selectedBoard, state.projectIdentityByBoardId)
@@ -150,21 +175,66 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
         >
             <div className="workitem-board-shell">
                 <div className="workitem-board-toolbar" role="group" aria-label={t('workitems.type')}>
-                    {(['technical', 'functional'] as const).map((value) => <button className={`btn${mode === value ? ' active' : ''}`} type="button" key={value} aria-pressed={mode === value} onClick={() => setMode(value)}>{t(`workitems.${value}`)}</button>)}
+                    <div className="workitem-board-perspective">
+                        {(['technical', 'functional'] as const).map((value) => <button className={`btn${mode === value ? ' active' : ''}`} type="button" key={value} aria-pressed={mode === value} onClick={() => setMode(value)}>{t(`workitems.${value}`)}</button>)}
+                    </div>
                     <div className="workitem-board-actions">
-                        <PortfolioQueryControls boardMode={mode} />
+                        <PortfolioQueryControls boardMode={mode} visibleCount={visibleCount} />
                         <label className="board-active-sprints"><input type="checkbox" checked={activeSprintsOnly && !state.portfolioFilters.sprintId} onChange={(event) => { setActiveSprintsOnly(event.target.checked); if (event.target.checked) setPortfolioFilter('sprintId', ''); }} />{t('board.activeSprintsOnly')}</label>
                         <span className="toolbar-divider" aria-hidden="true" />
                         {canAddTasks && <button className="btn btn-primary board-create-btn" aria-label={t('table.create')} title={t('table.create')} type="button" onClick={() => actions.openPortfolioCreateTaskModal(state.selectedPortfolioBoardId, 'backlog', { preferredType: mode === 'functional' ? 'story' : 'task' })}><WorkspaceIcon name="plus" /></button>}
                     </div>
                 </div>
+                {columns.length > 0 && visibleCount === 0 && (hiddenByActiveSprints > 0 || filtersActive) && (
+                    <div className="board-empty-context" role="status">
+                        {hiddenByActiveSprints > 0 ? (
+                            <>
+                                <span>{t('board.outsideActiveSprints', { count: hiddenByActiveSprints })}</span>
+                                <button type="button" className="btn" onClick={() => setActiveSprintsOnly(false)}>{t('board.showAllTasks')}</button>
+                            </>
+                        ) : (
+                            <>
+                                <span>{t('board.noMatchingTasks')}</span>
+                                <button type="button" className="btn" onClick={() => resetPortfolioFilters()}>{t('toolbar.clearAllFilters')}</button>
+                            </>
+                        )}
+                    </div>
+                )}
+                {columns.length > 1 && (
+                    <div className="board-mobile-columns" role="tablist" aria-label={t('board.mobileColumnSelect')}>
+                        {columns.map((column) => {
+                            const count = (buckets[column.status] || []).length;
+                            const title = columnTitle(column, t);
+                            const isSelected = column.status === effectiveMobileStatus;
+                            return (
+                                <button
+                                    key={column.status}
+                                    type="button"
+                                    role="tab"
+                                    className={`board-mobile-column-pill${isSelected ? ' active' : ''}`}
+                                    aria-selected={isSelected}
+                                    onClick={() => {
+                                        setMobileSelectedStatus(column.status);
+                                        document.querySelector(`.portfolio-column[data-status="${column.status}"]`)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', inline: 'start', block: 'nearest' });
+                                    }}
+                                >
+                                    <span>{title}</span>
+                                    <span className="board-mobile-column-count">{count}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
                 <div ref={layout.ref} className={`workitem-board-columns${layout.compact ? ' is-compact' : ''}`}>
                     {!columns.length && <p className="board-columns-empty" role="status">{t('board.allColumnsHidden')}</p>}
                     {columns.map((column) => {
                         const items = buckets[column.status] || [];
                         const title = columnTitle(column, t);
-                        return <section className={`portfolio-column${items.length ? '' : ' is-empty'}`} data-status={column.status} key={column.status}>
-                            <div className="portfolio-column-header"><h2 className="column-title" id={`portfolio-${column.status}-heading`}>{title}<small className="column-category">{t(`workflow.${column.category}`)}</small></h2><span className="column-count">{items.length}</span></div>
+                        const categoryLabel = t(`workflow.${column.category}`);
+                        const showCategory = categoryLabel.trim().toLowerCase() !== title.trim().toLowerCase();
+                        const isMobileActive = column.status === effectiveMobileStatus;
+                        return <section className={`portfolio-column${items.length ? '' : ' is-empty'}${isMobileActive ? ' is-mobile-active' : ''}`} data-status={column.status} key={column.status}>
+                            <div className="portfolio-column-header"><h2 className="column-title" id={`portfolio-${column.status}-heading`}>{title}{showCategory && <small className="column-category">{categoryLabel}</small>}</h2><span className="column-count">{items.length}</span></div>
                             <DroppableColumnBody column={{ ...column, title }}>
                                 {items.length ? items.map((item) => <DraggableTaskCard item={item} state={state} key={cardDragId(item)} />) : <p className="empty-state">{t('common.noTasks')}</p>}
                             </DroppableColumnBody>

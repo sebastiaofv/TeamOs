@@ -90,13 +90,14 @@ for (const width of [1840, 390]) for (const style of ['classic', 'modern']) for 
     });
 }
 
-test('empty analytics shows N/A and no invented chart values', async ({ page }) => {
+test('empty analytics shows a single explanatory empty state instead of N/A cards', async ({ page }) => {
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'empty', title: 'Empty', tasks: [] }], { selectedBoardId: 'empty' });
     await page.locator('[data-view-mode="dashboard"]').click();
     await page.getByRole('button', { name: 'Sprint Analytics', exact: true }).click();
-    await expect(page.locator('[data-sprint-summary] strong')).toHaveText(['N/A', 'N/A', 'N/A', 'N/A', 'N/A']);
-    await expect(page.getByText('No completed Sprints yet.', { exact: true })).toHaveCount(5);
+    await expect(page.locator('[data-sprint-summary]')).toHaveCount(0);
+    await expect(page.locator('.sprint-analytics-empty')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open Roadmap', exact: true })).toBeVisible();
 });
 
 

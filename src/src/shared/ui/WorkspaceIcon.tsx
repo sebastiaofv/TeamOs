@@ -2,7 +2,7 @@ import {
     ChartScatter, RotateCcw, Activity, Archive, ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowRightToLine, ArrowUp, ArrowUpRight,
     AtSign, Bold, Bookmark, BookOpen, Bug, CalendarDays, ChartNoAxesCombined, Check, ChevronDown,
     ChevronLeft, ChevronRight, CircleCheck, CircleGauge, Clock, Columns3, Copy, Download,
-    Ellipsis, Eye, Flag, FlaskConical, Folder, Gauge, GanttChart, GripVertical, Info, Italic,
+    Ellipsis, Eye, FileText, Flag, FlaskConical, Folder, Gauge, GanttChart, GripVertical, Info, Italic,
     Keyboard, LayoutDashboard, List, LockKeyhole, Palette, Pencil, Play, Plus, Search, Settings,
     ShieldCheck, SlidersHorizontal, SquareCheck, Strikethrough, Table2, Terminal, Timer, Trash2, TriangleAlert,
     Underline, UserRound, Waypoints, X, Zap, type LucideProps
@@ -21,7 +21,7 @@ const icons = {
     user: UserRound, book: BookOpen, gear: Settings, filters: SlidersHorizontal,
     copy: Copy, move: ArrowRightToLine, gauge: Gauge, completed: CircleCheck,
     priority: Flag, archive: Archive, clock: Clock, assign: AtSign, external: ArrowUpRight,
-    command: Terminal, activity: Activity, edit: Pencil, delete: Trash2,
+    command: Terminal, activity: Activity, edit: Pencil, delete: Trash2, file: FileText,
     bold: Bold, italic: Italic, underline: Underline, strikethrough: Strikethrough,
     list: List, palette: Palette
 };

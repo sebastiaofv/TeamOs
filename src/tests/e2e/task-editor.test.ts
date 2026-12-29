@@ -710,6 +710,7 @@ test.describe('task editor', () => {
       await expect(page.locator('#taskChecklistItems .checklist-editor-row')).toHaveCount(1);
 
       await closeDialogBy(page, 'taskModal', method);
+      if (method !== 'cancel button') await answerAppMessage(page, { button: 'Discard changes' });
       await expect(page.locator('#taskModal')).toHaveCount(0);
 
       await page.getByRole('button', { name: 'Create workitem', exact: true }).click();
@@ -964,6 +965,7 @@ test.describe('task editor', () => {
     await openTaskEditor(page, 'Edited from board shortcut');
     await page.locator('#taskName').fill('Discarded via Escape');
     await page.keyboard.press('Escape');
+    await answerAppMessage(page, { button: 'Discard changes' });
     await expect(page.locator('#taskModal')).toHaveCount(0);
     await expect(page.locator('#taskDetailModal')).toHaveCount(0);
 

@@ -150,6 +150,7 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
     const [pageSize, setPageSize] = useState(50);
     const [selected, setSelected] = useState<Set<number>>(() => new Set());
     const [expandedRows, setExpandedRows] = useState<Set<number>>(() => new Set());
+    const [mobileMode, setMobileMode] = useState<'compact' | 'grid'>('grid');
     const scopedId = (id: string) => scope ? `${id}-${scope}` : id;
     const hierarchyFields: AdditionalPortfolioFilter[] = [
         { key: 'type', id: scopedId('tableTypeFilter'), label: t('workitems.type'), value: filters.type, changed: Boolean(filters.type),
@@ -162,7 +163,24 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
     const rowGroups = useMemo(() => groupTableRows(rows, nested), [rows, nested]);
     const pageCount = Math.max(1, Math.ceil(rowGroups.length / pageSize));
     const currentPage = pageScope.filters === filters && pageScope.sort === sort ? Math.min(page, pageCount - 1) : 0;
-    const pageRows = visibleTableRows(rowGroups.slice(currentPage * pageSize, (currentPage + 1) * pageSize), expandedRows);
+    const currentGroups = rowGroups.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+    const pageRows = visibleTableRows(currentGroups, expandedRows);
+    const isGrouped = nested && rowGroups.length !== rows.length;
+    const expandableIds = useMemo(() => {
+        if (!nested) return [];
+        const ids: number[] = [];
+        const collect = (groups: typeof currentGroups) => {
+            for (const group of groups) {
+                if (group.children.length > 0) {
+                    ids.push(group.row.taskId);
+                    collect(group.children);
+                }
+            }
+        };
+        collect(currentGroups);
+        return ids;
+    }, [nested, currentGroups]);
+    const allExpanded = expandableIds.length > 0 && expandableIds.every((id) => expandedRows.has(id));
     const selectedCount = selectable ? sourceRows.filter((row) => selected.has(row.taskId)).length : 0;
     const allPageSelected = pageRows.length > 0 && pageRows.every(({ row }) => selected.has(row.taskId));
     function clearFilters() {
@@ -223,6 +241,17 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
                 <div className="table-heading">
                     <div className="table-counts">
                         <p role="status" aria-live="polite" id={scopedId('tableCounts')}>{t('table.visibleCount', { visible: rows.length, total: sourceRows.length })}</p>
+                        {isGrouped && <span className="table-group-summary">{t('table.groupSummary', { groups: rowGroups.length, shown: pageRows.length })}</span>}
+                        {expandableIds.length > 0 && (
+                            <button type="button" className="btn-text" onClick={() => setExpandedRows((prev) => {
+                                const next = new Set(prev);
+                                if (allExpanded) expandableIds.forEach((id) => next.delete(id));
+                                else expandableIds.forEach((id) => next.add(id));
+                                return next;
+                            })}>
+                                {t(allExpanded ? 'table.collapsePage' : 'table.expandPage')}
+                            </button>
+                        )}
                         {selectedCount > 0 && <span role="status">{t('table.selected', { count: selectedCount })}</span>}
                         {selectedCount > 0 && <button className="btn-text" onClick={() => setSelected(new Set())}>{t('table.clearSelection')}</button>}
                     </div>
@@ -258,7 +287,42 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
                 <p>{sourceRows.length === 0 && emptyLabel ? emptyLabel : t(sourceRows.length === 0 ? scope ? 'table.emptySprint' : planning ? 'table.emptyPlanning' : 'table.empty' : 'table.noResults')}</p>
                 {sourceRows.length > 0 && <button className="btn" onClick={clearFilters}>{t('table.clearFilters')}</button>}
             </div> : <>
-                <div className="table-scroll" tabIndex={0} role="region" aria-label={t('table.view')}>
+                {!bare && rows.length > 0 && (
+                    <div className="mobile-table-mode-toggle" role="group" aria-label={t('table.view')}>
+                        <button type="button" className={`btn${mobileMode === 'compact' ? ' active' : ''}`} aria-pressed={mobileMode === 'compact'} onClick={() => setMobileMode('compact')}>{t('table.mobileCompact')}</button>
+                        <button type="button" className={`btn${mobileMode === 'grid' ? ' active' : ''}`} aria-pressed={mobileMode === 'grid'} onClick={() => setMobileMode('grid')}>{t('table.mobileGrid')}</button>
+                    </div>
+                )}
+                {!bare && mobileMode === 'compact' && pageRows.length > 0 && (
+                    <ul className="mobile-compact-list" aria-label={t('table.view')}>
+                        {pageRows.map(({ row, depth, hasChildren }) => {
+                            const workflowState = getWorkflow(row.boardData || boardData, row.task).states.find((state) => state.id === row.task.status);
+                            const isBlocked = tableCellValue(row, 'blocked', boardData) === 'true' || tableCellValue(row, 'dependencyBlocked', boardData) === 'true';
+                            return (
+                                <li key={`compact:${boardId}:${row.taskId}`} className="mobile-compact-card" style={{ paddingInlineStart: 12 + depth * 12 }} onClick={(event) => { if (!(event.target as HTMLElement).closest('button,input,label')) openDetails(row, event); }}>
+                                    <div className="mobile-compact-card-head">
+                                        {selectable && <input type="checkbox" aria-label={t('task.select', { title: row.task.title })} checked={selected.has(row.taskId)} onChange={(event) => toggleSelection([row.taskId], event.target.checked)} />}
+                                        {nested && hasChildren && (
+                                            <button type="button" className="table-tree-toggle" aria-expanded={expandedRows.has(row.taskId)} aria-label={`${t(expandedRows.has(row.taskId) ? 'common.collapse' : 'common.expand')} ${row.task.title}`} onClick={() => setExpandedRows((previous) => { const next = new Set(previous); if (next.has(row.taskId)) next.delete(row.taskId); else next.add(row.taskId); return next; })}>
+                                                <WorkspaceIcon name={expandedRows.has(row.taskId) ? 'chevronDown' : 'chevronRight'} size={14} />
+                                            </button>
+                                        )}
+                                        <span className="mobile-compact-id">{workitemLabel(row.task)}</span>
+                                        <WorkitemTypeBadge type={workitemType(row.task)} />
+                                        {workflowState && <WorkflowStateBadge state={workflowState} />}
+                                    </div>
+                                    <button type="button" className="table-item-link mobile-compact-title" onClick={(event) => openDetails(row, event)}>{row.task.title}</button>
+                                    <div className="mobile-compact-meta">
+                                        <span>{row.task.responsible || t('board.notAssigned')}</span>
+                                        {row.task.dueDate && <span>{formatDate(row.task.dueDate)}</span>}
+                                        {isBlocked && <span className="table-blocked-badge">{t('task.blocked')}</span>}
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+                <div className={`table-scroll${!bare && mobileMode === 'compact' ? ' is-mobile-hidden' : ''}`} tabIndex={0} role="region" aria-label={t('table.view')}>
                     <table id={scopedId('workitemsTable')} className="workitems-table">
                         <caption className="sr-only">{t('table.title', { project })}</caption>
                         <thead><tr>
@@ -296,7 +360,7 @@ export function WorkitemTable({ hidden, boardId, project, boardData, sourceRows,
                         </tr>; })}</tbody>
                     </table>
                 </div>
-                {(!bare || pageCount > 1) && <TablePagination page={currentPage} pageCount={pageCount} pageSize={pageSize} scope={scope}
+                {(!bare || pageCount > 1) && <TablePagination page={currentPage} pageCount={pageCount} pageSize={pageSize} scope={scope} isGrouped={isGrouped}
                     onPage={next => { setPageScope({ filters, sort }); setPage(next); }} onPageSize={size => { setPageSize(size); setPage(0); }} />}
             </>}
         </div>

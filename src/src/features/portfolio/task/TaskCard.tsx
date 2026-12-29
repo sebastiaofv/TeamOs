@@ -1,7 +1,10 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
-import { nextWorkflowState } from '@/domain/workflow';
+import { nextWorkflowState, statusCategory } from '@/domain/workflow';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { workitemType } from '@/domain/workitems';
+import { getDependencyBlockedTaskIds } from '@/domain/taskRelations';
+import { formatDueDateForUi } from '@/domain/calendar';
+import { todayLocalIsoDate } from '@/domain/util';
 import { memo, useState, useCallback, useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
 import type { useDraggable } from '@dnd-kit/core';
 import type { PortfolioRow } from '@/features/portfolio/types';
@@ -70,9 +73,18 @@ export const PortfolioTaskCard = memo(function PortfolioTaskCard({ item, state, 
         && state.selectedPortfolioCardRef.boardId === item.boardId
         && Number(state.selectedPortfolioCardRef.taskId) === Number(task.id);
     const searchTerm = state.portfolioFilters?.search || '';
-    const boardData = item.boardData || state.portfolioBoards.find((b) => b.id === item.boardId)?.data;
+    const boardRecord = state.portfolioBoards.find((b) => b.id === item.boardId);
+    const boardData = item.boardData || boardRecord?.data;
+    const isAggregate = !state.selectedPortfolioBoardId;
+    const projectLabel = boardData?.extensions.project?.acronym || boardRecord?.title || boardData?.board.settings.title || '';
+    const projectFullName = boardRecord?.title || boardData?.board.settings.title || projectLabel;
     const type = workitemType(task);
     const nextState = boardData ? nextWorkflowState(boardData, task) : undefined;
+    const manualBlocked = Boolean(task.blocked);
+    const depBlocked = Boolean(boardData && getDependencyBlockedTaskIds(boardData).has(task.id));
+    const category = boardData ? statusCategory(task.status, boardData, task) : 'backlog';
+    const isTerminal = category === 'completed' || category === 'cancelled';
+    const overdue = Boolean(task.dueDate && !isTerminal && task.dueDate < todayLocalIsoDate());
     const [busy, setBusy] = useState(false);
     const members = boardData?.extensions.project?.members || [];
     const cardRef = useRef<HTMLElement | null>(null);
@@ -116,10 +128,14 @@ export const PortfolioTaskCard = memo(function PortfolioTaskCard({ item, state, 
         }
     }
 
+    const cardAccessibleLabel = isAggregate && projectFullName
+        ? `${projectFullName} · ${workitemLabel(task)} · ${task.title}${!canMutate ? ` (${t('toolbar.readOnly')})` : ''}`
+        : undefined;
+
     return (
         <article
             ref={setCardRef}
-            className={`task-card portfolio-task-card surface-card${selected ? ' selected' : ''}${dragging ? ' dragging' : ''}${overlay ? ' drag-overlay' : ''}`}
+            className={`task-card portfolio-task-card surface-card${selected ? ' selected' : ''}${dragging ? ' dragging' : ''}${overlay ? ' drag-overlay' : ''}${manualBlocked || depBlocked ? ' is-blocked' : ''}`}
             data-draggable={canDrag ? 'true' : 'false'}
             data-board-id={item.boardId}
             data-task-id={String(taskId)}
@@ -127,7 +143,8 @@ export const PortfolioTaskCard = memo(function PortfolioTaskCard({ item, state, 
             data-historical={item.historical ? 'true' : 'false'}
             role="group"
             tabIndex={overlay ? -1 : 0}
-            aria-labelledby={`portfolio-task-title-${item.boardId}-${taskId}`}
+            aria-label={cardAccessibleLabel}
+            aria-labelledby={cardAccessibleLabel ? undefined : `portfolio-task-title-${item.boardId}-${taskId}`}
             aria-hidden={overlay ? 'true' : undefined}
             onClick={overlay ? undefined : handleCardClick}
             onKeyDownCapture={overlay ? undefined : event => {
@@ -141,7 +158,12 @@ export const PortfolioTaskCard = memo(function PortfolioTaskCard({ item, state, 
             {...(drag && canDrag ? drag.attributes : {})}
             {...drag?.listeners}
         >
-            <div className="task-card-top"><span className="task-card-id">{workitemLabel(task)}</span>
+            <div className="task-card-top">
+                <div className="task-card-top-meta">
+                    {isAggregate && projectLabel && <span className="task-card-project-badge" title={projectFullName}>{projectLabel}</span>}
+                    <span className="task-card-id">{workitemLabel(task)}</span>
+                    {isAggregate && !canMutate && <span className="task-card-readonly-tag">{t('toolbar.readOnly')}</span>}
+                </div>
                 {canMutate && nextState && !overlay && <button className="btn icon-btn task-card-next" type="button" title={t('table.nextState', { state: nextState.name })} aria-label={t('table.nextState', { state: nextState.name })} disabled={busy}
                     onPointerDown={event => event.stopPropagation()} onMouseDown={event => event.stopPropagation()} onTouchStart={event => event.stopPropagation()}
                     onClick={async event => { event.stopPropagation(); setBusy(true); try { await actions.movePortfolioTaskToStatus(item.boardId, taskId, nextState.id); } finally { setBusy(false); } }}><WorkspaceIcon name="arrowRight" /></button>}
@@ -149,6 +171,28 @@ export const PortfolioTaskCard = memo(function PortfolioTaskCard({ item, state, 
             <span className="task-title" id={`portfolio-task-title-${item.boardId}-${taskId}`} title={task.title}>
                 <HighlightedTitle text={task.title || ''} searchTerm={searchTerm} />
             </span>
+            {(manualBlocked || depBlocked || overdue) && (
+                <div className="task-card-signals">
+                    {manualBlocked && (
+                        <span className="task-card-signal is-blocked" title={task.blockerReason || t('task.blocked')}>
+                            <WorkspaceIcon name="alert" size={12} />
+                            <span>{t('task.blocked')}</span>
+                        </span>
+                    )}
+                    {depBlocked && (
+                        <span className="task-card-signal is-blocked" title={t('card.dependencyBlocked')}>
+                            <WorkspaceIcon name="alert" size={12} />
+                            <span>{t('card.dependencyBlocked')}</span>
+                        </span>
+                    )}
+                    {overdue && (
+                        <span className="task-card-signal is-overdue" title={`${t('task.due')}: ${formatDueDateForUi(task.dueDate)}`}>
+                            <WorkspaceIcon name="planner" size={12} />
+                            <span>{formatDueDateForUi(task.dueDate)} · {t('card.overdue')}</span>
+                        </span>
+                    )}
+                </div>
+            )}
             <div className="workitem-card-context">
                 <span className="task-card-identity" title={`${workitemLabel(task)} · ${t(`workitems.type.${type}`)}`}>
                     <span className="task-card-type">{t(`workitems.type.${type}`)}</span>

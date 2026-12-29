@@ -29,7 +29,7 @@ export type PaletteFrame =
     | { kind: 'step'; step: PaletteStep; boardId: string; taskId: number };
 
 export type PaletteCommandId =
-    | 'view-board' | 'view-table' | 'view-roadmap' | 'view-calendar' | 'view-planner'
+    | 'view-board' | 'view-table' | 'view-roadmap' | 'view-control' | 'view-calendar' | 'view-planner' | 'view-dashboard'
     | 'open-filters' | 'reset-filters' | 'clear-board-filter'
     | 'toggle-theme' | 'toggle-language' | 'open-shortcuts' | 'open-help' | 'open-view-help' | 'open-palette-help'
     | 'new-project' | 'import-projects';
@@ -129,8 +129,10 @@ const COMMANDS: CommandSpec[] = [
     { id: 'view-board', key: 'palette.cmdBoard' },
     { id: 'view-table', key: 'palette.cmdTable', when: (ctx) => Boolean(ctx.selectedBoardId) },
     { id: 'view-roadmap', key: 'palette.cmdRoadmap', when: (ctx) => ctx.boards.length > 0 },
-    { id: 'view-calendar', key: 'palette.cmdCalendar' },
+    { id: 'view-control', key: 'palette.cmdControl', when: (ctx) => Boolean(ctx.selectedBoardId) },
     { id: 'view-planner', key: 'palette.cmdPlanner', hint: ['P'] },
+    { id: 'view-calendar', key: 'palette.cmdCalendar' },
+    { id: 'view-dashboard', key: 'palette.cmdDashboard', when: (ctx) => Boolean(ctx.selectedBoardId) },
     { id: 'open-filters', key: 'palette.cmdFilters' },
     { id: 'clear-board-filter', key: 'palette.cmdClearSearch', when: (ctx) => Boolean(ctx.boardSearch) },
     { id: 'reset-filters', key: 'palette.cmdReset', hint: ['R'] },
@@ -376,6 +378,14 @@ function roadmapItems(ctx: Ctx, query: string): PaletteItem[] {
     });
 }
 
+function isExactTaskIdQuery(row: PortfolioRow, query: string): boolean {
+    const clean = query.trim().replace(/^#/, '').toLowerCase();
+    if (!clean) return false;
+    if (row.task.displayId && row.task.displayId.toLowerCase() === clean) return true;
+    const idMatch = /^#(\d+)$/.exec(query.trim());
+    return Boolean(idMatch && Number(row.taskId ?? row.task.id) === Number(idMatch[1]));
+}
+
 function search(ctx: Ctx): PaletteModel {
     const q = ctx.query.trim();
     const sections: PaletteSection[] = [];
@@ -387,25 +397,33 @@ function search(ctx: Ctx): PaletteModel {
             .map((item) => ({ ...item, ranges: matchRanges(item.label, q) }))
         : [];
     if (contextRow && contextActions.length) sections.push({ id: 'context', title: contextRow.task.title, items: contextActions });
-    sections.push({
-        id: 'filter', title: ctx.t(ctx.tableView ? 'palette.sectionTableFilter' : 'palette.sectionFilter'),
-        items: [{ key: 'filter', icon: 'filter', label: ctx.t(ctx.tableView ? 'palette.filterTable' : 'palette.filterBoard', { query: q }), ranges: [], action: { type: 'filterBoard', text: q } }]
-    });
     // Recently used tasks rank a little higher, but only when they match.
-    const tasks = ctx.rows
+    const matchedTasks = ctx.rows
         .map((row) => {
-            const score = taskScore(row, q, boardTitle(findBoard(ctx, row.boardId)));
-            return [row, score > 0 && ctx.recent.includes(`task:${rowKey(row)}`) ? score + 5 : score] as const;
+            const exact = isExactTaskIdQuery(row, q);
+            const score = exact ? 200 : taskScore(row, q, boardTitle(findBoard(ctx, row.boardId)));
+            return [row, score > 0 && ctx.recent.includes(`task:${rowKey(row)}`) ? score + 5 : score, exact] as const;
         })
         .filter(([, score]) => score > 0)
         .sort((a, b) => b[1] - a[1])
-        .slice(0, MAX_TASKS)
-        .map(([row]) => taskItem(ctx, row, q.startsWith('#') ? '' : q));
+        .slice(0, MAX_TASKS);
+    const hasExactIdMatch = matchedTasks.some(([, , exact]) => exact);
+    const tasks = matchedTasks.map(([row]) => taskItem(ctx, row, q.startsWith('#') ? '' : q));
     const projects = ctx.boards.filter((board) => scoreText(boardTitle(board), q) >= WORD_MATCH).map((board) => projectItem(ctx, board, q));
     const roadmap = roadmapItems(ctx, q);
     const commands = COMMANDS.filter((spec) => (!spec.when || spec.when(ctx)) && scoreText(ctx.t(spec.key, { query: ctx.boardSearch }), q) >= WORD_MATCH)
         .map((spec) => commandItem(ctx, spec, q));
-    if (tasks.length) sections.push({ id: 'tasks', title: ctx.t('palette.sectionTasks'), items: tasks });
+    const filterSection: PaletteSection = {
+        id: 'filter', title: ctx.t(ctx.tableView ? 'palette.sectionTableFilter' : 'palette.sectionFilter'),
+        items: [{ key: 'filter', icon: 'filter', label: ctx.t(ctx.tableView ? 'palette.filterTable' : 'palette.filterBoard', { query: q }), ranges: [], action: { type: 'filterBoard', text: q } }]
+    };
+    if (hasExactIdMatch && tasks.length) {
+        sections.push({ id: 'tasks', title: ctx.t('palette.sectionTasks'), items: tasks });
+        sections.push(filterSection);
+    } else {
+        sections.push(filterSection);
+        if (tasks.length) sections.push({ id: 'tasks', title: ctx.t('palette.sectionTasks'), items: tasks });
+    }
     if (projects.length) sections.push({ id: 'projects', title: ctx.t('palette.sectionProjects'), items: projects });
     if (roadmap.length) sections.push({ id: 'roadmap', title: ctx.t('palette.sectionRoadmap'), items: roadmap });
     if (commands.length) sections.push({ id: 'commands', title: ctx.t('palette.sectionCommands'), items: commands });

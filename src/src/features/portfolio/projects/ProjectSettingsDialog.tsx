@@ -1,7 +1,7 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { AutomationSettings } from './AutomationSettings';
 import { SaveButton } from '@/features/portfolio/projects/ProjectSaveStatus';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { DialogPropsByName } from '@/features/portfolio/types';
 import { useAppStore } from '@/features/portfolio/state/store';
@@ -10,6 +10,7 @@ import { createProjectIdentity, isValidProjectAcronym, PROJECT_ACRONYM_LENGTH, P
 import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
 import { keepOpenOnUndoToast } from '@/shared/ui/dialogs/keepOpenOnUndoToast';
 import { escapeAnswersAppMessage } from '@/shared/ui/dialogs/escapeAnswersAppMessage';
+import { useUnsavedDraftGuard } from '@/shared/ui/dialogs/useUnsavedDraftGuard';
 import { useI18n } from '@/shared/i18n';
 import { WorkflowEditor } from '@/features/portfolio/board/WorkflowSettings';
 import { useProjectSettingsEditor } from './useProjectSettingsEditor';
@@ -18,20 +19,25 @@ import type { ProjectData } from '@/domain/types';
 export function ProjectSettingsDialog() {
     const props = useAppStore((state) => state.activeDialog === 'projectSettings' ? state.dialogProps as DialogPropsByName['projectSettings'] : null);
     const closeRef = useRef<HTMLButtonElement>(null);
+    const isDirtyRef = useRef(false);
+    const requestClose = useUnsavedDraftGuard(() => isDirtyRef.current, () => closeDialog('projectSettings'));
     const returnFocus = useReturnFocus({ initialFocus: closeRef });
-    return <Dialog.Root open={Boolean(props)} onOpenChange={(open) => { if (!open) closeDialog('projectSettings'); }}>
+    return <Dialog.Root open={Boolean(props)} onOpenChange={(open) => { if (!open) requestClose(); }}>
         <Dialog.Portal><Dialog.Overlay className="modal active" id="projectSettingsModal">
             <Dialog.Content className="modal-content workflow-dialog" aria-describedby="projectSettingsDescription" {...returnFocus}
                 onKeyDown={(event) => event.stopPropagation()} onPointerDownOutside={keepOpenOnUndoToast} onEscapeKeyDown={escapeAnswersAppMessage}>
-                {props && <ProjectSettingsForm key={`${props.boardId}:${props.data.meta.updatedAt}`} vm={props} closeRef={closeRef} />}
+                {props && <ProjectSettingsForm key={`${props.boardId}:${props.data.meta.updatedAt}`} vm={props} closeRef={closeRef} isDirtyRef={isDirtyRef} />}
             </Dialog.Content>
         </Dialog.Overlay></Dialog.Portal>
     </Dialog.Root>;
 }
 
-function ProjectSettingsForm({ vm, closeRef }: { vm: DialogPropsByName['projectSettings']; closeRef: React.RefObject<HTMLButtonElement | null> }) {
+function ProjectSettingsForm({ vm, closeRef, isDirtyRef }: { vm: DialogPropsByName['projectSettings']; closeRef: React.RefObject<HTMLButtonElement | null>; isDirtyRef: React.RefObject<boolean> }) {
     const { t } = useI18n();
     const editor = useProjectSettingsEditor(vm);
+    useLayoutEffect(() => {
+        isDirtyRef.current = editor.isDirty;
+    }, [editor.isDirty, isDirtyRef]);
     const { general: { name, project }, tab, selectTab: setTab, busy: saving } = editor;
     const setName = (name: string) => editor.editGeneral({ name });
     const setProject = (project: ProjectData) => editor.editGeneral({ project });
@@ -110,6 +116,7 @@ function ProjectSettingsForm({ vm, closeRef }: { vm: DialogPropsByName['projectS
                             <label htmlFor="projectAcronym" className={vm.onCreate ? 'required' : undefined}>{t('project.acronym')}</label>
                             <input id="projectAcronym" value={project.acronym || ''} maxLength={PROJECT_ACRONYM_LENGTH} minLength={keepingLegacyAcronym ? undefined : PROJECT_ACRONYM_LENGTH} pattern={keepingLegacyAcronym ? '[A-Z]{1,4}' : '[A-Z]{4}'} title={t('project.error.acronym')} required={Boolean(vm.onCreate || initialAcronym)} aria-describedby="projectAcronymHelp" onChange={(event) => { const acronym = event.target.value.toUpperCase(); setProject({ ...project, acronym: acronym || undefined }); }} />
                             <p id="projectAcronymHelp">{t('project.acronymHelp')}</p>
+                            <p className="project-acronym-preview" aria-live="polite">{t('project.acronymPreview', { preview: `${(project.acronym || 'ABCD').padEnd(PROJECT_ACRONYM_LENGTH, 'X').slice(0, PROJECT_ACRONYM_LENGTH)}-TK-1` })}</p>
                         </div>
                         <div className="form-group">
                             <label htmlFor="projectProduct">{t('project.product')}</label>
@@ -185,8 +192,8 @@ function ProjectSettingsForm({ vm, closeRef }: { vm: DialogPropsByName['projectS
             {editor.error && <p role="alert" className="form-error">{editor.error}</p>}
         </div>
         <div className="modal-footer workflow-modal-footer">
-            <span>{t(vm.readOnly ? 'workflow.readOnlyNote' : 'workflow.draftNote')}</span>
-            <div><Dialog.Close className="btn" disabled={saving}>{t(vm.readOnly ? 'common.close' : 'common.cancel')}</Dialog.Close>
+            <span>{t(vm.readOnly ? 'workflow.readOnlyNote' : vm.onCreate ? 'project.createFolderStep' : 'workflow.draftNote')}</span>
+            <div><button type="button" className="btn" disabled={saving} onClick={() => closeDialog('projectSettings')}>{t(vm.readOnly ? 'common.close' : 'common.cancel')}</button>
                 {!vm.readOnly && <SaveButton boardId={vm.boardId} busy={saving} className="btn btn-primary" type="button" disabled={saving} onClick={() => void submit()}>{t('common.save')}</SaveButton>}</div>
         </div>
     </div>;

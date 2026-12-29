@@ -86,6 +86,32 @@ function plannerValues(event: TimelineEvent, language: Language): Record<string,
     return { date: formatPlannerDateLabel(language, block.date, 'medium'), start: block.start, end: block.end };
 }
 
+export function describeTimelineEventKind(kind: string | undefined, language: Language): string {
+    if (!kind) return translate(language, 'timeline.timelineEvent');
+    const exact: Record<string, TranslationKey> = {
+        'task.created': 'timeline.kind.taskCreated',
+        'task.updated': 'timeline.kind.taskUpdated',
+        'task.deleted': 'timeline.kind.taskDeleted',
+        'task.archived': 'timeline.kind.taskArchived',
+        'task.restored': 'timeline.kind.taskRestored',
+        'task.status.changed': 'timeline.kind.statusChanged',
+        'task.relations.updated': 'timeline.kind.relationsUpdated',
+        'task.comment.added': 'timeline.kind.commentAdded',
+        'task.comment.referenced': 'timeline.kind.commentAdded',
+        'board.baseline': 'timeline.kind.baseline',
+        'board.reconciled': 'timeline.kind.reconciled',
+        'board.restored': 'timeline.kind.restored',
+        'board.columns.visibility.changed': 'timeline.kind.columnsChanged',
+        'roadmap.updated': 'timeline.kind.roadmapUpdated',
+        'roadmap.bulk-assigned': 'timeline.kind.roadmapUpdated'
+    };
+    if (exact[kind]) return translate(language, exact[kind]);
+    if (kind.startsWith('planner.')) return translate(language, 'timeline.kind.plannerUpdated');
+    if (kind.startsWith('board.control.')) return translate(language, 'timeline.kind.controlUpdated');
+    if (kind.startsWith('project.') || kind.startsWith('workflow.') || kind.startsWith('board.')) return translate(language, 'timeline.kind.projectUpdated');
+    return translate(language, 'timeline.timelineEvent');
+}
+
 export function describeTimelineEvent(event: TimelineEvent | null | undefined, language: Language): string {
     if (!event) return '';
     if (event.kind === 'task.relations.updated' && /[A-Z]{1,4}-(EP|US|TK|BG)-[1-9][0-9]*$/.test(event.summary)) {

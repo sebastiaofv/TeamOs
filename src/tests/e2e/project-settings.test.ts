@@ -121,6 +121,7 @@ test('cancel, close, Escape and outside-click discard settings drafts and restor
         if (action === 'Escape') await page.keyboard.press('Escape');
         else if (action === 'Outside') await modal.click({ position: { x: 5, y: 5 } });
         else await modal.getByRole('button', { name: action, exact: true }).click();
+        if (action !== 'Cancel') await answerAppMessage(page, { button: 'Discard changes' });
         await expect(modal).toBeHidden();
         await expect(page.locator('#projectPickerBtn')).toBeFocused();
         await openProjectPicker(page); await trigger.click(); await expect(page.locator('#projectName')).toHaveValue('Unchanged');

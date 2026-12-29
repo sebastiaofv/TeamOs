@@ -51,10 +51,38 @@
     padding: 5px 10px;
     border: 1px solid var(--panel-warm-border);
     background: var(--panel-warm-surface);
-    font-size: 0.75rem;
+    font-size: var(--text-xs, 0.75rem);
     font-weight: 600;
     color: var(--panel-warm-text);
     text-align: center;
+}
+
+@media (max-width: 640px) {
+    .portfolio-calendar-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .portfolio-calendar-navigation-previous {
+        order: 1;
+    }
+    .portfolio-calendar-navigation-next {
+        order: 2;
+    }
+    .portfolio-calendar-period-group {
+        order: 3;
+        flex: 1 1 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    .portfolio-calendar-navigation .btn,
+    .portfolio-calendar-period-group .btn {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: var(--text-xs, 0.75rem);
+    }
 }
 
 .portfolio-calendar-year {

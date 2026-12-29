@@ -52,16 +52,16 @@ test('header project selector shows product and project when set, only project w
 
     // All view in EN
     await trigger.click();
-    await page.locator('#portfolioBoardsChips').getByRole('button', { name: 'All', exact: true }).click();
-    await expect(trigger).toHaveText('All');
-    await expect(trigger).toHaveAttribute('title', 'All');
-    await expect(trigger).toHaveAttribute('aria-label', 'Project selection: All');
+    await page.locator('#portfolioBoardsChips').getByRole('button', { name: 'All projects', exact: true }).click();
+    await expect(trigger).toHaveText('All projects');
+    await expect(trigger).toHaveAttribute('title', 'All projects');
+    await expect(trigger).toHaveAttribute('aria-label', 'Project selection: All projects');
 
     // Switch to PT and verify All + project with/without product
     await toggleLanguage(page);
-    await expect(trigger).toHaveText('Todos');
-    await expect(trigger).toHaveAttribute('title', 'Todos');
-    await expect(trigger).toHaveAttribute('aria-label', 'Seleção de projeto: Todos');
+    await expect(trigger).toHaveText('Todos os projetos');
+    await expect(trigger).toHaveAttribute('title', 'Todos os projetos');
+    await expect(trigger).toHaveAttribute('aria-label', 'Seleção de projeto: Todos os projetos');
 
     await selectPortfolioBoard(page, 'Checkout');
     await expect(trigger).toHaveText('E-Commerce - Checkout');

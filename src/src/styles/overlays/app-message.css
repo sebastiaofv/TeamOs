@@ -34,8 +34,13 @@
 }
 
 /* Transfer review uses the same type, borders and neutral surfaces as workitem details. */
-#appMessageModal .modal-content.has-transfer-review { max-width: 860px; }
-.has-transfer-review .modal-body { padding: 20px 24px; }
+#appMessageModal .modal-content.has-transfer-review { max-width: 860px; display: flex; flex-direction: column; overflow: hidden; }
+.has-transfer-review .modal-body { padding: 20px 24px; overflow-y: auto; min-height: 0; }
+.has-transfer-review .modal-footer { flex-shrink: 0; justify-content: space-between; align-items: center; gap: 12px; }
+.transfer-footer-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 0.75rem; line-height: 1.4; }
+.transfer-summary-pending { color: var(--text-secondary); font-weight: 500; }
+.transfer-summary-removals { color: var(--priority-high); font-weight: 600; }
+.transfer-removal-choice { color: var(--priority-high); font-weight: 600; }
 .transfer-route { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px; border: 1px solid var(--border-light); background: var(--bg-secondary); }
 .transfer-route-project { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .transfer-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }

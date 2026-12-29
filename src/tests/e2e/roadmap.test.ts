@@ -656,6 +656,7 @@ test.describe('roadmap', () => {
     await expect(page.locator('#roadmapEntityModal')).toBeVisible();
 
     await page.keyboard.press('Escape');
+    await answerAppMessage(page, { button: 'Discard changes' });
     await expect(page.locator('#roadmapEntityModal')).toBeHidden();
     await expect(page.locator('#docsView')).toBeHidden();
   });
@@ -695,6 +696,7 @@ test.describe('roadmap', () => {
       await page.locator('#roadmapEntityTitle').fill('Unsaved draft');
 
       await closeDialogBy(page, 'roadmapEntityModal', method);
+      if (method !== 'cancel button') await answerAppMessage(page, { button: 'Discard changes' });
 
       await expect(page.locator('#roadmapEntityModal')).toHaveCount(0);
       await page.getByRole('button', { name: 'Add Milestone' }).click();
