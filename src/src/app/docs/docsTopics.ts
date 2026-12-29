@@ -14,6 +14,11 @@ export const VIEW_DOCS_TOPIC: Record<PortfolioViewMode, string> = {
     control: 'views-control'
 };
 
+export const SKILL_SLUGS = [
+    'board', 'daily', 'dev', 'plan', 'backlog',
+    'sprint', 'control', 'meeting', 'report', 'health'
+] as const;
+
 export const DOCS_TOPIC_IDS: ReadonlySet<string> = new Set([
     'start-what', 'start-layout', 'start-first-project', 'start-first-flow',
     'agile-principles', 'agile-backlog', 'agile-decomposition', 'agile-sprints',
@@ -25,6 +30,7 @@ export const DOCS_TOPIC_IDS: ReadonlySet<string> = new Set([
     'views-choose', 'views-table', 'views-dashboard', 'views-control', 'views-filters',
     'files-open', 'files-saving', 'files-external', 'files-history',
     'prod-palette', 'prod-shortcuts', 'prod-settings',
+    'skills-overview', 'skills-install', 'skills-reference', 'skills-examples', 'skills-safety',
     'ex-walkthrough', 'ex-faq'
 ]);
 

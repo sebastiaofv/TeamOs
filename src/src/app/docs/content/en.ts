@@ -1,3 +1,4 @@
+import { skillsSection } from './skills';
 import type { DocSection } from '../docsModel';
 
 // English documentation. Keep section and topic ids identical to pt.ts:
@@ -876,6 +877,7 @@ export const DOCS_EN: DocSection[] = [
             }
         ]
     },
+    skillsSection('en'),
     {
         id: 'example',
         title: 'Complete example and FAQ',

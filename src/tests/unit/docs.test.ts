@@ -11,6 +11,7 @@ import {
     topicReferences
 } from '../../src/app/docs/docsModel';
 import { closeDocs, openDocs, openDocsForCurrentView, selectDocsTopic, toggleDocs } from '../../src/app/docs/docsMode';
+import { DOCS_TOPIC_IDS } from '../../src/app/docs/docsTopics';
 import { useAppStore } from '../../src/features/portfolio/state/store';
 import { openDialog } from '../../src/app/overlays/dialogs';
 import { fromAny } from '@total-typescript/shoehorn';
@@ -53,9 +54,14 @@ describe('documentation content', () => {
         for (const topicId of [DEFAULT_DOCS_TOPIC, PALETTE_DOCS_TOPIC, ...Object.values(VIEW_DOCS_TOPIC)]) expect(ids.has(topicId)).toBe(true);
     });
 
+    it('keeps DOCS_TOPIC_IDS synchronized with the documentation topics', () => {
+        const contentIds = new Set(flattenTopics(getDocs('en')).map((topic) => topic.id));
+        expect(DOCS_TOPIC_IDS).toEqual(contentIds);
+    });
+
     it('includes the methodology section and an end-to-end example', () => {
         const sections = getDocs('en').map((section) => section.id);
-        expect(sections).toEqual(['start', 'agile', 'projects', 'workitems', 'workflows', 'planning', 'views', 'files', 'productivity', 'example']);
+        expect(sections).toEqual(['start', 'agile', 'projects', 'workitems', 'workflows', 'planning', 'views', 'files', 'productivity', 'skills', 'example']);
         expect(locateTopic(getDocs('en'), 'ex-walkthrough').section.id).toBe('example');
     });
 });
@@ -125,6 +131,14 @@ describe('documentation mode', () => {
         expect(useAppStore.getState().docsTopicId).toBe(PALETTE_DOCS_TOPIC);
         selectDocsTopic('missing');
         expect(useAppStore.getState().docsTopicId).toBe(PALETTE_DOCS_TOPIC);
+        selectDocsTopic('skills-overview');
+        expect(useAppStore.getState().docsTopicId).toBe('skills-overview');
+        selectDocsTopic('skills-reference');
+        expect(useAppStore.getState().docsTopicId).toBe('skills-reference');
+        selectDocsTopic('skills-examples');
+        expect(useAppStore.getState().docsTopicId).toBe('skills-examples');
+        selectDocsTopic('skills-safety');
+        expect(useAppStore.getState().docsTopicId).toBe('skills-safety');
     });
 
     it('opens the topic for the current view, or getting started without projects', () => {

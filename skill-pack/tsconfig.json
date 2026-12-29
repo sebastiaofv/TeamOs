@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "typeRoots": ["../src/node_modules/@types"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["../src/src/*"],
+      "zod": ["../src/node_modules/zod"],
+      "vitest": ["../src/node_modules/vitest"]
+    }
+  },
+  "include": [
+    "cli/**/*.ts",
+    "tests/**/*.ts",
+    "vitest.config.ts"
+  ]
+}
