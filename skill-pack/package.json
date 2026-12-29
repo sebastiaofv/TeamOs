@@ -1,0 +1,12 @@
+{
+  "name": "teamos-skill-pack",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Agent Skills pack and bundled domain CLI for TeamOS project and portfolio folders.",
+  "scripts": {
+    "build": "node cli/build.mjs",
+    "typecheck": "node ../src/node_modules/typescript/bin/tsc -p tsconfig.json --noEmit",
+    "test": "node ../src/node_modules/vitest/vitest.mjs run --config vitest.config.ts"
+  }
+}

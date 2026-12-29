@@ -13,6 +13,8 @@ export type CalloutTone = 'method' | 'rule' | 'tip' | 'note';
 
 export type DocBlock =
     | { kind: 'p'; text: string }
+    | { kind: 'prompt'; text: string; label: string }
+    | { kind: 'download'; text: string }
     | { kind: 'h'; text: string }
     | { kind: 'list'; items: string[] }
     | { kind: 'steps'; items: string[] }
@@ -97,7 +99,9 @@ function plainText(text: string): string {
 function blockText(block: DocBlock): string {
     switch (block.kind) {
     case 'p':
+    case 'download':
     case 'h': return block.text;
+    case 'prompt': return `${block.label} ${block.text}`;
     case 'list':
     case 'steps': return block.items.join(' ');
     case 'callout': return `${block.title || ''} ${block.text}`;

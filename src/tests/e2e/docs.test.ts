@@ -112,6 +112,39 @@ test.describe('in-app documentation', () => {
     await expect(docs(page)).toContainText('Open or close the documentation');
   });
 
+  test('navigates all AI Agent Skills topics in EN and PT', async ({ page }) => {
+    await toggle(page).click();
+    for (const title of [
+      'What the TeamOS Skill Pack is',
+      'Install and set up',
+      'Skills catalog',
+      'Usage examples',
+      'Safety, privacy and support'
+    ]) {
+      await toc(page).getByRole('link', { name: title, exact: true }).click();
+      await expect(heading(page)).toHaveText(title);
+    }
+    await toc(page).getByRole('link', { name: 'Skills catalog', exact: true }).click();
+    await expect(docs(page).locator('.docs-table tbody tr')).toHaveCount(10);
+
+    await toggleLanguage(page);
+    const ptToc = docs(page).getByRole('navigation', { name: 'Índice' });
+    await ptToc.getByRole('link', { name: 'O que é o Skill Pack do TeamOS', exact: true }).click();
+    await expect(heading(page)).toHaveText('O que é o Skill Pack do TeamOS');
+    await ptToc.getByRole('link', { name: 'Catálogo de skills', exact: true }).click();
+    await expect(heading(page)).toHaveText('Catálogo de skills');
+    for (const language of ['pt', 'en']) {
+      if (language === 'en') await toggleLanguage(page);
+      const links = page.locator('#docs-toc-skills + ol a');
+      await expect(links).toHaveCount(5);
+      for (const link of await links.all()) {
+        const title = await link.innerText();
+        await link.click();
+        await expect(heading(page)).toHaveText(title);
+      }
+    }
+  });
+
   test('H toggles the documentation and moves focus to the shown area', async ({ page }) => {
     await page.keyboard.press('h');
     await expect(docs(page)).toBeVisible();
@@ -157,6 +190,35 @@ test.describe('in-app documentation', () => {
     expect(colors.title).toBe('rgb(241, 243, 245)');
   });
 });
+
+for (const style of ['classic', 'modern']) for (const mode of ['light', 'dark']) for (const width of [390, 1280]) {
+  test(`skill prompts: ${style}/${mode} at ${width}`, async ({ page, context }) => {
+    await page.addInitScript(({ style, mode }) => {
+      localStorage.setItem('teamOsKanbanThemeStyle', style);
+      localStorage.setItem('teamOsKanbanTheme', mode);
+    }, { style, mode });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width, height: 780 });
+    await gotoApp(page);
+    await toggle(page).click();
+    if (width === 390) await page.locator('.docs-contents-toggle').click();
+    await page.locator('#docs-toc-skills a').click();
+    await expect(heading(page)).toHaveText('What the TeamOS Skill Pack is');
+    if (width === 390) await page.locator('.docs-contents-toggle').click();
+    await page.locator('#docsSearch').fill('teamos-backlog');
+    await page.locator('.docs-toc-link[href="#docs-skills-examples"]').click();
+    const prompt = page.locator('.docs-prompt').first();
+    await prompt.getByRole('button', { name: 'Copy prompt' }).click();
+    await expect(prompt.getByRole('status')).toContainText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await prompt.locator('p').textContent());
+    await toggleLanguage(page);
+    await expect(prompt.getByRole('status')).toBeEmpty();
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await prompt.getByRole('button', { name: 'Copiar pedido' }).click();
+    await expect(prompt.getByRole('status')).toContainText('manualmente');
+    expect(await page.locator('.docs-article').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
 
 test.describe('in-app documentation on a small screen', () => {
   test.use({ viewport: { width: 390, height: 780 } });
