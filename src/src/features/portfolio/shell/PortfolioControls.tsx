@@ -85,26 +85,12 @@ function ToolbarContent({ state }: { state: ToolbarState }) {
         { mode: 'planner', label: t('toolbar.planner') },
         { mode: 'dashboard', label: t('dashboard.title') }
     ] as const;
-    const singleBoard = !state.selectedPortfolioBoardId && state.portfolioBoards.length === 1 ? state.portfolioBoards[0] : null;
     return <nav className={`portfolio-view-toggle${state.portfolioBoards.length ? '' : ' hidden'}`} id="portfolioViewModeToggle" aria-label={t('toolbar.selectedProjectViewMode')}>
         {views.filter(({ mode }) => state.selectedPortfolioBoardId || mode === 'board' || mode === 'planner' || mode === 'roadmap').map(({ mode, label }) => {
             const active = viewMode === mode || mode === 'planner' && viewMode === 'calendar';
             return <button className={`btn${active ? ' active' : ''}`} type="button" key={mode} data-view-mode={mode}
                 aria-pressed={active} onClick={() => setPortfolioViewMode(mode)}><WorkspaceIcon name={mode} />{label}</button>;
         })}
-        {!state.selectedPortfolioBoardId && state.portfolioBoards.length > 0 && (
-            singleBoard ? (
-                <button
-                    type="button"
-                    className="btn-text toolbar-scope-shortcut"
-                    onClick={() => selectPortfolioBoard(singleBoard.id)}
-                >
-                    {t('toolbar.openSingleProjectHint', { project: singleBoard.title || singleBoard.fileName })}
-                </button>
-            ) : (
-                <span className="toolbar-scope-hint">{t('toolbar.selectProjectHint')}</span>
-            )
-        )}
     </nav>;
 }
 

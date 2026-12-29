@@ -120,15 +120,7 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
     const { portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection } = state;
     const { columns, buckets } = useMemo(() => buildPortfolioBoardView({ portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection }, mode, { activeSprintsOnly, today }),
         [portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection, mode, activeSprintsOnly, today]);
-    const unfilteredSprintView = useMemo(() => activeSprintsOnly && !portfolioFilters.sprintId
-        ? buildPortfolioBoardView({ portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection }, mode, { activeSprintsOnly: false, today })
-        : null,
-        [portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection, mode, activeSprintsOnly, today]);
     const visibleCount = columns.reduce((sum, col) => sum + (buckets[col.status]?.length || 0), 0);
-    const unfilteredSprintCount = unfilteredSprintView
-        ? unfilteredSprintView.columns.reduce((sum, col) => sum + (unfilteredSprintView.buckets[col.status]?.length || 0), 0)
-        : visibleCount;
-    const hiddenByActiveSprints = Math.max(0, unfilteredSprintCount - visibleCount);
     const filtersActive = Boolean(portfolioFilters.search?.trim()) || getActivePortfolioFilterNames(portfolioFilters).length > 0;
     const layout = useBoardColumnLayout(columns.length);
     const activeRow = activeCardId ? rows.find((row) => cardDragId(row) === activeCardId) : null;
@@ -185,19 +177,10 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
                         {canAddTasks && <button className="btn btn-primary board-create-btn" aria-label={t('table.create')} title={t('table.create')} type="button" onClick={() => actions.openPortfolioCreateTaskModal(state.selectedPortfolioBoardId, 'backlog', { preferredType: mode === 'functional' ? 'story' : 'task' })}><WorkspaceIcon name="plus" /></button>}
                     </div>
                 </div>
-                {columns.length > 0 && visibleCount === 0 && (hiddenByActiveSprints > 0 || filtersActive) && (
+                {columns.length > 0 && visibleCount === 0 && filtersActive && (
                     <div className="board-empty-context" role="status">
-                        {hiddenByActiveSprints > 0 ? (
-                            <>
-                                <span>{t('board.outsideActiveSprints', { count: hiddenByActiveSprints })}</span>
-                                <button type="button" className="btn" onClick={() => setActiveSprintsOnly(false)}>{t('board.showAllTasks')}</button>
-                            </>
-                        ) : (
-                            <>
-                                <span>{t('board.noMatchingTasks')}</span>
-                                <button type="button" className="btn" onClick={() => resetPortfolioFilters()}>{t('toolbar.clearAllFilters')}</button>
-                            </>
-                        )}
+                        <span>{t('board.noMatchingTasks')}</span>
+                        <button type="button" className="btn" onClick={() => resetPortfolioFilters()}>{t('toolbar.clearAllFilters')}</button>
                     </div>
                 )}
                 {columns.length > 1 && (

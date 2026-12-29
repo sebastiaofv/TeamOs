@@ -300,14 +300,8 @@
 .board-column-options-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .board-column-options-head legend { margin: 0; font-size: var(--text-xs, 0.75rem); font-weight: 600; }
 .board-column-options-head .btn-text { margin-left: auto; }
-.toolbar-scope-shortcut { margin-left: auto; padding: 6px 10px; font-size: var(--text-xs, 0.75rem); white-space: nowrap; }
-.toolbar-scope-hint { margin-left: auto; padding: 6px 10px; font-size: var(--text-xs, 0.75rem); color: var(--text-muted); white-space: nowrap; }
 .project-picker-footer-actions { display: flex; gap: 8px; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--border-light); }
 .project-picker-footer-actions .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 10px; font-size: var(--text-xs, 0.75rem); }
-
-@media (max-width: 760px) {
-    .toolbar-scope-shortcut, .toolbar-scope-hint { display: none; }
-}
 
 .task-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; font-size: var(--text-xs, 0.75rem); color: var(--text-secondary); }
 .task-card-top .task-card-next { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; min-height: 26px; padding: 0; flex: none; }
