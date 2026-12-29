@@ -75,17 +75,29 @@ type DashboardOptions = {
     today: string;
     tab: 'overview' | 'sprintAnalytics';
     localLayout?: DashboardActivityLayout | null;
+    autoClampHistorical?: boolean;
 };
 
-export function buildPortfolioDashboardContext(state: SelectorState, { from, to, today, tab, localLayout }: DashboardOptions) {
+function subtractDaysIso(isoDate: string, days: number): string {
+    const date = new Date(`${isoDate}T12:00:00Z`);
+    if (Number.isNaN(date.getTime())) return isoDate;
+    date.setUTCDate(date.getUTCDate() - days);
+    return date.toISOString().slice(0, 10);
+}
+
+export function buildPortfolioDashboardContext(state: SelectorState, { from, to, today, tab, localLayout, autoClampHistorical = false }: DashboardOptions) {
     const timeline = getSelectedPortfolioTimeline(state);
     const board = timeline?.boardRecord;
     const historyUnavailable = Boolean(timeline?.isPreview && !timeline.timeline?.events[0]?.snapshot?.board);
     const sourceData = !board || historyUnavailable ? null
         : timeline?.isPreview ? previewAt(board.data, timeline.selectedIndex!) : board.data;
     const referenceDate = timeline?.isPreview ? timeline.selectedEvent!.at.slice(0, 10) : today;
-    const end = to || referenceDate;
-    const invalidPeriod = from > end;
+    const rawEnd = to || referenceDate;
+    const end = timeline?.isPreview && rawEnd > referenceDate ? referenceDate : rawEnd;
+    const start = (autoClampHistorical || (timeline?.isPreview && !to)) && from > end
+        ? subtractDaysIso(end, 7)
+        : from;
+    const invalidPeriod = start > end;
     const layout = localLayout ?? dashboardActivityLayout(board?.data.extensions.dashboardActivity);
     const snapshot = sourceData && tab === 'overview' && !invalidPeriod ? snapshotAt(sourceData, end, referenceDate) : null;
     const overview = board && sourceData && snapshot ? withWorkflowReadCache(() => {
@@ -101,10 +113,10 @@ export function buildPortfolioDashboardContext(state: SelectorState, { from, to,
             data, source: sourceData, visible, historyEventIndex: snapshot.index ?? undefined,
             metrics: dashboardMetrics(data, dashboardTasks(data), end, blocked),
             ...overviewAt(data, end),
-            ...periodOverview(data, from, end),
-            activity: visible.some(isActivityWidget) ? snapshot.activityFrom(from) : undefined
+            ...periodOverview(data, start, end),
+            activity: visible.some(isActivityWidget) ? snapshot.activityFrom(start) : undefined
         };
     }) : null;
 
-    return { timeline, historyUnavailable, sourceData, referenceDate, end, invalidPeriod, layout, overview };
+    return { timeline, historyUnavailable, sourceData, referenceDate, start, end, invalidPeriod, layout, overview };
 }

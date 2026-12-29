@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import type { BoardData, Task } from '@/domain/types';
 import type { DashboardOverviewActivity } from '@/features/portfolio/queries/portfolioDashboardViews';
@@ -43,6 +44,12 @@ export function DashboardActivity({ historyEventIndex, boardId, data, source, wi
     activity: DashboardOverviewActivity;
 }) {
     const { t } = useI18n();
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    useEffect(() => {
+        if (widget !== 'activityDetails' || !selection) return;
+        const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        headingRef.current?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+    }, [widget, selection]);
     const { period, current } = activity;
     const selected = selection && 'kind' in selection ? selection.kind : null;
     const groups = {
@@ -63,7 +70,7 @@ export function DashboardActivity({ historyEventIndex, boardId, data, source, wi
     const drill = widget === 'activityDetails' && selection && 'tasks' in selection ? selection : null;
     const title = drill?.name || (widget === 'activityDetails' && kind ? t(`dashboard.activity.${kind}`) : t(`dashboard.section.${kind || 'activityDetails'}`));
     return <section className={`dashboard-panel dashboard-activity-detail${kind ? ` dashboard-activity-${kind}` : ''}`} data-dashboard-section={widget}>
-        <h3><span className="dashboard-activity-icon" aria-hidden="true"><WorkspaceIcon name={kind ? icons[kind] : 'search'} /></span>{title}</h3>
+        <h3 ref={headingRef} tabIndex={-1}><span className="dashboard-activity-icon" aria-hidden="true"><WorkspaceIcon name={kind ? icons[kind] : 'search'} /></span>{title}</h3>
         {drill ? <ActivityWorkitems tasks={drill.tasks} data={drill.data} boardId={boardId} details={{ label: title, contexts: new Map() }} />
             : !kind ? <p className="dashboard-activity-empty">{t('dashboard.detailHint')}</p>
             : !available(kind) ? <p className="dashboard-note">{t('dashboard.noHistoryBaseline')}</p> : <ActivityWorkitems tasks={groups[kind].tasks} data={kind === 'testing' ? source : data} boardId={boardId} details={{ kind, historyEventIndex: kind === 'testing' ? undefined : historyEventIndex, contexts: period.contexts, dates: groups[kind].dates }} />}

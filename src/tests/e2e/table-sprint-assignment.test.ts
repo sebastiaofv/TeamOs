@@ -1,4 +1,4 @@
-import { confirmWorkitemChanges, toggleLanguage, gotoApp, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, portfolioCard, selectTableView, openTableSprintActions } from '../support/portfolio';
+import { answerAppMessage, confirmWorkitemChanges, toggleLanguage, gotoApp, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, portfolioCard, selectTableView, openTableSprintActions } from '../support/portfolio';
 import { test, expect } from '@playwright/test';
 
 
@@ -38,6 +38,7 @@ test('adds multiple unplanned workitems to a Planned or Active sprint, preservin
   await expect(page.locator('#roadmapEntityModalSaveBtn')).toBeDisabled();
   await select.selectOption('planned');
   await page.keyboard.press('Escape');
+  await answerAppMessage(page, { button: 'Discard changes' });
   await expect(page.locator('#tableSprintActions > button')).toBeFocused();
   expect(await readSavedBoard(page, 'p')).toEqual(original);
   expect(await page.evaluate(() => window.__portfolioTestWrites)).toEqual([]);

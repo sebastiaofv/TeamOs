@@ -55,7 +55,7 @@ test('drops use the exact destination state in both project and aggregate boards
     await expect(portfolioCard(page, 'Unplanned intake')).toHaveAttribute('data-status', 'to-do');
     await dragWithMouse(page, portfolioCard(page, 'Unplanned intake').locator('.task-title'), page.locator('#portfolio-doing-column'));
     await expect(portfolioCard(page, 'Unplanned intake')).toHaveAttribute('data-status', 'doing');
-    await openProjectPicker(page); await page.locator('#portfolioBoardsChips').getByRole('button', { name: 'All', exact: true }).click();
+    await openProjectPicker(page); await page.locator('#portfolioBoardsChips').getByRole('button', { name: 'All projects', exact: true }).click();
     await expect(page.locator('.portfolio-column')).toHaveCount(4);
     await dragWithMouse(page, portfolioCard(page, 'Unplanned intake').locator('.task-title'), page.locator('#portfolio-done-column'));
     await expect(portfolioCard(page, 'Unplanned intake')).toHaveAttribute('data-status', 'done');

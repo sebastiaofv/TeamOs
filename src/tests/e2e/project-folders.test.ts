@@ -33,7 +33,7 @@ for (const standalone of [false, true]) {
         expect(JSON.stringify(saved)).not.toContain('data:');
         expect(await page.evaluate(() => window.__folderDisk.writes['beta/project.json'] || 0)).toBe(0);
         await openProjectPicker(page);
-        await page.locator('.portfolio-chip').filter({ hasText: 'US-25 Alpha' }).getByRole('button', { name: 'Remove project' }).click();
+        await page.locator('.portfolio-chip').filter({ hasText: 'US-25 Alpha' }).getByRole('button', { name: 'Close project' }).click();
         await page.locator('#importProjectsBtn').click();
         await expectProjectCount(page, 2);
         await identifyOpenProjects(page);

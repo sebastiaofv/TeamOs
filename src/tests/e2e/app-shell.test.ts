@@ -21,7 +21,7 @@ test.describe('app shell', () => {
     await expect(page.getByRole('button', { name: 'Functional', exact: true })).toHaveCount(0);
     await expect(page.getByText('All columns are hidden. Use Board columns to show them again.', { exact: true })).toHaveCount(0);
     await mockImportProjectsPicker(page, [{ fileName: 'welcome.board.json', payload: buildBoardPayload({ title: 'Welcome project', tasks: [] }) }]);
-    await page.locator('#portfolioEmptyState').getByRole('button', { name: 'Import Projects', exact: true }).click();
+    await page.locator('#portfolioEmptyState').getByRole('button', { name: 'Open project folder', exact: true }).click();
     await page.locator('#projectPickerBtn').click();
     await expect(page.locator('#portfolioBoardsChips')).toContainText('Welcome project');
     await expect(page.locator('#portfolioEmptyState')).toHaveCount(0);
@@ -33,7 +33,7 @@ test.describe('app shell', () => {
     await expect(page.getByRole('button', { name: 'Functional', exact: true })).toBeVisible();
     await expect(page.locator('.portfolio-column')).toHaveCount(4);
     await page.locator('#projectPickerBtn').click();
-    await page.getByRole('button', { name: 'Remove project', exact: true }).click();
+    await page.getByRole('button', { name: 'Close project', exact: true }).click();
     await expect(page.locator('#portfolioEmptyState h2')).toHaveText('No projects loaded');
     await expect(page.locator('.workitem-board-shell')).toHaveCount(0);
   });

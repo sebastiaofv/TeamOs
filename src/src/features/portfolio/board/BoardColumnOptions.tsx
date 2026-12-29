@@ -21,11 +21,22 @@ export function BoardColumnOptions({ mode }: { mode: WorkflowKind }) {
     const data = preview?.isPreview ? preview.projectedBoard || board.data : board.data;
     const hiddenIds = hiddenBoardStates(data, mode);
     const canEdit = isBoardWritableForIdentity(board, state.projectIdentityByBoardId) && !preview?.isPreview;
+    const states = getWorkflow(data, mode).states;
+    const hasHidden = states.some((item) => hiddenIds.has(item.id));
+    const resetColumns = async () => {
+        for (const item of states) {
+            if (hiddenIds.has(item.id)) await setPortfolioBoardColumnVisibility(board.id, item.id, true, mode);
+        }
+    };
     return <fieldset className="board-column-options">
-        <legend>{t('board.columns')}</legend>
+        <div className="board-column-options-head">
+            <legend>{t('board.columns')}</legend>
+            <span className="filter-scope-pill is-shared">{t('toolbar.scopeShared')}</span>
+            {canEdit && hasHidden && <button type="button" className="btn-text" onClick={() => void resetColumns()}>{t('toolbar.resetColumns')}</button>}
+        </div>
         <div>
             <p>{t('board.columnsHint')}</p>
-            {getWorkflow(data, mode).states.map((item) => <label key={item.id}>
+            {states.map((item) => <label key={item.id}>
                 <input type="checkbox" checked={!hiddenIds.has(item.id)} disabled={!canEdit} onChange={(event) => void setPortfolioBoardColumnVisibility(board.id, item.id, event.target.checked, mode)} />
                 <span>{item.name}</span>
             </label>)}

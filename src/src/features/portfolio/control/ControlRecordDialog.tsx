@@ -5,7 +5,9 @@ import { DateInput } from '@/shared/ui/DateInput';
 import { FormattedText } from '@/shared/ui/FormattedText';
 import { FormattedTextField } from '@/shared/ui/FormattedTextField';
 import type { ControlTextField } from './controlText';
-import { SaveButton, SaveIndicator } from '@/features/portfolio/projects/ProjectSaveStatus';
+import { DetailSaveStatus, SaveButton, SaveIndicator } from '@/features/portfolio/projects/ProjectSaveStatus';
+import { areSerializableValuesEqual } from '@/domain/serializable';
+import { useUnsavedDraftGuard } from '@/shared/ui/dialogs/useUnsavedDraftGuard';
 import { formatTimestamp } from '@/domain/dates';
 import { projectActor } from '@/features/portfolio/projects/projectIdentity';
 import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
@@ -51,6 +53,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     const { saveProjectControl, deleteProjectControl, confirmResponsibleParticipantRemoval } = portfolioActions;
     const project = getProjectData(data);
     const [draft, setDraft] = useState(() => structuredClone(record || newControlRecord(kind)));
+    const [initialDraft, setInitialDraft] = useState(() => structuredClone(record || newControlRecord(kind)));
     // A new record opens in the full editor; an existing one opens for viewing,
     // with inline fields saved on change, until Edit switches to the full editor.
     const [mode, setMode] = useState<'viewing' | 'editing' | 'savingToClose' | 'deleting'>(recordId ? 'viewing' : 'editing');
@@ -66,6 +69,13 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     const attachmentItems = editing ? (draft.attachments || []) : (record?.attachments || draft.attachments || []);
     const attachmentCount = attachmentItems.length;
     const [error, setError] = useState('');
+    const readonly = readOnly || Boolean(recordId && !record);
+    const isDirtyRef = useRef(false);
+    isDirtyRef.current = editing && !readonly && (
+        !areSerializableValuesEqual(initialDraft, draft)
+        || Boolean(!record && acronym.trim())
+    );
+    const requestClose = useUnsavedDraftGuard(() => isDirtyRef.current, onClose);
     // The parent Radix layer may still own Escape briefly after a nested dialog opens.
     // Handle it before document listeners so closing the child preserves the parent draft.
     useLayoutEffect(() => {
@@ -74,13 +84,12 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
             escapeAnswersAppMessage(event);
             if (event.defaultPrevented) return;
             event.preventDefault(); event.stopPropagation();
-            if (!busy) onClose();
+            if (!busy) requestClose();
         };
         window.addEventListener('keydown', onEscape, true);
         return () => window.removeEventListener('keydown', onEscape, true);
-    }, [busy, onClose]);
+    }, [busy, requestClose]);
     const titleRef = useRef<HTMLInputElement>(null);
-    const readonly = readOnly || Boolean(recordId && !record);
     const focus = useReturnFocus({ initialFocus: editing && !readonly ? titleRef : undefined });
     async function save(next: ControlRecord, closeAfterSave: boolean) {
         if (busy || readonly) return;
@@ -110,7 +119,8 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     }
     function edit() {
         if (readonly || busy || !record) return;
-        setDraft(structuredClone(record)); setMode('editing'); setError(''); setTab('details');
+        const snapshot = structuredClone(record);
+        setDraft(snapshot); setInitialDraft(structuredClone(snapshot)); setMode('editing'); setError(''); setTab('details');
     }
     useLayoutEffect(() => {
         if (editing && !readonly) titleRef.current?.focus();
@@ -149,8 +159,8 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
         const input = <select id={`control-${key}`} aria-label={t(`control.${key}`)} disabled={readonly || busy} value={draft[key]} onChange={(event) => { const value = event.target.value; update({ ...draft, [key]: value, ...(key === 'status' && ['delivered', 'accepted'].includes(value) && !draft.deliveredDate ? { deliveredDate: todayLocalIsoDate() } : {}), ...(key === 'status' && value === 'accepted' && !draft.acceptedDate ? { acceptedDate: todayLocalIsoDate() } : {}), ...(key === 'status' && value === 'materialized' && !draft.materializedDate ? { materializedDate: todayLocalIsoDate() } : {}) }); }}>{values.map((value) => <option key={value} value={value}>{t(`control.${value}` as TranslationKey)}</option>)}</select>;
         return <div className={`form-group${key === 'status' ? ' detail-status-editor' : ''}`} key={key}><label htmlFor={`control-${key}`}>{t(`control.${key}`)}</label>{key === 'status' ? <div className="detail-status-control"><ControlBadge value={draft.status} />{input}<WorkspaceIcon name="chevronDown" className="detail-status-chevron" size={14} /></div> : input}</div>;
     };
-    return <Dialog.Root open onOpenChange={(open) => { if (!open && !busy) onClose(); }}><Dialog.Portal><Dialog.Overlay className="modal active control-modal">
-        <Dialog.Content className="modal-content workitem-modal" aria-describedby={undefined} onPointerDownOutside={keepOpenOnUndoToast} onEscapeKeyDown={(event) => { escapeAnswersAppMessage(event); if (event.defaultPrevented) return; event.preventDefault(); event.stopPropagation(); if (!busy) onClose(); }} {...focus}>
+    return <Dialog.Root open onOpenChange={(open) => { if (!open && !busy) requestClose(); }}><Dialog.Portal><Dialog.Overlay className="modal active control-modal">
+        <Dialog.Content className="modal-content workitem-modal" aria-describedby={undefined} onPointerDownOutside={keepOpenOnUndoToast} onEscapeKeyDown={(event) => { escapeAnswersAppMessage(event); if (event.defaultPrevented) return; event.preventDefault(); event.stopPropagation(); if (!busy) requestClose(); }} {...focus}>
             <div className="modal-header workitem-modal-header">
                 <div className="workitem-heading">
                     <div className="workitem-eyebrow"><ControlTypeBadge kind={activeKind} />{record && <span>{record.id}</span>}<span className="workitem-project">{data.board.settings.title}</span></div>
@@ -218,7 +228,13 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                 {tab === 'history' && record && <div role="tabpanel" id="control-panel-history" aria-labelledby="control-tab-history" tabIndex={0} className="control-tab-panel"><ControlRecordHistory record={record} /></div>}
                 </>}
             </div>
-            <div className="modal-footer"><Dialog.Close className="btn" disabled={busy}>{t(editing && !readonly ? 'common.cancel' : 'common.close')}</Dialog.Close>{!readonly && (editing ? <SaveButton boardId={boardId} busy={busy} key="save" className="btn btn-primary" type="submit" form="control-record-form" disabled={busy}>{t('common.save')}</SaveButton> : record && <button key="edit" className="btn btn-primary" type="button" disabled={busy} onClick={edit}>{t('common.edit')}</button>)}</div>
+            <div className="modal-footer workitem-detail-footer">
+                {!readonly && !editing && <DetailSaveStatus boardId={boardId} />}
+                <div className="modal-footer-actions">
+                    <button type="button" className="btn" disabled={busy} onClick={() => onClose()}>{t(editing && !readonly ? 'common.cancel' : 'common.close')}</button>
+                    {!readonly && (editing ? <SaveButton boardId={boardId} busy={busy} key="save" className="btn btn-primary" type="submit" form="control-record-form" disabled={busy}>{t('common.save')}</SaveButton> : record && <button key="edit" className="btn btn-primary" type="button" disabled={busy} onClick={edit}>{t('common.edit')}</button>)}
+                </div>
+            </div>
         </Dialog.Content>
     </Dialog.Overlay></Dialog.Portal></Dialog.Root>;
 }

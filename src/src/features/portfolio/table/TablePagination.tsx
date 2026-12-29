@@ -1,13 +1,13 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { useI18n } from '@/shared/i18n';
 
-export function TablePagination({ page, pageCount, pageSize, onPage, onPageSize, scope = '' }: {
-    page: number; pageCount: number; pageSize: number; onPage: (page: number) => void; onPageSize: (size: number) => void; scope?: string;
+export function TablePagination({ page, pageCount, pageSize, onPage, onPageSize, scope = '', isGrouped = false }: {
+    page: number; pageCount: number; pageSize: number; onPage: (page: number) => void; onPageSize: (size: number) => void; scope?: string; isGrouped?: boolean;
 }) {
     const { t } = useI18n();
     const scopedId = (id: string) => scope ? `${id}-${scope}` : id;
     return <nav className="table-pagination" aria-label={t('table.view')}>
-        <label htmlFor={scopedId('tablePageSize')}>{t('table.pageSize')}
+        <label htmlFor={scopedId('tablePageSize')}>{t(isGrouped ? 'table.groupsPerPage' : 'table.pageSize')}
             <span className="table-select table-page-size-select">
                 <select id={scopedId('tablePageSize')} value={pageSize} onChange={event => onPageSize(Number(event.target.value))}>
                     {[25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}

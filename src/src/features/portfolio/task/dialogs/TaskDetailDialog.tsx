@@ -1,7 +1,7 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { buildTaskDetailViewModel } from '@/features/portfolio/commands/taskViewModels';
 import { useProjectHistory } from '@/features/portfolio/hooks/useProjectHistory';
-import { SaveIndicator } from '@/features/portfolio/projects/ProjectSaveStatus';
+import { DetailSaveStatus, SaveIndicator } from '@/features/portfolio/projects/ProjectSaveStatus';
 import { TaskTransferMenu } from '../TaskTransferMenu';
 import { workitemLabelFor } from '@/domain/taskIdentity';
 import { WorkitemTypeBadge } from '@/features/portfolio/task/WorkitemTypeBadge';
@@ -80,7 +80,7 @@ export function TaskDetailDialog() {
                     >
                         <div className="modal-header workitem-modal-header">
                             <div className="workitem-heading">
-                                <div className="workitem-eyebrow">{vm && <><WorkitemTypeBadge type={workitemType(vm.sourceBoardData.board.tasks.find((task) => task.id === vm.taskId) || {})} /><span>{workitemLabelFor(vm.sourceBoardData, vm.taskId)}</span><span className="workitem-project">{vm.sourceBoardData.board.settings.title}</span></>}</div>
+                                <div className="workitem-eyebrow">{vm && <><WorkitemTypeBadge type={workitemType(vm.sourceBoardData.board.tasks.find((task) => task.id === vm.taskId) || {})} /><span className="workitem-eyebrow-id">{workitemLabelFor(vm.sourceBoardData, vm.taskId)}</span><span className="workitem-project" title={vm.sourceBoardData.board.settings.title}>{vm.sourceBoardData.board.settings.title}</span></>}</div>
                                 <Dialog.Title className="workitem-title" id="detailTitle">{vm?.fields.title}</Dialog.Title>
                             </div>
                             <div className="workitem-header-actions">{vm && <SaveIndicator boardId={vm.boardId} />}{vm && <TaskTransferMenu boardId={vm.boardId} taskId={vm.taskId} allowDelete={!vm.readOnly} historical={vm.history?.historicalIndex !== undefined} />}{vm?.readOnly && <span className="workitem-readonly">{t('toolbar.readOnly')}</span>}
@@ -90,9 +90,12 @@ export function TaskDetailDialog() {
                         <div className="modal-body" ref={bodyRef}>
                             {vm && <TaskDetailContent vm={vm} />}
                         </div>
-                        <div className="modal-footer">
-                            <Dialog.Close className="btn" id="taskDetailModalFooterCloseBtn">{t('common.close')}</Dialog.Close>
-                            {vm && !vm.readOnly && <button className="btn btn-primary" id="taskDetailEditBtn" type="button" onClick={() => editPortfolioTask(vm.boardId, vm.taskId)}>{t('common.edit')}</button>}
+                        <div className="modal-footer workitem-detail-footer">
+                            {vm && !vm.readOnly && <DetailSaveStatus boardId={vm.boardId} />}
+                            <div className="modal-footer-actions">
+                                <Dialog.Close className="btn" id="taskDetailModalFooterCloseBtn">{t('common.close')}</Dialog.Close>
+                                {vm && !vm.readOnly && <button className="btn btn-primary" id="taskDetailEditBtn" type="button" onClick={() => editPortfolioTask(vm.boardId, vm.taskId)}>{t('task.editFull')}</button>}
+                            </div>
                         </div>
                     </Dialog.Content>
                 </Dialog.Overlay>

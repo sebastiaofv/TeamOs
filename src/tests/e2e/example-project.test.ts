@@ -136,7 +136,7 @@ test('imports the historical example, explores native views, saves and reopens i
     expect(saved.comments).toHaveLength(project.comments.length);
     if (await page.locator('#taskDetailModalCloseBtn').isVisible()) await page.locator('#taskDetailModalCloseBtn').click();
     await openProjectPicker(page);
-    await page.locator('.portfolio-chip').filter({ hasText: 'Desenvolvimento da Aplicação' }).getByRole('button', { name: 'Remove project' }).click();
+    await page.locator('.portfolio-chip').filter({ hasText: 'Desenvolvimento da Aplicação' }).getByRole('button', { name: 'Close project' }).click();
     await expectProjectCount(page, 0);
     await page.locator('#importProjectsBtn').click();
     await expectProjectCount(page, 1);

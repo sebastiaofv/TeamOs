@@ -7,6 +7,7 @@ import { SprintDetail } from './SprintDetail';
 import type { BoardData } from '@/domain/types';
 import { type SprintAnalyticsRow } from '@/domain/sprintAnalytics';
 import { WorkspaceIcon, type WorkspaceIconName } from '@/shared/ui/WorkspaceIcon';
+import { setPortfolioViewMode } from '@/features/portfolio/commands/portfolioControls';
 import { useI18n } from '@/shared/i18n';
 
 type ChartKind = 'velocity' | 'predictability' | 'capacity' | 'carryover' | 'rework';
@@ -61,7 +62,7 @@ function Trend({ kind, rows, velocity }: { kind: ChartKind; rows: PerformanceRow
                                 {excess && <rect data-sprint-excess={row.id} x={bx} y={y(value)} width={barWidth} height={y(row.capacity!) - y(value)} rx={2} fill={colors.excess} />}</g>;
                         })}
                         {series.every(key => row[key] === null) && <text x={x(index)} y={bottom - 10} textAnchor="middle" className="sprint-axis">N/A</text>}
-                        {index % Math.max(1, Math.ceil(80 / step)) === 0 && <text x={x(index)} y={bottom + 24} textAnchor="middle" className="sprint-axis"><title>{row.title}</title>{row.title.length > 12 ? `${row.title.slice(0, 11)}…` : row.title}</text>}
+                        {index % Math.max(1, Math.ceil(80 / step)) === 0 && <text x={x(index)} y={bottom + 24} textAnchor="middle" className="sprint-axis"><title>{row.title}</title>{row.title.length > 12 ? `S${index + 1}` : row.title}</text>}
                     </g>)}
                 </svg>
             </div>
@@ -79,6 +80,21 @@ export function SprintAnalytics({ data, selected, boardId }: { data: BoardData; 
     const summary = { ...analytics.summary, rework: execution.medianRework };
     const rows = analytics.rows.map(row => ({ ...row, rework: execution.sprints.get(row.id)?.rework?.length ?? null, reworkPercent: execution.sprints.get(row.id)?.reworkPercent ?? null }));
     if (selected) return <SprintDetail key={selected} scopes={scopes} burndown={burndown} data={data} selected={selected} boardId={boardId} analytics={analytics} execution={execution} />;
+    if (rows.length === 0) {
+        return (
+            <div className="sprint-analytics">
+                <section className="dashboard-panel sprint-analytics-empty" role="status">
+                    <WorkspaceIcon name="runner" size={28} />
+                    <h2>{t('dashboard.analytics.emptyTitle')}</h2>
+                    <p>{t('dashboard.analytics.emptyDescription')}</p>
+                    <button type="button" className="btn btn-primary" onClick={() => setPortfolioViewMode('roadmap')}>
+                        <WorkspaceIcon name="roadmap" size={14} />
+                        {t('dashboard.goToRoadmap')}
+                    </button>
+                </section>
+            </div>
+        );
+    }
     const metrics: { key: keyof typeof summary; title: AnalyticsLabel; icon: WorkspaceIconName; percent?: boolean }[] = [
         { key: 'velocity', title: 'averageVelocity', icon: 'gauge' }, { key: 'predictability', title: 'sprintPredictability', icon: 'progress', percent: true },
         { key: 'utilization', title: 'capacityUtilization', icon: 'user', percent: true }, { key: 'carryover', title: 'carryover', icon: 'move' },

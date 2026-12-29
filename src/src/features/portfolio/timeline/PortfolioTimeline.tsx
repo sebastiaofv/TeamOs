@@ -10,7 +10,7 @@ import type { PortfolioMutationActions } from '@/features/portfolio/commands/por
 import { formatDateTime } from '@/domain/calendar';
 import { formatTimelineValue } from '@/domain/timeline';
 import { useI18n } from '@/shared/i18n';
-import { describeTimelineEvent } from './timelineEventText';
+import { describeTimelineEvent, describeTimelineEventKind } from './timelineEventText';
 
 function commitTimelineSelection(
     setSelection: PortfolioMutationActions['setPortfolioTimelineSelection'],
@@ -80,7 +80,7 @@ function TimelineEventList({ view, onSelect }: {
                         key={event.id || `${view.boardId}:${index}`}
                         onClick={() => onSelect(view.boardId, index)}
                     >
-                        <span className="timeline-event-kind">{event.kind}</span>
+                        <span className="timeline-event-kind">{describeTimelineEventKind(event.kind, language)}</span>
                         <span className="timeline-event-summary">{describeTimelineEvent(event, language)}</span>
                         <span className="timeline-event-time">{formatDateTime(event.at, language === 'pt' ? 'pt-PT' : undefined)}</span>
                     </button>
@@ -136,6 +136,17 @@ function PortfolioTimelineView({ view, actions }: {
                 </div>
                 <div className="timeline-panel-actions">
                     <div className={`timeline-preview-banner${view.isPreview ? ' active' : ''}`} role="status" aria-live="polite">{t('timeline.historicalPreview')}</div>
+                    {view.isPreview && (
+                        <button
+                            className="btn timeline-back-present-btn"
+                            type="button"
+                            data-action="timeline-back-present"
+                            data-board-id={view.boardId}
+                            onClick={() => actions.movePortfolioTimelineToLatest(view.boardId)}
+                        >
+                            {t('timeline.backToPresent')}
+                        </button>
+                    )}
                     <button
                         className="btn timeline-toggle-btn"
                         type="button"
@@ -155,7 +166,7 @@ function PortfolioTimelineView({ view, actions }: {
                     <div className="timeline-summary-row">
                         <span className="timeline-pill">{formatDateTime(selectedEvent?.at || '', locale)}</span>
                         <span className="timeline-pill">{t('timeline.event', { current: selectedIndex + 1, total: timeline.events.length })}</span>
-                        <span className="timeline-pill">{selectedEvent?.kind || ''}</span>
+                        <span className="timeline-pill">{describeTimelineEventKind(selectedEvent?.kind, language)}</span>
                         {!view.hasHandle && <span className="timeline-pill">{t('common.readOnlyProject')}</span>}
                     </div>
                 )}
@@ -215,6 +226,7 @@ function PortfolioTimelineView({ view, actions }: {
                 </div>
                 <div className="timeline-event-detail" aria-live="polite" aria-atomic="true">
                     <div className="timeline-event-detail-title">{describeTimelineEvent(selectedEvent, language) || t('timeline.timelineEvent')}</div>
+                    {selectedEvent?.kind && <div className="timeline-event-technical-meta">{t('timeline.technicalKey')}: <code>{selectedEvent.kind}</code></div>}
                     <TimelineEventChanges event={selectedEvent} />
                 </div>
             </div>

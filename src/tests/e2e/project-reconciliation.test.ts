@@ -233,8 +233,8 @@ test('individual field choices keep both independent edits, work on mobile, and 
         await second.locator('#taskDetailModalCloseBtn').click();
         await second.getByRole('button', { name: 'Resolve', exact: true }).click();
         const dialog = second.locator('#projectReconciliationModal');
-        const title = dialog.locator('fieldset').filter({ has: second.locator('legend').filter({ hasText: '.title' }) });
-        const description = dialog.locator('fieldset').filter({ has: second.locator('legend').filter({ hasText: '.description' }) });
+        const title = dialog.locator('fieldset').filter({ has: second.locator('legend').filter({ hasText: /^Title\b/ }) });
+        const description = dialog.locator('fieldset').filter({ has: second.locator('legend').filter({ hasText: /^Description\b/ }) });
         await title.getByRole('radio', { name: 'Mine', exact: false }).check();
         await description.getByRole('radio', { name: 'External', exact: false }).check();
         await second.screenshot({ path: testInfo.outputPath('reconciliation-desktop.png') });

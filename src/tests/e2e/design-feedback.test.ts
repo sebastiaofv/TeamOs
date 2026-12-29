@@ -114,8 +114,8 @@ test('picker groups products and retains selection, settings and removal', async
     await expect(picker).toBeHidden();
     await page.keyboard.press('Escape');
     await page.locator('#projectPickerBtn').click();
-    await picker.getByRole('button', { name: 'All', exact: true }).click();
-    await expect(page.locator('#projectPickerBtn')).toContainText('All');
+    await picker.getByRole('button', { name: 'All projects', exact: true }).click();
+    await expect(page.locator('#projectPickerBtn')).toContainText('All projects');
     await expect(page.getByRole('button', { name: 'Table', exact: true })).toHaveCount(0);
 });
 

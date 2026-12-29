@@ -56,7 +56,9 @@ export function createPortfolioFileActions({
     }
 
     async function createNewProject(productName = '') {
-        const data = createEmptyProjectData('Untitled Project');
+        const data = createEmptyProjectData('');
+        // Start with an empty title so the user never has to delete placeholder text.
+        data.board.settings.title = '';
         data.extensions.project!.productName = productName;
         const name = useAppStore.getState().activeUserName;
         if (name) data.extensions.project!.members.push({ id: createProjectIdentity('member'), name });

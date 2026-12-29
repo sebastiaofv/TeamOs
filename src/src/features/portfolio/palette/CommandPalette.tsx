@@ -221,11 +221,12 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
                 ))}
             </div>
             <div className="palette-footer">
-                <span><kbd>↑</kbd><kbd>↓</kbd> {t('palette.hintMove')}</span>
-                <span><kbd>Enter</kbd> {t('palette.hintRun')}</span>
-                <span><kbd>Tab</kbd> {t('palette.hintActions')}</span>
-                <span><kbd>⌫</kbd> {t('palette.hintBack')}</span>
-                <span><kbd>Esc</kbd> {t('palette.hintClose')}</span>
+                <span className="palette-keyboard-hint"><kbd>↑</kbd><kbd>↓</kbd> {t('palette.hintMove')}</span>
+                <span className="palette-keyboard-hint"><kbd>Enter</kbd> {t('palette.hintRun')}</span>
+                <span className="palette-keyboard-hint"><kbd>Tab</kbd> {t('palette.hintActions')}</span>
+                <span className="palette-keyboard-hint"><kbd>⌫</kbd> {t('palette.hintBack')}</span>
+                <span className="palette-keyboard-hint"><kbd>Esc</kbd> {t('palette.hintClose')}</span>
+                <span className="palette-touch-hint">{t('palette.touchHint')}</span>
                 <span className="palette-footer-tip">{t('palette.hintCreate')}</span>
             </div>
         </>

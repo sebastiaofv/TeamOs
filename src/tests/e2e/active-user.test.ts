@@ -194,9 +194,9 @@ test('switches Active User from header, keeps Active User when all projects clos
 
   // Remove both projects: Active User stays in header for the session.
   await openProjectPicker(page);
-  await page.locator('.portfolio-chip').filter({ hasText: 'Alpha' }).getByRole('button', { name: 'Remove project' }).click();
+  await page.locator('.portfolio-chip').filter({ hasText: 'Alpha' }).getByRole('button', { name: 'Close project' }).click();
   await openProjectPicker(page);
-  await page.locator('.portfolio-chip').filter({ hasText: 'Beta' }).getByRole('button', { name: 'Remove project' }).click();
+  await page.locator('.portfolio-chip').filter({ hasText: 'Beta' }).getByRole('button', { name: 'Close project' }).click();
   await expect(page.locator('#portfolioEmptyState')).toBeVisible();
   await expect(page.locator('#activeUserBtn')).toContainText('Ana');
 });

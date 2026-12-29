@@ -65,7 +65,7 @@ export type PlannerViewModel = {
 const boardColor = (board: BoardRecord): ProjectColor => board.projectColor || createPortfolioProjectColor(board.colorSeed || 0);
 const boardTitle = (board: BoardRecord): string => board.title || board.fileName;
 
-function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<string>): PlannerBlockView[] {
+function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<string>, ignoreBoardFilters = false): PlannerBlockView[] {
     // A project previewed at an earlier timeline event shows the plan as it was then.
     const timelineView = getSelectedPortfolioTimelineView(state);
     const previewData = (board: BoardRecord): BoardData => (
@@ -80,7 +80,7 @@ function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<
         return getDayPlannerBlocks(data).flatMap((block) => {
             const task = tasks.get(block.taskId);
             if (!task || workitemType(task) !== 'task' || !dates.has(block.date)
-                || !taskMatchesPortfolioFilters(task, { ...DEFAULT_PORTFOLIO_FILTERS, ...state?.portfolioFilters }, data)) return [];
+                || (!ignoreBoardFilters && !taskMatchesPortfolioFilters(task, { ...DEFAULT_PORTFOLIO_FILTERS, ...state?.portfolioFilters }, data))) return [];
             return [{
                 ...block,
                 boardId: board.id,
@@ -101,7 +101,7 @@ function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<
 
 export function buildPortfolioPlannerViewModel(
     state: SelectorState,
-    { today, trayStatuses }: { today: string; trayStatuses: readonly TaskStatus[]; includeParents?: boolean }
+    { today, trayStatuses, ignoreBoardFilters = false }: { today: string; trayStatuses: readonly TaskStatus[]; includeParents?: boolean; ignoreBoardFilters?: boolean }
 ): PlannerViewModel {
     const mode: PlannerMode = state?.portfolioPlannerMode === 'week' ? 'week' : 'day';
     const date = state?.portfolioPlannerDate || today;
@@ -110,7 +110,7 @@ export function buildPortfolioPlannerViewModel(
     const selectedId = state?.selectedPortfolioBoardId || '';
     const boards = selectedId ? allBoards.filter((board) => board.id === selectedId) : allBoards;
 
-    const blocks = buildDayBlocks(state, boards, new Set(dates));
+    const blocks = buildDayBlocks(state, boards, new Set(dates), ignoreBoardFilters);
     const days: PlannerDayView[] = dates.map((day) => {
         const dayBlocks = blocks.filter((block) => block.date === day);
         const layout = layoutPlannerBlocks(dayBlocks);
@@ -126,7 +126,10 @@ export function buildPortfolioPlannerViewModel(
     const plannedKeys = new Set(blocks.map((block) => `${block.boardId}:${block.taskId}`));
     const statusSet = new Set(trayStatuses);
     const groups = new Map<string, PlannerTrayGroup>();
-    (Array.isArray(state?.portfolioVisibleRows) ? state.portfolioVisibleRows : []).forEach((row) => {
+    const sourceRows = ignoreBoardFilters
+        ? (Array.isArray(state?.portfolioTasks) ? state.portfolioTasks : []).filter((row) => !selectedId || row.boardId === selectedId)
+        : (Array.isArray(state?.portfolioVisibleRows) ? state.portfolioVisibleRows : []);
+    sourceRows.forEach((row) => {
         if (workitemType(row.task) !== 'task') return;
         const status = row.task.status;
         const board = allBoards.find((entry) => entry.id === row.boardId);

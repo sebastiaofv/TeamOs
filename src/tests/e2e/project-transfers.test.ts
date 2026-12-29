@@ -85,7 +85,7 @@ test('copy requires a destination, defaults its state, preserves the source and 
     await openProjectPicker(page);
     const group = portfolioBoardChip(page, 'Maintenance').locator('xpath=ancestor::details');
     if (!await group.evaluate(node => (node as HTMLDetailsElement).open)) await group.locator('summary').click();
-    await portfolioBoardChip(page, 'Maintenance').getByRole('button', { name: 'Remove project', exact: true }).click();
+    await portfolioBoardChip(page, 'Maintenance').getByRole('button', { name: 'Close project', exact: true }).click();
     await portfolioCard(page, 'Blocker').click();
     await page.getByRole('tab', { name: 'Relations', exact: true }).click();
     await expect(page.locator('.relation-item-archived')).toContainText('Unavailable');
@@ -179,14 +179,16 @@ test('US-13 fixtures expose explicit mapping, planning removal, preserved commen
     await card.click(); await page.locator('#taskDetailModal').getByLabel('Task actions', { exact: true }).click(); await page.locator('#taskDetailModal').getByRole('menuitem', { name: 'Move to project…' }).click();
     await page.locator('#appMessageSelection').selectOption({ label: 'US-13 · Manutenção' }); await page.locator('#appMessageConfirmBtn').click();
     await page.locator('[data-field="state"]').selectOption({ label: 'Reparação' });
-    await expect(page.locator('#appMessageConfirmBtn')).toBeEnabled();
+    // Associations start unselected until explicitly mapped or removed.
+    await expect(page.locator('#appMessageConfirmBtn')).toBeDisabled();
     await expect(page.locator('.workitem-review')).toContainText('Reparar portão');
-    for (const field of await page.locator('select[data-field]:not([data-field="state"])').all()) await expect(field).toHaveValue('__remove__');
+    for (const field of await page.locator('select[data-field]:not([data-field="state"])').all()) await expect(field).toHaveValue('');
     await expect(page.locator('.workitem-review')).toContainText('29/10/2026 · 09:00–10:00');
     await expect(page.locator('.workitem-review')).toContainText('Exterior');
     await page.locator('[data-field="member-0"]').selectOption({ label: 'Bruno' });
     await page.locator('[data-field="tag-0"]').selectOption({ label: 'maintenance' });
-    for (const select of await page.locator('.transfer-mapping-table select[data-field^="association-"]').all()) await select.selectOption('__remove__');
+    for (const select of await page.locator('select[data-field^="association-"]').all()) await select.selectOption('__remove__');
+    await expect(page.locator('#appMessageConfirmBtn')).toBeEnabled();
     await page.screenshot({ path: testInfo.outputPath('transfer-review.png'), animations: 'disabled' });
     await page.locator('#appMessageConfirmBtn').click(); await answerAppMessage(page, { expectText: 'Transfer saved successfully.' });
     await selectPortfolioBoard(page, 'US-13 · Manutenção'); await portfolioCard(page, 'Reparar portão').click();
@@ -363,7 +365,7 @@ test('creating within a product opens settings with required name and acronym an
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
     expect(await page.evaluate(() => window.__newProjectWrites || [])).toEqual([]);
     // Wait for the deferred native validation before editing the draft.
-    await expect(page.locator('#projectAcronym')).toBeFocused();
+    await expect(page.getByLabel('Project name', { exact: true })).toBeFocused();
     await page.getByLabel('Project name', { exact: true }).fill('Renovation');
     for (const short of ['R', 'RE', 'REN']) {
         await page.locator('#projectAcronym').fill(short);
@@ -430,8 +432,11 @@ test('child associations are grouped and submitted independently with removal de
     await page.locator('#appMessageConfirmBtn').click();
     await expect(page.locator('.workitem-review-row select')).toHaveCount(6);
     for (const field of await page.locator('select[data-field$="state"]').all()) await expect(field).toHaveValue('backlog');
-    for (const field of await page.locator('select[data-field$="tag-0"]').all()) await expect(field).toHaveValue('__remove__');
+    for (const field of await page.locator('select[data-field$="tag-0"]').all()) await expect(field).toHaveValue('');
+    await expect(page.locator('#appMessageConfirmBtn')).toBeDisabled();
+    for (const field of await page.locator('select[data-field$="tag-0"]').all()) await field.selectOption('__remove__');
     await page.locator('.workitem-review-row').filter({ has: page.locator('.workitem-review-title', { hasText: 'Remap child' }) }).getByLabel('Tags', { exact: true }).selectOption('mapped');
+    await expect(page.locator('#appMessageConfirmBtn')).toBeEnabled();
     await page.locator('#appMessageConfirmBtn').click();
     await answerAppMessage(page, { expectText: 'Transfer saved successfully.' });
     const target = await readSavedBoard(page, 'target');

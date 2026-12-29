@@ -16,7 +16,7 @@ async function seed(page: Page, writable = true, testingWorkflow = false) {
 async function move(page: Page, id: number, state: string) {
     await page.keyboard.press('ControlOrMeta+k');
     await page.locator('#commandPaletteInput').fill(`#${id}`);
-    await page.keyboard.press('ArrowDown'); await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
     await page.locator('#commandPaletteInput').fill(state);
     await page.locator('.palette-item').filter({ hasText: new RegExp(`Move to ${state}`, 'i') }).first().click();
 }

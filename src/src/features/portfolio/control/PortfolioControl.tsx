@@ -62,6 +62,7 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     const [page, setPage] = useState(0);
     const [pageSize, setPageSize] = useState(50);
+    const [mobileMode, setMobileMode] = useState<'compact' | 'grid'>('grid');
     const records = useMemo(() => controlRecords(data).filter(record => record.kind === kind), [data, kind]);
     const elements = projectElementOptions(data);
     const label = (key: ControlColumn | string) => key === 'assignees' || key === 'tags' ? t(`task.${key}`) : t(`control.${key}` as TranslationKey);
@@ -148,10 +149,49 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
             </div>
         </div>
         <p className="sr-only" id={hintId}>{t(kind === 'risks' ? 'control.riskRule' : kind === 'deliverables' ? 'control.acceptanceGate' : 'control.selectRecords')}</p>
-        {!shown.length ? <div role="status" className="table-empty control-empty"><p>{t('control.empty')}</p>
-            {(search || active.length > 0) && <button type="button" className="btn" onClick={clearQuery}>{t('control.clear')}</button>}
+        {!shown.length ? <div role="status" className="table-empty control-empty">
+            {records.length === 0 ? (
+                <>
+                    <p>{t(kind === 'risks' ? 'control.emptyRisks' : kind === 'decisions' ? 'control.emptyDecisions' : 'control.emptyDeliverables')}</p>
+                    {readOnly
+                        ? <p className="control-empty-note">{t('control.emptyReadOnly')}</p>
+                        : <button type="button" className="btn btn-primary" onClick={() => open()}><WorkspaceIcon name="plus" size={14} />{t(kind === 'risks' ? 'control.createRisks' : kind === 'decisions' ? 'control.createDecisions' : 'control.createDeliverables')}</button>}
+                </>
+            ) : (
+                <>
+                    <p>{t('control.noMatches')}</p>
+                    {(search || active.length > 0) && <button type="button" className="btn" onClick={clearQuery}>{t('control.clear')}</button>}
+                </>
+            )}
         </div> : <>
-            <div className="table-scroll control-table-scroll" tabIndex={0} role="region" aria-label={t(`control.${kind}`)} aria-describedby={hintId}>
+            <div className="mobile-table-mode-toggle" role="group" aria-label={t(`control.${kind}`)}>
+                <button type="button" className={`btn${mobileMode === 'compact' ? ' active' : ''}`} aria-pressed={mobileMode === 'compact'} onClick={() => setMobileMode('compact')}>{t('table.mobileCompact')}</button>
+                <button type="button" className={`btn${mobileMode === 'grid' ? ' active' : ''}`} aria-pressed={mobileMode === 'grid'} onClick={() => setMobileMode('grid')}>{t('table.mobileGrid')}</button>
+            </div>
+            {mobileMode === 'compact' && (
+                <ul className="mobile-compact-list" aria-label={t(`control.${kind}`)}>
+                    {pageRows.map((record) => {
+                        const isOverdue = Boolean(record.dueDate && record.dueDate < today && controlPending(record));
+                        const riskVal = kind === 'risks' ? controlCellValue(record, 'riskLevel', data) : '';
+                        return (
+                            <li key={`compact:${record.id}`} className="mobile-compact-card" onClick={(event) => { if (!(event.target as HTMLElement).closest('button,input,label')) open(record, event); }}>
+                                <div className="mobile-compact-card-head">
+                                    <input type="checkbox" aria-label={t('task.select', { title: record.title })} checked={selected.has(record.id)} onChange={(event) => toggleSelection([record.id], event.target.checked)} />
+                                    <span className="mobile-compact-id">{record.id}</span>
+                                    {riskVal && <ControlBadge value={riskVal} />}
+                                    <ControlBadge value={record.status} />
+                                </div>
+                                <button type="button" className="table-item-link mobile-compact-title" onClick={(event) => open(record, event)}>{record.title}</button>
+                                <div className="mobile-compact-meta">
+                                    <span>{record.owner || t('board.notAssigned')}</span>
+                                    {record.dueDate && <span className={isOverdue ? 'control-overdue' : undefined}>{formatDate(record.dueDate)}{isOverdue ? ` · ${t('control.overdue')}` : ''}</span>}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+            <div className={`table-scroll control-table-scroll${mobileMode === 'compact' ? ' is-mobile-hidden' : ''}`} tabIndex={0} role="region" aria-label={t(`control.${kind}`)} aria-describedby={hintId}>
                 <table className="workitems-table control-table">
                     <caption className="sr-only">{project} · {t(`control.${kind}`)}</caption>
                     <thead><tr>
@@ -165,9 +205,11 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
                         {columns.map(column => {
                             const value = controlCellValue(record, column, data);
                             const text = cellText(value, column);
-                            return <td key={column} data-column={column}>
+                            const isFactor = column === 'probability' || column === 'impact';
+                            return <td key={column} data-column={column} className={isFactor ? 'control-factor-cell' : undefined}>
                                 {column === 'id' || column === 'title' ? <button className="table-item-link" type="button" title={text} onClick={event => open(record, event)}>{text}</button>
-                                    : ['status', 'probability', 'impact', 'riskLevel'].includes(column) ? <ControlBadge value={value} />
+                                    : ['status', 'riskLevel'].includes(column) ? <ControlBadge value={value} />
+                                    : isFactor ? <span className="control-factor-value" title={text}>{text}</span>
                                     : <span className={`table-cell-text${!value ? ' table-not-defined' : ''}`} title={text}>{text}</span>}
                                 {column === 'dueDate' && record.dueDate && record.dueDate < today && controlPending(record) && <small className="control-overdue">{t('control.overdue')}</small>}
                             </td>;
