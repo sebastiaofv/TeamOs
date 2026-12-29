@@ -49,14 +49,13 @@ export function projectAccessBlockers(
 // Workitem edits stay local and recoverable during a conflict or while the
 // file is unreachable, so only these block them.
 const EDIT_BLOCKERS: readonly ProjectAccessBlocker[] = ['missing', 'noFile', 'reader', 'history', 'transferLocked'];
-// A transfer writes two files and must start from known-current versions. It
-// runs under its own transfer lock, so the lock is checked separately.
-const TRANSFER_BLOCKERS: readonly ProjectAccessBlocker[] = ['missing', 'noFile', 'reader', 'history', 'conflict', 'unreachable'];
-
 export function canEditProjectWorkitems(blockers: readonly ProjectAccessBlocker[]): boolean {
     return !blockers.some((blocker) => EDIT_BLOCKERS.includes(blocker));
 }
 
-export function canTransferProjectFile(blockers: readonly ProjectAccessBlocker[]): boolean {
-    return !blockers.some((blocker) => TRANSFER_BLOCKERS.includes(blocker));
+// The command owns the transfer lock. Only a copy source can be read-only,
+// and even that source must be current both before and after review.
+export function canTransferProjectFile(blockers: readonly ProjectAccessBlocker[], role: 'write' | 'copySource' = 'write'): boolean {
+    return blockers.every((blocker) => blocker === 'transferLocked'
+        || (role === 'copySource' && (blocker === 'noFile' || blocker === 'reader')));
 }

@@ -17,6 +17,8 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
     // the persisted operation (see nextTransferStep), so retries need no session state.
     let preparing = false;
     const writable = (id: string) => canTransferProjectFile(projectAccessBlockers(getState(), id));
+    const eligibleForReview = (id: string, role: 'write' | 'copySource') =>
+        !isTransferLocked(id) && canTransferProjectFile(projectAccessBlockers(getState(), id), role);
     const publish = (boardId: string, data: import('@/domain/types').BoardData) => publishPreparedBoard(boardId, data);
     async function saveCompletedReceipt(destinationId: string, operation: TransferOperation): Promise<boolean> {
         const next = cloneSerializable(getBoardRecord(destinationId)!.data);
@@ -94,9 +96,8 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
             await projectStorage.ensureHistoryLoaded(boardId);
             const source = getBoardRecord(boardId);
             const task = source?.data.board.tasks.find((item) => item.id === taskId);
-            // A copy may come from a read-only file, but never from a stale or historical view of it.
-            const blockers = projectAccessBlockers(getState(), boardId).filter((blocker) => mode === 'move' || (blocker !== 'noFile' && blocker !== 'reader'));
-            if (!source || !task || !canTransferProjectFile(blockers)) throw new TransferError('unavailable');
+            const sourceRole = mode === 'copy' ? 'copySource' : 'write';
+            if (!source || !task || !eligibleForReview(boardId, sourceRole)) throw new TransferError('unavailable');
             const pending = getState().portfolioBoards.flatMap((board) => (board.data.extensions.projectTransfers?.operations || []).filter((operation) => operation.status === 'pending' && (operation.from.permanentId === task.permanentId || operation.to.permanentId === task.permanentId)).map((operation) => ({ board, operation })))[0];
             if (pending) return await resumeUnlocked(pending.board.id, pending.operation.id);
             const children = mode === 'move' ? transferDescendants(source.data, taskId) : [];
@@ -112,7 +113,7 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
             assertWorkitemTransfer(source.data, taskId, mode);
             const destinations = getState().portfolioBoards.filter((board) => board.id !== boardId && sameProduct(source.data, board.data));
             if (!destinations.length) { await alert(t('transfer.noDestination')); return false; }
-            const eligible = destinations.filter((board) => writable(board.id) && !isTransferLocked(board.id));
+            const eligible = destinations.filter((board) => eligibleForReview(board.id, 'write'));
             if (!eligible.length) throw new TransferError('unavailable');
             const destinationId = await choose(t('transfer.destinationHelp', { source: source.title }), eligible.map((board) => ({ value: board.id, label: board.title })), { title: t(`transfer.${mode}`), selectionLabel: t('transfer.destination'), requiredSelection: true });
             if (!destinationId) return false;
@@ -144,7 +145,7 @@ export function createProjectTransferActions(context: BoardMutationContext, chec
             // Watch both files again after the user has reviewed the draft.
             await checkFiles();
             if (getBoardRecord(boardId)?.data !== source.data || getBoardRecord(destinationId)?.data !== destination.data) throw new TransferError('stale');
-            if (!writable(destinationId) || projectAccessBlockers(getState(), boardId).includes('history') || (mode === 'move' && !writable(boardId))) throw new TransferError('unavailable');
+            if (!eligibleForReview(boardId, sourceRole) || !eligibleForReview(destinationId, 'write')) throw new TransferError('unavailable');
             const prepared = prepareProjectTransfer(source, destination, taskId, mode, stateId, mapping, getState().portfolioBoards, undefined, getState().unloadedRelationSources.flatMap((entry) => entry.relations), acceptanceAuthor, childChoices);
             // Validate before publishing: an invalid draft cannot affect either project.
             validateBoardData(prepared.destination);

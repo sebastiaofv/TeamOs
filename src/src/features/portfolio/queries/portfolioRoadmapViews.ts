@@ -1,5 +1,4 @@
-import { gateControlProgress } from '@/domain/projectControl';
-import { phaseDescendants } from '@/domain/phaseTree';
+import { planningCompletion, planningProgress } from '@/domain/planningProgress';
 import { consultSprintParticipation } from '@/domain/workitems';
 import type {
     PortfolioRoadmapViewModel, RoadmapMilestoneMarker, RoadmapPlanningRow, RoadmapWorkScope, RoadmapProjectGroup
@@ -18,7 +17,7 @@ import {
     getRoadmapTaskFieldTasks,
     getRoadmapTimelinePlacement
 } from '@/domain/roadmap';
-import { phaseTreeRows, planningProgress } from '@/domain/phaseTree';
+import { phaseTreeRows } from '@/domain/phaseTree';
 import { milestoneColor } from '@/domain/milestonePresentation';
 
 export function buildPortfolioRoadmapView(state: SelectorState): PortfolioRoadmapViewModel | null {
@@ -36,44 +35,44 @@ export function buildPortfolioRoadmapView(state: SelectorState): PortfolioRoadma
     const historical = Boolean(timelineView?.isPreview);
     const sourceRows = buildPortfolioRowsFromBoardData(state, board, boardData, { canMutate: false, historical });
     const byId = new Map(sourceRows.map((row) => [row.taskId, row]));
-    const scope = (key: string, item: RoadmapItem | null, input: Task[]): RoadmapWorkScope => {
+    const completion = planningCompletion(boardData);
+    const scope = (kind: 'phases' | 'milestones' | 'sprints', key: string, item: RoadmapItem | null, input: Task[]): RoadmapWorkScope => {
         const tasks = [...new Map(input.map((task) => [task.id, task])).values()];
-        const participation = /^sprints?:/.test(key) && item ? consultSprintParticipation(boardData, item.id) : null;
+        const participation = kind === 'sprints' && item ? consultSprintParticipation(boardData, item.id) : null;
         const context = participation?.boardData || boardData;
         const ids = new Set(tasks.map((task) => task.id));
         const scopedTasks = participation ? participation.members.filter((task) => ids.has(task.id)) : tasks;
         const rows = participation
             ? buildSprintRosterRows({ participation, boardData, sourceRows, board, state, scopedTasks, historical, allowMutation: false })
             : tasks.flatMap((task) => byId.get(task.id) ? [byId.get(task.id)!] : []);
-        const progress = participation ? planningProgress(participation.planningMembers.filter((task) => ids.has(task.id)), context, { leavesOnly: false }) : planningProgress(tasks, context);
-        if (item && /^phases?:/.test(key)) progress.percent = gateControlProgress(boardData, 'phases', phaseDescendants(roadmap.phases, item.id), progress.percent);
-        if (item && /^milestones?:/.test(key)) progress.percent = gateControlProgress(boardData, 'milestones', new Set([item.id]), progress.percent);
-        // Count only workitems without children in this scope, so a Story with 3 Tasks counts 3, not 4.
-        const leaves = scopedTasks.filter((task) => !scopedTasks.some((child) => child.parentId === task.id));
-        progress.associated = leaves.length;
+        const progress = item && kind !== 'sprints' ? completion.group(kind, item.id, tasks).progress
+            : participation ? planningProgress(participation.planningMembers.filter((task) => ids.has(task.id)), context, { leavesOnly: false })
+                : planningProgress(tasks, context);
+        // The visible count excludes parents only when their children are in this scope.
+        const parents = new Set(scopedTasks.map((task) => task.parentId));
+        const visibleCount = scopedTasks.filter((task) => !parents.has(task.id)).length;
         return { key, item, boardData: context, participation: participation || undefined, tasks: scopedTasks, rows,
-            visibleCount: leaves.length,
-            progress };
+            visibleCount, progress: { ...progress, associated: visibleCount } };
     };
     function grouped(tasks: Task[], kind: 'sprints' | 'milestones'): RoadmapWorkScope[] {
         const field = kind === 'sprints' ? 'sprintId' : 'milestoneId';
         const groups = new Map<string, Task[]>();
         tasks.forEach((task) => { const id = task[field] || ''; const group = groups.get(id); if (group) group.push(task); else groups.set(id, [task]); });
-        return [...groups].map(([id, members]) => ({ ...scope(`${kind}:${id || 'none'}`, roadmap[kind].find((item) => item.id === id) || null, members), referenceId: id }))
+        return [...groups].map(([id, members]) => ({ ...scope(kind, `${kind}:${id || 'none'}`, roadmap[kind].find((item) => item.id === id) || null, members), referenceId: id }))
             .sort((a, b) => a.item && b.item ? compareRoadmapItemsByDate(a.item, b.item) : a.item ? -1 : b.item ? 1 : 0);
     }
     const tree = phaseTreeRows(roadmap.phases, new Set(roadmap.phases.filter((phase) => isPhaseTreeCollapsed(expanded, phase.id)).map((phase) => phase.id)));
     const phaseRows: RoadmapPlanningRow[] = tree.map(({ item, depth, hasChildren }) => {
         const tasks = getRoadmapTaskFieldTasks(boardData, 'phaseId', item.id);
-        return { ...scope(roadmapWorkAreaKey('phases', item.id), item, tasks), kind: 'phases', depth, hasChildren, treeCollapsed: isPhaseTreeCollapsed(expanded, item.id), expanded: isWorkAreaExpanded(expanded, 'phases', item.id),
-            sprintGroups: [...grouped(tasks, 'sprints'), ...roadmap.sprints.filter((sprint) => sprint.parentId === item.id && !tasks.some((task) => task.sprintId === sprint.id)).map((sprint) => scope(roadmapWorkAreaKey('sprints', sprint.id), sprint, getRoadmapTaskFieldTasks(boardData, 'sprintId', sprint.id)))], milestoneGroups: grouped(tasks, 'milestones') };
+        return { ...scope('phases', roadmapWorkAreaKey('phases', item.id), item, tasks), kind: 'phases', depth, hasChildren, treeCollapsed: isPhaseTreeCollapsed(expanded, item.id), expanded: isWorkAreaExpanded(expanded, 'phases', item.id),
+            sprintGroups: [...grouped(tasks, 'sprints'), ...roadmap.sprints.filter((sprint) => sprint.parentId === item.id && !tasks.some((task) => task.sprintId === sprint.id)).map((sprint) => scope('sprints', roadmapWorkAreaKey('sprints', sprint.id), sprint, getRoadmapTaskFieldTasks(boardData, 'sprintId', sprint.id)))], milestoneGroups: grouped(tasks, 'milestones') };
     });
     // Every Sprint gets its own row, including those nested in a Phase, so its
     // lifecycle actions (Edit, Start, Finish) are always reachable.
-    const sprintRows: RoadmapPlanningRow[] = [...roadmap.sprints].sort(compareRoadmapItemsByDate).map((item) => ({ ...scope(roadmapWorkAreaKey('sprints', item.id), item, getRoadmapTaskFieldTasks(boardData, 'sprintId', item.id)),
+    const sprintRows: RoadmapPlanningRow[] = [...roadmap.sprints].sort(compareRoadmapItemsByDate).map((item) => ({ ...scope('sprints', roadmapWorkAreaKey('sprints', item.id), item, getRoadmapTaskFieldTasks(boardData, 'sprintId', item.id)),
         kind: 'sprints', depth: 0, hasChildren: false, treeCollapsed: false, expanded: isWorkAreaExpanded(expanded, 'sprints', item.id), sprintGroups: [], milestoneGroups: [] }));
     const milestones: RoadmapMilestoneMarker[] = roadmap.milestones.map((item, index) => ({ ...item, color: milestoneColor(item, index) })).sort(compareRoadmapItemsByDate).map((item) => {
-        return { ...scope(`milestone:${item.id}`, item, getRoadmapTaskFieldTasks(boardData, 'milestoneId', item.id)), position: getRoadmapTimelinePlacement(item, range)?.point || 0 };
+        return { ...scope('milestones', `milestone:${item.id}`, item, getRoadmapTaskFieldTasks(boardData, 'milestoneId', item.id)), position: getRoadmapTimelinePlacement(item, range)?.point || 0 };
     });
     const deepest = Math.max(0, ...phaseTreeRows(roadmap.phases).map((row) => row.depth));
     const longest = Math.max(0, ...[...roadmap.phases, ...roadmap.sprints].map((item) => item.title.length));

@@ -1,15 +1,9 @@
 import { DashboardActivity, type DashboardInspect, type DashboardSelection } from './DashboardActivity';
 import { isActivityWidget } from '@/domain/dashboardActivityLayout';
 import { formatDate } from '@/domain/dates';
-import { Fragment, useMemo } from 'react';
-import type { BoardData, RoadmapItem } from '@/domain/types';
-import { dashboardControl, dashboardEpics, dashboardMetrics, dashboardStatistics, dashboardTasks, type DashboardSection } from '@/domain/dashboardReport';
-import {
-    getCachedDashboardOverviewActivity,
-    getCachedDashboardOverviewMilestones,
-    getCachedDashboardOverviewPlanning,
-    getCachedDashboardOverviewSprints
-} from '@/features/portfolio/queries/portfolioDashboardViews';
+import { Fragment } from 'react';
+import type { RoadmapItem } from '@/domain/types';
+import type { DashboardOverviewReport } from '@/features/portfolio/queries/portfolioDashboardViews';
 import { riskLevel } from '@/domain/projectControl';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { ControlBadge } from '@/features/portfolio/control/ControlBadge';
@@ -18,30 +12,22 @@ import { portfolioActions as actions } from '@/features/portfolio/commands/portf
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { useI18n } from '@/shared/i18n';
 
-type Props = { historyEventIndex?: number; dependencyBlockedIds: ReadonlySet<number>; boardId: string; data: BoardData; source: BoardData; start: string; end: string; visible: DashboardSection[]; selection: DashboardSelection; onSelect: (selection: DashboardSelection) => void; inspect: DashboardInspect; openRoadmap: (kind: 'phases' | 'milestones' | 'sprints', item: RoadmapItem) => void };
+type Props = {
+    report: DashboardOverviewReport;
+    boardId: string;
+    selection: DashboardSelection;
+    onSelect: (selection: DashboardSelection) => void;
+    inspect: DashboardInspect;
+    openRoadmap: (kind: 'phases' | 'milestones' | 'sprints', item: RoadmapItem) => void;
+};
+
 function Progress({ value, label }: { value: number | null; label: string }) {
     return <progress className={`dashboard-progress${value === 100 ? ' dashboard-progress-completed' : ''}`} max={100} value={value ?? 0} aria-label={label} />;
 }
 
-export function DashboardOverview({ historyEventIndex, dependencyBlockedIds, boardId, data, source, start, end, visible, selection, onSelect, inspect, openRoadmap }: Props) {
+export function DashboardOverview({ report, boardId, selection, onSelect, inspect, openRoadmap }: Props) {
     const { t, language } = useI18n();
-    const planning = useMemo(() => getCachedDashboardOverviewPlanning(data, end), [data, end]);
-    const { metrics, statistics, epics } = useMemo(() => {
-        const tasks = dashboardTasks(data);
-        const metrics = dashboardMetrics(data, tasks, end, dependencyBlockedIds);
-        const statistics = dashboardStatistics(data, '');
-        return { metrics, statistics, epics: dashboardEpics(data) };
-    }, [data, end, dependencyBlockedIds]);
-    // History replay depends on the project and report date, independently of dependency blocks.
-    const milestones = useMemo(() => getCachedDashboardOverviewMilestones(data, end, planning.milestones), [data, end, planning.milestones]);
-    const sprints = useMemo(() => getCachedDashboardOverviewSprints(data, end, start), [data, end, start]);
-    const controls = useMemo(() => dashboardControl(data, '', start, end), [data, start, end]);
-    const hasActivityWidget = visible.some(isActivityWidget);
-    // Compute period activity once and share it across all visible Activity widgets.
-    const activity = useMemo(
-        () => hasActivityWidget ? getCachedDashboardOverviewActivity(source, data, start, end) : undefined,
-        [hasActivityWidget, source, data, start, end]
-    );
+    const { historyEventIndex, data, source, visible, planning, metrics, statistics, epics, milestones, sprints, controls, activity } = report;
     const percent = (value: number | null) => value === null ? t('dashboard.na') : `${new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(value)}%`;
     const situation = (value: 'overdue' | 'late' | 'onTarget' | 'completed') => <span className={`dashboard-badge dashboard-situation-${value}`}>{t(`dashboard.${value}`)}</span>;
     const legend = [...new Map(statistics.flatMap((group) => group.states.map((state) => [state.id, state] as const))).values()];
@@ -114,7 +100,7 @@ export function DashboardOverview({ historyEventIndex, dependencyBlockedIds, boa
                 </div>
             </article>;
         })}</div><div className="dashboard-state-legend">{legend.map((state) => <span key={state.id}><span className="dashboard-dot" style={{ background: state.color }} />{t(`workflow.${state.category}`)}</span>)}</div></section>}
-    {isActivityWidget(widget) && <DashboardActivity historyEventIndex={historyEventIndex} boardId={boardId} data={data} source={source} start={start} end={end} visible={[widget]} order={[widget]} selection={selection} onSelect={onSelect} activity={activity} />}
+    {activity && isActivityWidget(widget) && <DashboardActivity historyEventIndex={historyEventIndex} boardId={boardId} data={data} source={source} widget={widget} selection={selection} onSelect={onSelect} activity={activity} />}
         {(['openRisks', 'deliverables', 'decisions'] as const).filter((key) => widget === key).map((key) => {
             const records = controls[key === 'openRisks' ? 'risks' : key];
             return <section className="dashboard-panel dashboard-third" key={key} data-dashboard-section={key}><h3><WorkspaceIcon name="control" />{t(`dashboard.section.${key}`)}</h3>{!records.length ? <p>{t('dashboard.noControlRecords')}</p> : <ul className="dashboard-control-list dashboard-widget-list" aria-label={t(`dashboard.section.${key}`)}>{records.map(record => {

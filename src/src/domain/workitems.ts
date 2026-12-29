@@ -40,13 +40,13 @@ export function eligibleSprint(data: BoardData, id: string): boolean {
     const sprint = data.extensions.roadmap?.sprints.find((item) => item.id === id);
     return Boolean(sprint && getSprintStatus(sprint, todayLocalIsoDate()) !== 'done' && !data.extensions.sprintResults?.closures.some((closure) => closure.sprintId === id));
 }
-export function effectivePlanning(data: BoardData, task: Task, field: 'phaseId' | 'milestoneId'): string {
+export function effectivePlanning(data: BoardData, task: Task, field: 'phaseId' | 'milestoneId', byId?: ReadonlyMap<number, Task>): string {
     const seen = new Set<number>(); let current: Task | undefined = task;
     while (current && !seen.has(current.id)) {
         seen.add(current.id);
         const mode = field === 'phaseId' ? current.phaseMode : current.milestoneMode;
         if (mode !== 'inherit') return mode === 'none' ? '' : current[field] || '';
-        current = parentOf(data, current);
+        current = byId && current.parentId != null ? byId.get(current.parentId) : parentOf(data, current);
     }
     return '';
 }

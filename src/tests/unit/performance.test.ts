@@ -3,14 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '@/domain/board';
 import { normalizeTask } from '@/domain/task';
+import { referenceFor } from '@/domain/permanentRelations';
 import { ensureBoardTimelineBaseline, getBoardTimelineData, reconstructBoardStateFromTimeline } from '@/domain/timeline';
 import { dashboardHistorySummary, dashboardMetrics, dashboardMilestones, dashboardPeriodWorkitems, dashboardTasks } from '@/domain/dashboardReport';
-import {
-    getCachedDashboardOverviewActivity,
-    getCachedDashboardOverviewMilestones,
-    getCachedDashboardOverviewPlanning,
-    getCachedDashboardOverviewSprints
-} from '@/features/portfolio/queries/portfolioDashboardViews';
+import { buildPortfolioDashboardContext } from '@/features/portfolio/queries/portfolioDashboardViews';
 import { iterateBoardTimeline } from '@/domain/timeline';
 
 function fullReplayHistory(data: BoardData, phaseId: string, from: string, to: string) {
@@ -147,28 +143,66 @@ describe('performance regressions', () => {
         expect(() => getWorkflow(data)).toThrow();
     });
 
-    it('reuses cached dashboard overview projections for an unchanged BoardData and refreshes on new snapshots', () => {
-        const data: BoardData = serializeBoardDataFromObject(JSON.parse(readFileSync('tests/fixtures/manual/us-9-sections.board.json', 'utf8')));
-        const planning1 = getCachedDashboardOverviewPlanning(data, '2026-11-04');
-        const planning2 = getCachedDashboardOverviewPlanning(data, '2026-11-04');
-        expect(planning2).toBe(planning1);
+    it('reuses overview results for the same live or historical project and respects the selected event and period', () => {
+        const data = serializeBoardDataFromObject(JSON.parse(readFileSync('tests/fixtures/manual/us-9-sections.board.json', 'utf8')));
+        const read = (eventIndex: number | null, from = '2026-10-24', board = data) => buildPortfolioDashboardContext({
+            selectedPortfolioBoardId: 'p',
+            portfolioBoards: [fromPartial({ id: 'p', data: board })],
+            portfolioTimelineSelection: { boardId: 'p', eventIndex }
+        }, { from, to: '', today: '2026-11-04', tab: 'overview' });
 
-        const milestones1 = getCachedDashboardOverviewMilestones(data, '2026-11-04', planning1.milestones);
-        const milestones2 = getCachedDashboardOverviewMilestones(data, '2026-11-04', planning1.milestones);
-        expect(milestones2).toBe(milestones1);
-        expect(milestones1).toEqual(dashboardMilestones(data, '2026-11-04', planning1.milestones));
+        for (const index of [null, 9]) {
+            const first = read(index);
+            const again = read(index);
+            expect(again.sourceData === first.sourceData).toBe(true);
+            const report = first.overview!;
+            expect(report.milestones).toEqual(dashboardMilestones(report.data, first.end));
+            expect(again.overview!.milestones).toBe(report.milestones);
+            expect(again.overview!.sprints).toBe(report.sprints);
+            expect(again.overview!.activity).toBe(report.activity);
+            const shorter = read(index, '2026-10-29').overview!;
+            expect(shorter.planning).toBe(report.planning);
+            expect(shorter.activity).not.toBe(report.activity);
+            expect(shorter.activity!.period).toEqual(dashboardPeriodWorkitems(report.source, report.data, '', '2026-10-29', first.end));
+            const refreshed = read(index, '2026-10-24', structuredClone(data)).overview!;
+            expect(refreshed.planning).not.toBe(report.planning);
+        }
+        // Two events on the same UTC day must have distinct history prefixes.
+        expect(read(9).sourceData!.extensions.timeline!.events).toHaveLength(10);
+        expect(read(10).sourceData!.extensions.timeline!.events).toHaveLength(11);
+    });
 
-        const sprints1 = getCachedDashboardOverviewSprints(data, '2026-11-04', '2026-10-28');
-        const sprints2 = getCachedDashboardOverviewSprints(data, '2026-11-04', '2026-10-28');
-        expect(sprints2).toBe(sprints1);
+    it('refreshes cross-project blockers while reusing the selected project’s planning report', () => {
+        const project = (id: string) => {
+            const data = createEmptyProjectData(id);
+            data.board.tasks = [normalizeTask({ id: 1, title: id, permanentId: id, status: 'backlog' })];
+            return fromPartial<BoardRecord>({ id, data });
+        };
+        const target = project('target');
+        const source = project('source');
+        target.data.extensions.permanentRelations = { version: 1, relations: [{
+            kind: 'blocks', source: referenceFor(source, source.data.board.tasks[0]), target: referenceFor(target, target.data.board.tasks[0])
+        }] };
+        const read = (other: BoardRecord) => buildPortfolioDashboardContext({
+            selectedPortfolioBoardId: target.id, portfolioBoards: [target, other]
+        }, { tab: 'overview', today: '2026-11-10', from: '', to: '' }).overview!;
+        const before = read(source);
+        expect(before.metrics.blocked).toHaveLength(1);
+        const finished = structuredClone(source);
+        finished.data.board.tasks[0].status = 'done';
+        const after = read(finished);
+        expect(after.planning).toBe(before.planning);
+        expect(after.metrics.blocked).toHaveLength(0);
+    });
 
-        const activity1 = getCachedDashboardOverviewActivity(data, data, '2026-10-24', '2026-10-30');
-        const activity2 = getCachedDashboardOverviewActivity(data, data, '2026-10-24', '2026-10-30');
-        expect(activity2).toBe(activity1);
-        expect(activity1.period).toEqual(dashboardPeriodWorkitems(data, data, '', '2026-10-24', '2026-10-30'));
-
-        const next = structuredClone(data);
-        expect(getCachedDashboardOverviewPlanning(next, '2026-11-04')).not.toBe(planning1);
-        expect(getCachedDashboardOverviewActivity(next, next, '2026-10-24', '2026-10-30')).not.toBe(activity1);
+    it('skips activity for hidden widgets and skips the overview on Sprint Analytics', () => {
+        const state = { selectedPortfolioBoardId: 'p', portfolioBoards: [fromPartial<BoardRecord>({ id: 'p', data: historyFixture(3) })] };
+        const dates = { from: '', to: '', today: '2026-11-10' };
+        const report = buildPortfolioDashboardContext(state, {
+            ...dates, tab: 'overview', localLayout: { version: 2, order: ['projectProgress'], hidden: [] }
+        }).overview!;
+        expect(report.visible).toEqual(['projectProgress']);
+        expect(report.activity).toBeUndefined();
+        expect(buildPortfolioDashboardContext(state, { ...dates, tab: 'sprintAnalytics' }).overview).toBeNull();
     });
 });

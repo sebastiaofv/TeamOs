@@ -6,7 +6,7 @@ import { normalizeTask } from '@/domain/task';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '@/domain/serialize';
 import { hiddenBoardStates, setBoardColumnVisibility } from '@/domain/boardView';
 import { applyStoryAutomation, validateAutomation, workitemProgress } from '@/domain/workitems';
-import { planningProgress } from '@/domain/phaseTree';
+import { planningProgress } from '@/domain/planningProgress';
 import { createAppStore } from '@/features/portfolio/state/store';
 import { createPortfolioMutationActions } from '@/features/portfolio/commands/portfolioCommands';
 import { buildPortfolioTasks } from '@/features/portfolio/queries/portfolioRowViews';

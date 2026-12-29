@@ -31,6 +31,8 @@ for (const width of [1840, 390]) test(`historical Sprint summaries and Burndown 
         ['sprint-2', 12, 2, '2026-09-28', '2026-10-09']
     ] as const) {
         await selector.selectOption(id);
+        // The first selection also loads the example project's deferred history.
+        await expect(chart).toBeVisible({ timeout: 10_000 });
         await expect(page.locator('[data-sprint-summary="duration"] strong')).toHaveText('9');
         await expect(page.locator('[data-sprint-summary="planned"] strong')).toHaveText(String(planned));
         await page.locator(`[data-burndown-date="${start}"]`).focus();

@@ -11,7 +11,7 @@ import { visibleComments } from '../../src/domain/comments';
 import { allSprintAnalytics } from '../../src/domain/sprintAnalytics';
 import { sprintBurndown } from '../../src/domain/sprintBurndown';
 import { businessDaysBetween } from '../../src/domain/businessDays';
-import { planningProgress } from '../../src/domain/phaseTree';
+import { planningProgress } from '../../src/domain/planningProgress';
 import { getRoadmapTaskFieldTasks } from '../../src/domain/roadmap';
 
 const root = '../test-board/teamos-development';

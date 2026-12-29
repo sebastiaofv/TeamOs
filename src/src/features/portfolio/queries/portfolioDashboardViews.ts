@@ -1,137 +1,110 @@
-// Dashboard view-model query seam: resolves live vs. historical snapshot,
-// cross-project dependency blockers, active phase scope, and timeline context
-// so PortfolioDashboard and DashboardOverview stay thin presentation modules.
-// Also owns WeakMap-keyed memoization over immutable store BoardData objects so
-// alternating views or Dashboard tabs reuses derived reports without leaking
-// memory or mutating domain purity.
-
+import { dashboardActivityLayout, isActivityWidget, type DashboardActivityLayout } from '@/domain/dashboardActivityLayout';
 import {
-    dashboardActiveSprints,
-    dashboardInProgress,
-    dashboardMilestones,
-    dashboardOverviewPlanning,
-    dashboardPeriodWorkitems,
-    dashboardSnapshot
+    dashboardActiveSprints, dashboardControl, dashboardEpics, dashboardInProgress,
+    dashboardMetrics, dashboardMilestones, dashboardOverviewPlanning, dashboardPeriodWorkitems,
+    dashboardSnapshot, dashboardStatistics, dashboardTasks
 } from '@/domain/dashboardReport';
 import { permanentBlockedIds } from '@/domain/permanentRelations';
+import { reconstructBoardStateFromTimeline } from '@/domain/timeline';
 import type { BoardData } from '@/domain/types';
+import { withWorkflowReadCache } from '@/domain/workflow';
 import type { SelectorState } from './portfolioRowViews';
-import { getSelectedPortfolioTimelineView, type PortfolioTimelineSelectionView } from './portfolioTimelineViews';
+import { getSelectedPortfolioTimeline } from './portfolioTimelineViews';
 
+// Each immutable store board owns a bounded set of projections. Replacing the
+// board on edit, reload or history hydration invalidates its whole preview tree.
 const MAX_CACHE_ENTRIES_PER_BOARD = 12;
-function memoByBoard<T>(cache: WeakMap<BoardData, Map<string, T>>, data: BoardData, key: string, compute: () => T): T {
-    let entries = cache.get(data);
-    if (!entries) {
-        entries = new Map();
-        cache.set(data, entries);
-    }
-    if (entries.has(key)) return entries.get(key)!;
-    if (entries.size >= MAX_CACHE_ENTRIES_PER_BOARD) entries.clear();
-    const value = compute();
-    entries.set(key, value);
-    return value;
+function cachedProjection<Keys extends (string | number)[], Result>(compute: (data: BoardData, ...keys: Keys) => Result) {
+    const cache = new WeakMap<BoardData, Map<string, Result>>();
+    return (data: BoardData, ...keys: Keys) => {
+        let entries = cache.get(data);
+        if (!entries) {
+            entries = new Map();
+            cache.set(data, entries);
+        }
+        const key = keys.join('\u0000');
+        if (entries.has(key)) return entries.get(key)!;
+        const result = compute(data, ...keys);
+        if (entries.size >= MAX_CACHE_ENTRIES_PER_BOARD) entries.clear();
+        entries.set(key, result);
+        return result;
+    };
 }
 
-const snapshotCache = new WeakMap<BoardData, Map<string, ReturnType<typeof dashboardSnapshot>>>();
-const planningCache = new WeakMap<BoardData, Map<string, ReturnType<typeof dashboardOverviewPlanning>>>();
-const milestonesCache = new WeakMap<BoardData, Map<string, ReturnType<typeof dashboardMilestones>>>();
-const sprintsCache = new WeakMap<BoardData, Map<string, ReturnType<typeof dashboardActiveSprints>>>();
-const activityCache = new WeakMap<BoardData, WeakMap<BoardData, Map<string, DashboardOverviewActivity>>>();
+const previewAt = cachedProjection((data, index: number) => {
+    const projected = reconstructBoardStateFromTimeline(data, index);
+    const timeline = data.extensions.timeline!;
+    return {
+        ...projected,
+        extensions: { ...projected.extensions, timeline: { ...timeline, events: timeline.events.slice(0, index + 1) } }
+    };
+});
 
-export type DashboardOverviewActivity = {
-    period: ReturnType<typeof dashboardPeriodWorkitems>;
-    current: ReturnType<typeof dashboardInProgress>;
-};
-
-export function getCachedDashboardOverviewPlanning(data: BoardData, end: string) {
-    return memoByBoard(planningCache, data, end, () => dashboardOverviewPlanning(data, '', end));
-}
-
-export function getCachedDashboardOverviewMilestones(
-    data: BoardData,
-    end: string,
-    milestones: ReturnType<typeof dashboardOverviewPlanning>['milestones']
-) {
-    return memoByBoard(milestonesCache, data, end, () => dashboardMilestones(data, end, milestones));
-}
-
-export function getCachedDashboardOverviewSprints(data: BoardData, end: string, start: string) {
-    return memoByBoard(sprintsCache, data, `${start}\u0000${end}`, () => dashboardActiveSprints(data, end, start));
-}
-
-export function getCachedDashboardOverviewActivity(source: BoardData, data: BoardData, start: string, end: string): DashboardOverviewActivity {
-    let byEndData = activityCache.get(source);
-    if (!byEndData) {
-        byEndData = new WeakMap();
-        activityCache.set(source, byEndData);
-    }
-    return memoByBoard(byEndData, data, `${start}\u0000${end}`, () => ({
+// The activity period needs both the complete source prefix and the
+// report-end snapshot. Keep its lazy cache with that exact pair.
+const snapshotAt = cachedProjection((source, end: string, referenceDate: string) => {
+    const snapshot = dashboardSnapshot(source, end, referenceDate);
+    if (!snapshot) return null;
+    const activity = cachedProjection((data, start: string) => ({
         period: dashboardPeriodWorkitems(source, data, '', start, end),
         current: dashboardInProgress(data)
     }));
-}
+    return { ...snapshot, activityFrom: (start: string) => activity(snapshot.data, start) };
+});
 
-export type PortfolioDashboardContext = {
-    timeline: PortfolioTimelineSelectionView | null;
-    historyUnavailable: boolean;
-    sourceData: BoardData | null;
-    referenceDate: string;
-    end: string;
-    invalidPeriod: boolean;
-    snapshot: { data: BoardData; index: number | null } | null;
-    displayData: BoardData | undefined;
-    activePhase: string;
-    dependencyBlockedIds: ReadonlySet<number>;
+const overviewAt = cachedProjection((data, end: string) => {
+    const planning = dashboardOverviewPlanning(data, '', end);
+    return {
+        planning,
+        milestones: dashboardMilestones(data, end, planning.milestones),
+        statistics: dashboardStatistics(data, ''),
+        epics: dashboardEpics(data)
+    };
+});
+const periodOverview = cachedProjection((data, start: string, end: string) => ({
+    sprints: dashboardActiveSprints(data, end, start),
+    controls: dashboardControl(data, '', start, end)
+}));
+
+export type DashboardOverviewReport = NonNullable<ReturnType<typeof buildPortfolioDashboardContext>['overview']>;
+export type DashboardOverviewActivity = NonNullable<DashboardOverviewReport['activity']>;
+
+type DashboardOptions = {
+    from: string;
+    to: string;
+    today: string;
+    tab: 'overview' | 'sprintAnalytics';
+    localLayout?: DashboardActivityLayout | null;
 };
 
-export function buildPortfolioDashboardContext(
-    state: SelectorState,
-    { boardId, from, to, phaseId, today }: { boardId: string; from: string; to: string; phaseId: string; today: string }
-): PortfolioDashboardContext {
-    const timeline = getSelectedPortfolioTimelineView(state);
+export function buildPortfolioDashboardContext(state: SelectorState, { from, to, today, tab, localLayout }: DashboardOptions) {
+    const timeline = getSelectedPortfolioTimeline(state);
     const board = timeline?.boardRecord;
     const historyUnavailable = Boolean(timeline?.isPreview && !timeline.timeline?.events[0]?.snapshot?.board);
-    const sourceData = historyUnavailable
-        ? null
-        : (timeline?.isPreview && timeline.projectedBoard && timeline.timeline
-            ? {
-                ...timeline.projectedBoard,
-                extensions: {
-                    ...timeline.projectedBoard.extensions,
-                    timeline: { ...timeline.timeline, events: timeline.timeline.events.slice(0, timeline.selectedIndex! + 1) }
-                }
-            }
-            : (board?.data || null));
-
+    const sourceData = !board || historyUnavailable ? null
+        : timeline?.isPreview ? previewAt(board.data, timeline.selectedIndex!) : board.data;
     const referenceDate = timeline?.isPreview ? timeline.selectedEvent!.at.slice(0, 10) : today;
     const end = to || referenceDate;
     const invalidPeriod = from > end;
-    const snapshot = sourceData && !invalidPeriod
-        ? memoByBoard(snapshotCache, sourceData, `${end}\u0000${referenceDate}`, () => dashboardSnapshot(sourceData, end, referenceDate))
-        : null;
-    const displayData = snapshot?.data;
-    const historicalContext = Boolean(timeline?.isPreview || end < today);
-    const dependencyBlockedIds = displayData
-        ? permanentBlockedIds(
-            displayData,
-            historicalContext
-                ? [{ id: boardId, data: displayData }]
-                : (state?.portfolioBoards || []).map((project) => project.id === boardId ? { ...project, data: displayData } : project),
-            historicalContext ? [] : (state?.unloadedRelationSources || []).flatMap((entry) => entry.relations)
-        )
-        : new Set<number>();
-    const activePhase = displayData?.extensions.roadmap?.phases.some((phase) => phase.id === phaseId) ? phaseId : '';
+    const layout = localLayout ?? dashboardActivityLayout(board?.data.extensions.dashboardActivity);
+    const snapshot = sourceData && tab === 'overview' && !invalidPeriod ? snapshotAt(sourceData, end, referenceDate) : null;
+    const overview = board && sourceData && snapshot ? withWorkflowReadCache(() => {
+        const { data } = snapshot;
+        const visible = layout.order.filter((key) => !layout.hidden.includes(key));
+        // Other projects can change without invalidating this project's history.
+        const historical = timeline?.isPreview || end < today;
+        const blocked = permanentBlockedIds(data,
+            historical ? [{ id: board.id, data }] : (state?.portfolioBoards || []).map((project) =>
+                project.id === board.id ? { ...project, data } : project),
+            historical ? [] : (state?.unloadedRelationSources || []).flatMap((entry) => entry.relations));
+        return {
+            data, source: sourceData, visible, historyEventIndex: snapshot.index ?? undefined,
+            metrics: dashboardMetrics(data, dashboardTasks(data), end, blocked),
+            ...overviewAt(data, end),
+            ...periodOverview(data, from, end),
+            activity: visible.some(isActivityWidget) ? snapshot.activityFrom(from) : undefined
+        };
+    }) : null;
 
-    return {
-        timeline,
-        historyUnavailable,
-        sourceData,
-        referenceDate,
-        end,
-        invalidPeriod,
-        snapshot,
-        displayData,
-        activePhase,
-        dependencyBlockedIds
-    };
+    return { timeline, historyUnavailable, sourceData, referenceDate, end, invalidPeriod, layout, overview };
 }

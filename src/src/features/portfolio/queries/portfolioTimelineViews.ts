@@ -48,7 +48,8 @@ export function getPortfolioBulkTaskIds(state: SelectorState, boardId: string): 
         .filter((taskId) => taskIds.has(Number(taskId)));
 }
 
-export function getSelectedPortfolioTimelineView(state: SelectorState): PortfolioTimelineSelectionView | null {
+// Reading the selection alone must not trigger a replay.
+export function getSelectedPortfolioTimeline(state: SelectorState): Omit<PortfolioTimelineSelectionView, 'projectedBoard'> | null {
     const boardId = state?.selectedPortfolioBoardId || '';
     if (!boardId) return null;
 
@@ -62,8 +63,7 @@ export function getSelectedPortfolioTimelineView(state: SelectorState): Portfoli
             timeline: null,
             selectedIndex: null,
             selectedEvent: null,
-            isPreview: false,
-            projectedBoard: null
+            isPreview: false
         };
     }
 
@@ -73,13 +73,21 @@ export function getSelectedPortfolioTimelineView(state: SelectorState): Portfoli
         timeline,
         selectedIndex,
         selectedEvent: timeline.events[selectedIndex] || null,
-        isPreview: selectedIndex < timeline.events.length - 1,
-        projectedBoard: selectedIndex === timeline.events.length - 1 ? boardRecord.data : reconstructBoardStateFromTimeline(boardRecord.data, selectedIndex)
+        isPreview: selectedIndex < timeline.events.length - 1
     };
 }
 
+export function getSelectedPortfolioTimelineView(state: SelectorState): PortfolioTimelineSelectionView | null {
+    const selection = getSelectedPortfolioTimeline(state);
+    if (!selection) return null;
+    const { boardRecord, selectedIndex, isPreview } = selection;
+    const projectedBoard = selectedIndex === null ? null
+        : isPreview ? reconstructBoardStateFromTimeline(boardRecord.data, selectedIndex) : boardRecord.data;
+    return { ...selection, projectedBoard };
+}
+
 export function buildPortfolioTimelineViewModel(state: SelectorState): PortfolioTimelineViewModel | null {
-    const timelineView = getSelectedPortfolioTimelineView(state);
+    const timelineView = getSelectedPortfolioTimeline(state);
     if (!timelineView?.boardRecord) return null;
     return {
         boardId: timelineView.boardRecord.id,
