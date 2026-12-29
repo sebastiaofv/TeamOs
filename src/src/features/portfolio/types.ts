@@ -21,7 +21,7 @@ import type {
     TimelineExtension
 } from '@/domain/types';
 import type { BoardFileHandle } from '@/infrastructure/browser/types';
-import type { PlanningProgress } from '@/domain/phaseTree';
+import type { PlanningProgress } from '@/domain/planningProgress';
 import type { TaskHistoryProjection } from '@/domain/taskHistory';
 
 export type { DraftMessage, TaskDraft, TaskEditorFields } from '@/domain/types';

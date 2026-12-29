@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '../../src/domain/serialize';
-import { ASSESSMENTS, controlRecords, deleteControlRecord, gateControlProgress, newControlRecord, parseProjectControl, removeDeletedControlLinks, riskLevel, saveControlRecord, type ControlRecord } from '../../src/domain/projectControl';
+import { ASSESSMENTS, controlRecords, deleteControlRecord, newControlRecord, parseProjectControl, removeDeletedControlLinks, riskLevel, saveControlRecord, type ControlRecord } from '../../src/domain/projectControl';
+import { planningCompletion } from '../../src/domain/planningProgress';
 import { appendTimelineEvent, ensureBoardTimelineBaseline, reconstructBoardStateFromTimeline } from '../../src/domain/timeline';
 import { applyProjectSettings } from '../../src/domain/projectData';
 import { dashboardControl, dashboardOverviewPlanning } from '../../src/domain/dashboardReport';
@@ -167,17 +168,19 @@ describe('Project Control persistence and lifecycle', () => {
     });
     it('caps only completion and restores it after explicit acceptance; cancelled deliverables also require acceptance or unlinking', () => {
         const data = fixture();
-        expect(gateControlProgress(data, 'phases', new Set(['build']), 100)).toBe(99);
-        expect(gateControlProgress(data, 'milestones', new Set(['release']), 100)).toBe(99);
-        expect(gateControlProgress(data, 'phases', new Set(['build']), 63)).toBe(63);
-        expect(gateControlProgress(data, 'phases', new Set(['build']), null)).toBeNull();
-        expect(gateControlProgress(data, 'milestones', new Set(['independent']), 100)).toBe(100);
+        const percent = (kind: 'phases' | 'milestones', id: string, tasks = data.board.tasks) =>
+            planningCompletion(data).group(kind, id, tasks).progress.percent;
+        expect(percent('phases', 'build')).toBe(99);
+        expect(percent('milestones', 'release')).toBe(99);
+        expect(percent('phases', 'build', [data.board.tasks[0], { ...data.board.tasks[1], status: 'doing' }])).toBe(50);
+        expect(percent('phases', 'build', [])).toBeNull();
+        expect(percent('milestones', 'independent')).toBe(100);
         const deliverable = controlRecords(data).find((item) => item.id === 'ATL-DL-6')!;
         expect(() => saveControlRecord(data, { ...deliverable, status: 'accepted' }, 'Ana')).toThrow(/dates/);
         saveControlRecord(data, { ...deliverable, status: 'accepted', acceptedDate: '2026-10-31' }, 'Ana');
-        expect(gateControlProgress(data, 'phases', new Set(['build']), 100)).toBe(100);
+        expect(percent('phases', 'build')).toBe(100);
         saveControlRecord(data, { ...controlRecords(data).find((item) => item.id === 'ATL-DL-6')!, status: 'cancelled' }, 'Ana');
-        expect(gateControlProgress(data, 'phases', new Set(['build']), 100)).toBe(99);
+        expect(percent('phases', 'build')).toBe(99);
     });
     it('does not reuse IDs after a timeline restore to before record creation', () => {
         const data = createEmptyProjectData('Restore'); ensureBoardTimelineBaseline(data);
@@ -203,8 +206,8 @@ describe('Project Control persistence and lifecycle', () => {
         const data = fixture();
         const beforeCount = controlRecords(data).length;
         const lastBefore = data.extensions.projectControl!.lastNumber;
-        expect(gateControlProgress(data, 'phases', new Set(['build']), 100)).toBe(99);
-        expect(gateControlProgress(data, 'milestones', new Set(['release']), 100)).toBe(99);
+        expect(planningCompletion(data).group('phases', 'build', data.board.tasks).progress.percent).toBe(99);
+        expect(planningCompletion(data).group('milestones', 'release', data.board.tasks).progress.percent).toBe(99);
 
         const removedRisk = deleteControlRecord(data, 'ATL-RK-1');
         const removedDecision = deleteControlRecord(data, 'ATL-DC-4');
@@ -216,8 +219,8 @@ describe('Project Control persistence and lifecycle', () => {
         expect(data.extensions.projectControl!.lastNumber).toBe(lastBefore);
 
         // Deleting the pending deliverable immediately removes the 99% completion gate on phases and milestones.
-        expect(gateControlProgress(data, 'phases', new Set(['build']), 100)).toBe(100);
-        expect(gateControlProgress(data, 'milestones', new Set(['release']), 100)).toBe(100);
+        expect(planningCompletion(data).group('phases', 'build', data.board.tasks).progress.percent).toBe(100);
+        expect(planningCompletion(data).group('milestones', 'release', data.board.tasks).progress.percent).toBe(100);
         const overview = dashboardOverviewPlanning(data, '', '2026-10-31');
         expect(overview.phases.find((phase) => phase.item.id === 'launch')?.progress.percent).toBe(100);
         expect(overview.milestones.find((milestone) => milestone.item.id === 'release')?.progress.percent).toBe(100);

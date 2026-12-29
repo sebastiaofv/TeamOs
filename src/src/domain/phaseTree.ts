@@ -1,5 +1,4 @@
-import { statusCategory } from './workflow';
-import type { BoardData, LooseBoardData, RoadmapItem, Task } from './types';
+import type { BoardData, RoadmapItem } from './types';
 import { nowIso } from './util';
 
 export function phaseDescendants(phases: readonly RoadmapItem[], id: string): Set<string> {
@@ -59,22 +58,6 @@ export function phaseTreeRows(phases: readonly RoadmapItem[], collapsed: Readonl
     }
     return rows;
 }
-
-export function planningTaskCategory(task: Pick<Task, 'status' | 'type'>, data?: LooseBoardData | null): string {
-    return statusCategory(task.status, data, task);
-}
-
-export function planningProgress(tasks: readonly Task[], data?: LooseBoardData | null, options: { leavesOnly?: boolean } = {}) {
-    const unique = [...new Map(tasks.map((task) => [task.id, task])).values()];
-    const parents = new Set(Array.isArray(data?.board?.tasks) ? data.board.tasks.map((task) => task.parentId) : []);
-    const leaves = options.leavesOnly !== false && data?.board?.tasks && Array.isArray(data.board.tasks) ? unique.filter((task) => !parents.has(task.id)) : unique;
-    const cancelled = leaves.filter((task) => planningTaskCategory(task, data) === 'cancelled').length;
-    const eligible = leaves.length - cancelled;
-    const completed = leaves.filter((task) => planningTaskCategory(task, data) === 'completed').length;
-    return { associated: unique.length, eligible, completed, cancelled, percent: eligible ? completed / eligible * 100 : null };
-}
-
-export type PlanningProgress = ReturnType<typeof planningProgress>;
 
 export function updatePhase(data: BoardData, next: RoadmapItem, relocation?: string): void {
     const roadmap = data.extensions.roadmap!;

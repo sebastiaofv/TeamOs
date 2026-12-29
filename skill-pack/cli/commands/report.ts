@@ -5,8 +5,9 @@ import {
     dashboardSnapshot,
     dashboardTasks
 } from '@/domain/dashboardReport';
-import { phaseDescendants, planningProgress } from '@/domain/phaseTree';
-import { controlPending, controlRecords, gateControlProgress, riskLevel } from '@/domain/projectControl';
+import { phaseDescendants } from '@/domain/phaseTree';
+import { planningCompletion } from '@/domain/planningProgress';
+import { controlPending, controlRecords, riskLevel } from '@/domain/projectControl';
 import { getSprintStatus, parseRoadmapIsoDate } from '@/domain/roadmap';
 import { allSprintAnalytics } from '@/domain/sprintAnalytics';
 import { sprintPointSummary } from '@/domain/sprintResults';
@@ -97,28 +98,27 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
             const phaseId = phaseRef ? resolvePhase(data, phaseRef).id : '';
             const tasks = dashboardTasks(data, phaseId);
             const metrics = dashboardMetrics(data, tasks, asOf);
+            const completion = planningCompletion(data);
             const phases = (data.extensions.roadmap?.phases || [])
                 .filter((p) => phaseId ? p.id === phaseId : !p.parentId)
                 .map((p) => {
                     const desc = phaseDescendants(data.extensions.roadmap?.phases || [], p.id);
                     const phaseTasks = data.board.tasks.filter((t) => desc.has(effectivePlanning(data, t, 'phaseId')));
-                    const rawPct = planningProgress(phaseTasks, data);
                     return {
                         id: p.id,
                         title: p.title,
                         startDate: p.startDate || null,
                         endDate: p.endDate || null,
-                        progress: gateControlProgress(data, 'phases', desc, rawPct.percent)
+                        progress: completion.group('phases', p.id, phaseTasks).progress.percent
                     };
                 });
             const milestones = (data.extensions.roadmap?.milestones || []).filter(m => !phaseId || tasks.some(t => effectivePlanning(data, t, 'milestoneId') === m.id)).map((m) => {
                 const msTasks = tasks.filter((t) => effectivePlanning(data, t, 'milestoneId') === m.id);
-                const rawPct = planningProgress(msTasks, data);
                 return {
                     id: m.id,
                     title: m.title,
                     dueDate: m.dueDate || null,
-                    progress: gateControlProgress(data, 'milestones', new Set([m.id]), rawPct.percent)
+                    progress: completion.group('milestones', m.id, msTasks).progress.percent
                 };
             });
             const activeSprints = (data.extensions.roadmap?.sprints || [])

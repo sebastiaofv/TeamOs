@@ -228,6 +228,31 @@ describe('transfer recovery and unavailable inverse references', () => {
 });
 
 describe('transfer restrictions', () => {
+    it.each(['conflict', 'unreachable'] as const)('rejects a copy when the source enters the %s state during review', async (kind) => {
+        const { store, context, save } = actionsSetup();
+        const before = store.getState().portfolioBoards;
+        const checkFiles = vi.fn(async () => true).mockResolvedValueOnce(true).mockImplementationOnce(async () => {
+            const phase = kind === 'conflict'
+                ? { kind, source: 'merge' as const, merge: null, error: '' }
+                : { kind, error: 'File unavailable' };
+            store.setState({ projectSaveStateById: new Map([['Source', fromPartial({ phase })]]) });
+            return true;
+        });
+        const actions = createProjectTransferActions(context, checkFiles);
+        expect(await actions.transferPortfolioTask('Source', 1, 'copy')).toBe(false);
+        expect(context.confirm).toHaveBeenCalled();
+        expect(save).not.toHaveBeenCalled();
+        expect(store.getState().portfolioBoards).toBe(before);
+    });
+
+    it('allows a current Reader Mode source only for copies', async () => {
+        const { store, actions, writes } = actionsSetup();
+        store.setState({ projectIdentityByBoardId: { Source: { kind: 'reader' } } });
+        expect(await actions.transferPortfolioTask('Source', 1, 'move')).toBe(false);
+        expect(await actions.transferPortfolioTask('Source', 1, 'copy')).toBe(true);
+        expect(writes).toEqual(['Destination', 'Destination']);
+    });
+
     it('rejects historical sources and unresolved destination conflicts before any write', async () => {
         const historical = actionsSetup();
         historical.store.setState({ portfolioTimelineSelection: { boardId: 'Source', eventIndex: 0 } });

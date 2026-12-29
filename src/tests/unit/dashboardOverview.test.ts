@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fromPartial } from '@total-typescript/shoehorn';
+import { buildPortfolioRoadmapView } from '@/features/portfolio/queries/portfolioRoadmapViews';
 import { closeSprint } from '../../src/domain/sprintResults';
 import { vi } from 'vitest';
 import type { BoardData } from '../../src/domain/types';
@@ -421,17 +423,42 @@ describe('relevant Dashboard milestones', () => {
         delete data.extensions.timeline;
         expect(dashboardMilestones(data, '2026-10-16').visible).toEqual([]);
     });
-    it('starts the completion window only after pending deliverable acceptance releases the progress gate', () => {
+    it('agrees on inherited milestone work, acceptance and reopening across Roadmap, Dashboard and replay', () => {
         const data = milestonesFixture();
+        const parent = data.board.tasks[1];
+        parent.type = 'story';
+        parent.displayId = 'ATL-US-2';
+        const children = data.board.tasks.slice(2, 4);
+        for (const task of children) {
+            task.parentId = parent.id;
+            task.milestoneMode = 'inherit';
+            task.milestoneId = '';
+        }
+        children[1].status = 'cancelled';
         const record = fixture().extensions.projectControl!.records.find((record) => record.kind === 'deliverables')!;
         data.extensions.projectControl!.records = [{ ...record, status: 'delivered', related: { phaseIds: [], milestoneIds: ['recent'] } }];
         data.extensions.timeline!.events[0].snapshot = createBoardStateSnapshot(data);
-        status(data, 2, 'accepted', '2026-10-20');
+        const checkProgress = (percent: number) => {
+            const roadmap = buildPortfolioRoadmapView({ selectedPortfolioBoardId: 'p', portfolioBoards: [fromPartial({ id: 'p', data })] })!;
+            const dashboard = dashboardOverviewPlanning(data, '', '2026-11-09');
+            const expected = { eligible: 1, cancelled: 1, percent };
+            expect(roadmap.milestones.find((row) => row.item?.id === 'recent')!.progress).toMatchObject({ ...expected, associated: 2 });
+            expect(dashboard.milestones.find((row) => row.item.id === 'recent')!.progress).toMatchObject({ ...expected, associated: 3 });
+        };
+        status(data, 3, 'accepted', '2026-10-20');
+        checkProgress(99);
         expect(dashboardMilestones(data, '2026-10-25').summary.completed).toBe(0);
         data.extensions.projectControl!.records[0].status = 'accepted';
         data.extensions.timeline!.events.push({ id: 'accept', at: '2026-10-30T12:00:00Z', kind: 'board.control.updated', entityType: 'board', entityId: 'board', summary: 'Accepted deliverable', snapshot: createBoardStateSnapshot(data) });
+        checkProgress(100);
         expect(dashboardMilestones(data, '2026-11-09').visible.map((row) => row.item.id)).toContain('recent');
         expect(dashboardMilestones(data, '2026-11-10').visible.map((row) => row.item.id)).not.toContain('recent');
+        status(data, 3, 'doing', '2026-11-11');
+        checkProgress(0);
+        status(data, 3, 'accepted', '2026-11-12');
+        checkProgress(100);
+        expect(dashboardMilestones(data, '2026-11-22').visible.map((row) => row.item.id)).toContain('recent');
+        expect(dashboardMilestones(data, '2026-11-23').visible.map((row) => row.item.id)).not.toContain('recent');
     });
     it('shows the next future milestone even when no recent completion or delay exists', () => {
         const data = milestonesFixture();

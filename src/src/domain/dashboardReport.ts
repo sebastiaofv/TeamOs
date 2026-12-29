@@ -2,8 +2,9 @@
 // planning/milestone progress, workitem statistics, control records, Sprint
 // analytics, period activity transitions, and historical observation counts.
 
-import { phaseDescendants, planningProgress } from './phaseTree';
-import { controlPending, controlRecords, gateControlProgress } from './projectControl';
+import { phaseDescendants } from './phaseTree';
+import { planningCompletion, planningProgress } from './planningProgress';
+import { controlPending, controlRecords } from './projectControl';
 import { getSprintCalendarStatus, getSprintStatus } from './roadmap';
 import { areSerializableValuesEqual } from './serializable';
 import { createBoardAnalysisCache, createBoardAnalysisSnapshot, createBoardStateSnapshot } from './serialize';
@@ -91,7 +92,8 @@ export function dashboardMetrics(data: BoardData, tasks: readonly Task[], asOf: 
     });
 }
 
-export function dashboardPlanning(data: BoardData, phaseId: string, asOf: string) {
+export function dashboardPlanning(data: BoardData, phaseId: string, asOf: string, includeAncestors = false) {
+    const completion = planningCompletion(data);
     const tasks = dashboardTasks(data, phaseId);
     const allowedPhases = phaseId ? phaseDescendants(data.extensions.roadmap?.phases || [], phaseId) : null;
     const group = (kind: 'phases' | 'milestones', item: RoadmapItem) => {
@@ -99,38 +101,30 @@ export function dashboardPlanning(data: BoardData, phaseId: string, asOf: string
         const members = tasks.filter((task) => kind === 'phases'
             ? descendants!.has(effectivePlanning(data, task, 'phaseId'))
             : effectivePlanning(data, task, 'milestoneId') === item.id);
-        const progress = planningProgress(members, data);
+        const { progress, open } = completion.group(kind, item.id, members);
         const end = kind === 'phases' ? item.endDate : item.dueDate;
         return {
-            kind, item, tasks: members, progress,
+            kind, item, tasks: members, progress, open,
             current: kind === 'phases' && Boolean(item.startDate && end && item.startDate <= asOf && asOf <= end),
             executing: kind === 'phases' && members.some((task) => statusCategory(task.status, data, task) === 'in-progress'),
             overdue: end && progress.percent !== null ? end < asOf && progress.percent < 100 : null
         };
     };
     return [
-        ...(data.extensions.roadmap?.phases || []).filter((item) => !allowedPhases || allowedPhases.has(item.id)).map((item) => group('phases', item)),
+        ...(data.extensions.roadmap?.phases || []).filter((item) => !allowedPhases || allowedPhases.has(item.id)
+            || (includeAncestors && phaseDescendants(data.extensions.roadmap?.phases || [], item.id).has(phaseId)))
+            .map((item) => group('phases', item)),
         ...(data.extensions.roadmap?.milestones || []).filter((item) => !phaseId || tasks.some((task) => effectivePlanning(data, task, 'milestoneId') === item.id)).map((item) => group('milestones', item))
     ];
 }
 
 export function dashboardOverviewPlanning(data: BoardData, phaseId: string, end: string) {
     return withWorkflowReadCache(() => {
-        const scoped = new Set(dashboardTasks(data, phaseId).map((task) => task.id));
-        const planning = dashboardPlanning(data, '', end)
-            .filter((group) => !phaseId || (group.kind === 'phases'
-                ? phaseDescendants(data.extensions.roadmap?.phases || [], group.item.id).has(phaseId) || phaseDescendants(data.extensions.roadmap?.phases || [], phaseId).has(group.item.id)
-                : group.tasks.some((task) => scoped.has(task.id))))
-            .map((original) => {
-                const tasks = original.tasks.filter((task) => scoped.has(task.id));
-                const group = { ...original, tasks, progress: planningProgress(tasks, data) };
-                const ids = group.kind === 'phases' ? phaseDescendants(data.extensions.roadmap?.phases || [], group.item.id) : new Set([group.item.id]);
-                const percent = gateControlProgress(data, group.kind, ids, group.progress.percent);
-                const pendingDeliverable = controlRecords(data).some((record) => record.kind === 'deliverables' && record.status !== 'accepted' && record.related[group.kind === 'phases' ? 'phaseIds' : 'milestoneIds'].some((id) => ids.has(id)));
-                const open = (group.kind === 'phases' && group.progress.associated === 0) || group.progress.eligible > group.progress.completed || pendingDeliverable || (group.kind === 'milestones' && group.progress.percent === null);
-                const date = group.kind === 'phases' ? group.item.endDate : group.item.dueDate;
-                return { ...group, progress: { ...group.progress, percent }, open, overdue: Boolean(date && date < end && open) };
-            });
+        // Overview shows top-level phases even when scoped to a descendant.
+        const planning = dashboardPlanning(data, phaseId, end, true).map((group) => {
+            const date = group.kind === 'phases' ? group.item.endDate : group.item.dueDate;
+            return { ...group, overdue: Boolean(date && date < end && group.open) };
+        });
         const phases = planning
             .filter((group) => group.kind === 'phases' && !group.item.parentId)
             .map((group) => {
@@ -184,55 +178,7 @@ export function dashboardMilestones(data: BoardData, end: string, milestones = d
                 // and O(N) parent/deliverable lookups instead of O(N^2) per-task parent scans.
                 const { event, index } = observation;
                 const snapshot = createBoardAnalysisSnapshot(observation.state, analysis, { includeProjectControl: true });
-                const tasks = snapshot.board.tasks;
-                const taskById = new Map<number, Task>();
-                const parentIds = new Set<number | null | undefined>();
-                for (const task of tasks) {
-                    if (!taskById.has(task.id)) taskById.set(task.id, task);
-                    if (task.parentId != null) parentIds.add(task.parentId);
-                }
-                const resolvedMilestone = new Map<number, string>();
-                const effectiveMilestone = (task: Task): string => {
-                    const cached = resolvedMilestone.get(task.id);
-                    if (cached !== undefined) return cached;
-                    const seen = new Set<number>();
-                    let current: Task | undefined = task;
-                    let result = '';
-                    while (current && !seen.has(current.id)) {
-                        seen.add(current.id);
-                        if (current.milestoneMode !== 'inherit') {
-                            result = current.milestoneMode === 'none' ? '' : current.milestoneId || '';
-                            break;
-                        }
-                        current = current.parentId == null ? undefined : taskById.get(current.parentId);
-                    }
-                    resolvedMilestone.set(task.id, result);
-                    return result;
-                };
-                const pendingDeliverableMilestones = new Set<string>();
-                for (const record of controlRecords(snapshot)) {
-                    if (record.kind === 'deliverables' && record.status !== 'accepted') {
-                        for (const id of record.related.milestoneIds) pendingDeliverableMilestones.add(id);
-                    }
-                }
-                const counts = new Map<string, { eligible: number; completed: number }>();
-                for (const task of tasks) {
-                    if (parentIds.has(task.id)) continue;
-                    const id = effectiveMilestone(task);
-                    if (!completedIds.has(id)) continue;
-                    const category = statusCategory(task.status, snapshot, task);
-                    if (category === 'cancelled') continue;
-                    let entry = counts.get(id);
-                    if (!entry) { entry = { eligible: 0, completed: 0 }; counts.set(id, entry); }
-                    entry.eligible += 1;
-                    if (category === 'completed') entry.completed += 1;
-                }
-                const current = new Set<string>();
-                for (const item of snapshot.extensions.roadmap?.milestones || []) {
-                    if (!completedIds.has(item.id) || pendingDeliverableMilestones.has(item.id)) continue;
-                    const entry = counts.get(item.id);
-                    if (entry && entry.eligible > 0 && entry.completed === entry.eligible) current.add(item.id);
-                }
+                const current = planningCompletion(snapshot).completedMilestones(completedIds);
                 for (const id of completedIds) {
                     if (!current.has(id)) completedAt.delete(id);
                     else if (index > 0 && !previous.has(id)) completedAt.set(id, event.at);
@@ -342,34 +288,6 @@ export function dashboardSprints(data: BoardData, phaseId: string, asOf: string)
             units,
             unitProgress: units.length ? completeUnits / units.length * 100 : null
         };
-    });
-}
-
-/** One shared workflow-cached overview pass replacing 6 independent component-level calls. */
-export function buildDashboardOverviewReport({
-    data,
-    phaseId,
-    start,
-    end,
-    dependencyBlockedIds
-}: {
-    data: BoardData;
-    phaseId: string;
-    start: string;
-    end: string;
-    dependencyBlockedIds: ReadonlySet<number>;
-}) {
-    return withWorkflowReadCache(() => {
-        const tasks = dashboardTasks(data, phaseId);
-        const metrics = dashboardMetrics(data, tasks, end, dependencyBlockedIds);
-        const planning = dashboardOverviewPlanning(data, phaseId, end);
-        const statistics = dashboardStatistics(data, phaseId);
-        const current = tasks.filter((task) => dashboardReportable(data, task) && statusCategory(task.status, data, task) === 'in-progress');
-        const controls = dashboardControl(data, phaseId, start, end);
-        const sprints = dashboardSprints(data, phaseId, end).filter(
-            (sprint) => sprint.status === 'active' && (!phaseId || sprint.tasks.length || sprint.item.parentId === phaseId)
-        );
-        return { metrics, planning, statistics, current, controls, sprints };
     });
 }
 

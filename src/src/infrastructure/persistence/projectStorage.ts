@@ -641,7 +641,6 @@ export function createProjectStorage({
                 attachHistoryArchives(runtime.base, loaded.archives);
             }
             publishData(boardId, hydrated);
-            store.setState({ portfolioTimelineSelection: { boardId, eventIndex: Math.max(0, timeline.events.length - 1) } });
         })().finally(() => { runtime.historyInFlight = undefined; });
         return runtime.historyInFlight;
     }

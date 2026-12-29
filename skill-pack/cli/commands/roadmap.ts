@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import type { RoadmapItem } from '@/domain/types';
-import { isLeafPhase, phaseDescendants, planningProgress, recalculatePhaseDates } from '@/domain/phaseTree';
-import { gateControlProgress, removeDeletedControlLinks } from '@/domain/projectControl';
+import { isLeafPhase, phaseDescendants, recalculatePhaseDates } from '@/domain/phaseTree';
+import { planningCompletion, planningProgress } from '@/domain/planningProgress';
+import { removeDeletedControlLinks } from '@/domain/projectControl';
 import { createEmptyRoadmapExtension, getSprintStatus, parseRoadmapIsoDate } from '@/domain/roadmap';
 import { createBoardStateSnapshot } from '@/domain/serialize';
 import { effectivePlanning, isTerminal } from '@/domain/workitems';
@@ -21,13 +22,14 @@ export function runRoadmapCommand(subcommand: string, args: ParsedArgs) {
         const loaded = resolveProject(args.flags);
         const data = loaded.data;
         const roadmap = data.extensions.roadmap || createEmptyRoadmapExtension();
+        const completion = planningCompletion(data);
         return {
             project: { folder: loaded.folder, title: data.board.settings.title, acronym: data.extensions.project?.acronym || '' },
             phases: roadmap.phases.map((p) => {
                 const desc = phaseDescendants(roadmap.phases, p.id);
                 const phaseTasks = data.board.tasks.filter((t) => desc.has(effectivePlanning(data, t, 'phaseId')));
                 const rawPct = planningProgress(phaseTasks, data);
-                const progress = gateControlProgress(data, 'phases', desc, rawPct.percent);
+                const progress = completion.group('phases', p.id, phaseTasks).progress.percent;
                 return {
                     id: p.id,
                     title: p.title,
@@ -46,7 +48,7 @@ export function runRoadmapCommand(subcommand: string, args: ParsedArgs) {
             milestones: roadmap.milestones.map((m) => {
                 const msTasks = data.board.tasks.filter((t) => effectivePlanning(data, t, 'milestoneId') === m.id);
                 const rawPct = planningProgress(msTasks, data);
-                const progress = gateControlProgress(data, 'milestones', new Set([m.id]), rawPct.percent);
+                const progress = completion.group('milestones', m.id, msTasks).progress.percent;
                 return {
                     id: m.id,
                     title: m.title,

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyProjectData } from '@/domain/board';
+import { appendTimelineEvent, ensureBoardTimelineBaseline } from '@/domain/timeline';
 import { createAppStore } from '@/features/portfolio/state/store';
-import { createProjectStorage, type ProjectRecovery } from '@/infrastructure/persistence/projectStorage';
+import { createPortfolioRecord, createProjectStorage, type ProjectRecovery } from '@/infrastructure/persistence/projectStorage';
 import { MemoryDirectory } from '../support/projectDirectory';
 
 function createMemoryRecovery() {
@@ -20,6 +21,32 @@ function createMemoryRecovery() {
 }
 
 describe('ProjectStorage isolated session', () => {
+    it('keeps the selected event in another project when a deferred history load finishes', async () => {
+        const store = createAppStore();
+        const storage = createProjectStorage({ store, recovery: createMemoryRecovery().adapter });
+        const root = new MemoryDirectory('workspace');
+        await storage.createFolder(root, 'alpha', createEmptyProjectData('Alpha'));
+        const { handles } = await storage.findFolders(root);
+        const alpha = await storage.createRecordFromHandle(handles[0]);
+        const data = createEmptyProjectData('Beta');
+        ensureBoardTimelineBaseline(data);
+        appendTimelineEvent(data, { kind: 'board.settings.updated', entityType: 'board', entityId: 'board', summary: 'Updated' });
+        const beta = createPortfolioRecord({ fileName: 'Beta.board.json', data });
+        store.setState({ portfolioBoards: [alpha, beta], selectedPortfolioBoardId: alpha.id });
+        storage.attachRecord(alpha);
+        expect(storage.hasDeferredHistory(alpha.handle)).toBe(true);
+
+        const loading = storage.ensureHistoryLoaded(alpha.id);
+        const selection = { boardId: beta.id, eventIndex: 0 };
+        store.setState({ selectedPortfolioBoardId: beta.id, portfolioTimelineSelection: selection });
+        expect(store.getState().portfolioTimelineView?.isPreview).toBe(true);
+        await loading;
+
+        expect(storage.hasDeferredHistory(alpha.handle)).toBe(false);
+        expect(store.getState().portfolioTimelineSelection).toEqual(selection);
+        expect(store.getState().portfolioTimelineView?.isPreview).toBe(true);
+    });
+
     it('runs create, baseline, dirty mark, save and recovery without touching global store state', async () => {
         const store = createAppStore();
         const recovery = createMemoryRecovery();

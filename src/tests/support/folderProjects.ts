@@ -17,8 +17,18 @@ export function fixtureTree(root: string): { files: Record<string, number[]>; di
     walk(root, ''); return { files, directories };
 }
 export async function mockFolderPicker(page: Page, tree: ReturnType<typeof fixtureTree> = { files: {}, directories: [''] }, selection = '') {
-    await page.evaluate(({ tree, selection }) => {
-        const disk: FolderDisk = { ...tree, reads: {}, fullReads: {}, writes: {}, selection };
+    // Playwright otherwise serializes each byte as a separate protocol value,
+    // exhausting the worker heap on the example project's history.
+    const encoded = Object.entries(tree.files).map(([path, bytes]) => [path, Buffer.from(bytes).toString('base64')] as const);
+    await page.evaluate(({ encoded, directories, selection }) => {
+        const files: FolderDisk['files'] = {};
+        for (const [path, content] of encoded) {
+            const binary = atob(content);
+            const bytes = new Array<number>(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            files[path] = bytes;
+        }
+        const disk: FolderDisk = { files, directories, reads: {}, fullReads: {}, writes: {}, selection };
         window.__folderDisk = disk;
         const handles = new Map<string, BoardFileHandle>();
         function file(path: string): BoardFileHandle {
@@ -74,7 +84,7 @@ export async function mockFolderPicker(page: Page, tree: ReturnType<typeof fixtu
             };
         }
         window.showDirectoryPicker = async () => directory(disk.selection);
-    }, { tree, selection });
+    }, { encoded, directories: tree.directories, selection });
 }
 export async function readFolderJson(page: Page, path: string) {
     return page.evaluate((path) => JSON.parse(new TextDecoder().decode(new Uint8Array(window.__folderDisk.files[path]))), path);

@@ -1,5 +1,5 @@
 import type { DashboardInspect, DashboardSelection } from './DashboardActivity';
-import { dashboardActivityLayout, type DashboardActivityLayout } from '@/domain/dashboardActivityLayout';
+import type { DashboardActivityLayout } from '@/domain/dashboardActivityLayout';
 import { formatDate } from '@/domain/dates';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { FloatingPanel, Popover } from '@/shared/ui/FloatingPanel';
@@ -35,19 +35,13 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const [to, setTo] = useState('');
     const [localActivityLayout, setLocalActivityLayout] = useState<DashboardActivityLayout | null>(null);
     const context = useMemo(
-        () => hidden ? null : buildPortfolioDashboardContext(state, { boardId, from, to, phaseId: '', today }),
-        [hidden, state, boardId, from, to, today]
+        () => hidden ? null : buildPortfolioDashboardContext(state, { from, to, today, tab, localLayout: localActivityLayout }),
+        [hidden, state, from, to, today, tab, localActivityLayout]
     );
     const timeline = context?.timeline || null;
     const board = timeline?.boardRecord;
-    const historyUnavailable = Boolean(context?.historyUnavailable);
-    const data = context?.sourceData || null;
-    const referenceDate = context?.referenceDate || today;
-    const end = context?.end || referenceDate;
-    const invalidPeriod = Boolean(context?.invalidPeriod);
-    const snapshot = context?.snapshot || null;
-    const displayData = context?.displayData;
-    const dependencyBlockedIds = context?.dependencyBlockedIds || new Set<number>();
+    const data = context?.sourceData;
+    const displayData = context?.overview?.data;
     const sprintOptions = useMemo(() => {
         if (!data || tab !== 'sprintAnalytics') return [];
         const items = new Map((data.extensions.roadmap?.sprints || []).map(sprint => [sprint.id, sprint]));
@@ -56,8 +50,6 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
         return [...items.values()].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '') || (numbers.get(b.id) || 0) - (numbers.get(a.id) || 0));
     }, [data, tab]);
     const selectedSprintId = sprintOptions.some(sprint => sprint.id === selectedSprint) ? selectedSprint : '';
-    const activityLayout = localActivityLayout || dashboardActivityLayout(board?.data.extensions.dashboardActivity);
-    const shown = activityLayout.order.filter((key) => !activityLayout.hidden.includes(key));
     const projectIdentityByBoardId = useAppStore((s) => s.projectIdentityByBoardId);
     const canSaveLayout = Boolean(isBoardWritableForIdentity(board, projectIdentityByBoardId) && !timeline?.isPreview);
     const changeActivityLayout = (layout: DashboardActivityLayout) => {
@@ -69,11 +61,12 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const source = useRef(displayData);
     useEffect(() => { if (source.current !== displayData) { source.current = displayData; setDrill(current => current && 'kind' in current ? current : null); } }, [displayData]);
     if (hidden) return null;
-    if (historyUnavailable) return <section className="dashboard-panel"><p>{t('dashboard.noHistoryBaseline')}</p><button type="button" className="btn" onClick={() => actions.movePortfolioTimelineToLatest(boardId)}>{t('dashboard.current')}</button></section>;
-    if (!board || !data || !timeline) return null;
-    const inspect: DashboardInspect = (name, members, context = displayData || data) => setDrill({ name, tasks: members, data: context, historyEventIndex: context === displayData ? snapshot?.index ?? undefined : undefined });
+    if (context?.historyUnavailable) return <section className="dashboard-panel"><p>{t('dashboard.noHistoryBaseline')}</p><button type="button" className="btn" onClick={() => actions.movePortfolioTimelineToLatest(boardId)}>{t('dashboard.current')}</button></section>;
+    if (!context || !board || !data || !timeline) return null;
+    const { end, referenceDate, invalidPeriod, layout, overview } = context;
+    const inspect: DashboardInspect = (name, members, context = displayData || data) => setDrill({ name, tasks: members, data: context, historyEventIndex: context === displayData ? overview?.historyEventIndex : undefined });
     const openRoadmap = (kind: 'phases' | 'milestones' | 'sprints', item: RoadmapItem) => {
-        if (snapshot?.index !== null && snapshot?.index !== undefined) actions.setPortfolioTimelineSelection(boardId, snapshot.index);
+        if (overview?.historyEventIndex !== undefined) actions.setPortfolioTimelineSelection(boardId, overview.historyEventIndex);
         navigateToRoadmapItem(boardId, kind, item.id, displayData || data);
     };
     return <>
@@ -83,7 +76,7 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
             {(['overview', 'sprintAnalytics'] as const).map((value) => <button type="button" className={`btn${tab === value ? ' active' : ''}`} key={value} aria-pressed={tab === value} onClick={() => { setTab(value); setDatesOpen(false); setDrill(null); }}>{t(`dashboard.${value}`)}</button>)}
         </div>
         <div className="dashboard-controls dashboard-filters">
-            {tab === 'overview' ? <><DashboardWidgetMenu layout={activityLayout} onChange={changeActivityLayout} shared={canSaveLayout} hidden={hidden} />
+            {tab === 'overview' ? <><DashboardWidgetMenu layout={layout} onChange={changeActivityLayout} shared={canSaveLayout} hidden={hidden} />
             <div className="dashboard-date-range"><span id="dashboardDatesLabel" className="sr-only">{t('dashboard.dateRange')}</span>
                 <Popover.Root open={datesOpen && !hidden} onOpenChange={setDatesOpen}>
                     <Popover.Trigger asChild><button type="button" className="btn dashboard-range-field" aria-labelledby="dashboardDatesLabel dashboardDatesValue"><WorkspaceIcon name="planner" /><span id="dashboardDatesValue">{formatDate(from) || t('dashboard.na')} – {formatDate(end)}</span><WorkspaceIcon name="chevronDown" /></button></Popover.Trigger>
@@ -94,9 +87,9 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
                 </Popover.Root>
             </div></> : <label className="dashboard-sprint-picker"><span className="sr-only">{t('roadmap.sprint')}</span><WorkspaceIcon name="runner" /><select aria-label={t('roadmap.sprint')} value={selectedSprintId} onChange={event => setSelectedSprint(event.target.value)}><option value="">{t('dashboard.allSprints')}</option>{sprintOptions.map(sprint => <option key={sprint.id} value={sprint.id}>{sprint.title}</option>)}</select></label>}
         </div></div>
-        {tab === 'sprintAnalytics' ? historyLoad.loading && !projectStorage.isHistoryLoaded(boardId) ? <SprintAnalyticsLoading message={t('dashboard.analytics.loading.project')} /> : historyLoad.error ? <div role="alert"><p>{historyLoad.error}</p><button type="button" className="btn" onClick={historyLoad.retry}>{t('projects.loadHistory')}</button></div> : <SprintAnalytics boardId={boardId} data={data} selected={selectedSprintId} /> : invalidPeriod ? <p role="alert">{t('dashboard.invalidPeriod')}</p> : !displayData ? <p role="status">{t('dashboard.noHistoryBaseline')}</p> : <>
+        {tab === 'sprintAnalytics' ? historyLoad.loading && !projectStorage.isHistoryLoaded(boardId) ? <SprintAnalyticsLoading message={t('dashboard.analytics.loading.project')} /> : historyLoad.error ? <div role="alert"><p>{historyLoad.error}</p><button type="button" className="btn" onClick={historyLoad.retry}>{t('projects.loadHistory')}</button></div> : <SprintAnalytics boardId={boardId} data={data} selected={selectedSprintId} /> : invalidPeriod ? <p role="alert">{t('dashboard.invalidPeriod')}</p> : !overview ? <p role="status">{t('dashboard.noHistoryBaseline')}</p> : <>
             <details className="dashboard-reporting-info"><summary aria-label={t('dashboard.reportingInfo')} title={t('dashboard.reportingInfo')}><WorkspaceIcon name="info" /></summary><p className="dashboard-note">{t('dashboard.periodNote', { date: end })}</p></details>
-            <DashboardOverview historyEventIndex={snapshot?.index ?? undefined} dependencyBlockedIds={dependencyBlockedIds} boardId={boardId} data={displayData} source={data} start={from} end={end} visible={shown} selection={drill} onSelect={setDrill} inspect={inspect} openRoadmap={openRoadmap} />
+            <DashboardOverview report={overview} boardId={boardId} selection={drill} onSelect={setDrill} inspect={inspect} openRoadmap={openRoadmap} />
         </>}
 
     </>;

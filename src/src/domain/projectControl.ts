@@ -202,12 +202,6 @@ export function deleteControlRecord(data: BoardData, recordId: string): ControlR
     data.extensions.projectControl = next;
     return removed;
 }
-/** Keep the existing work calculation. A pending acceptance caps completion at 99%. */
-export function gateControlProgress(data: BoardData, kind: 'phases' | 'milestones', ids: ReadonlySet<string>, percent: number | null): number | null {
-    const key = kind === 'phases' ? 'phaseIds' : 'milestoneIds';
-    const pending = controlRecords(data).some((record) => record.kind === 'deliverables' && record.status !== 'accepted' && record.related[key].some((id) => ids.has(id)));
-    return pending && percent !== null ? Math.min(percent, 99) : percent;
-}
 
 /** Deleting an element removes its links, retaining the record and its previous associations in history. */
 export function removeDeletedControlLinks(data: BoardData, previous: BoardData, author: string): boolean {
