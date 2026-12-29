@@ -173,8 +173,12 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
                     <div className="workitem-board-actions">
                         <PortfolioQueryControls boardMode={mode} visibleCount={visibleCount} />
                         <label className="board-active-sprints"><input type="checkbox" checked={activeSprintsOnly && !state.portfolioFilters.sprintId} onChange={(event) => { setActiveSprintsOnly(event.target.checked); if (event.target.checked) setPortfolioFilter('sprintId', ''); }} />{t('board.activeSprintsOnly')}</label>
-                        <span className="toolbar-divider" aria-hidden="true" />
-                        {canAddTasks && <button className="btn btn-primary board-create-btn" aria-label={t('table.create')} title={t('table.create')} type="button" onClick={() => actions.openPortfolioCreateTaskModal(state.selectedPortfolioBoardId, 'backlog', { preferredType: mode === 'functional' ? 'story' : 'task' })}><WorkspaceIcon name="plus" /></button>}
+                        {canAddTasks && (
+                            <>
+                                <span className="toolbar-divider" aria-hidden="true" />
+                                <button className="btn btn-primary board-create-btn" aria-label={t('table.create')} title={t('table.create')} type="button" onClick={() => actions.openPortfolioCreateTaskModal(state.selectedPortfolioBoardId, 'backlog', { preferredType: mode === 'functional' ? 'story' : 'task' })}><WorkspaceIcon name="plus" /></button>
+                            </>
+                        )}
                     </div>
                 </div>
                 {columns.length > 0 && visibleCount === 0 && filtersActive && (
