@@ -545,7 +545,7 @@ export const DOCS_EN: DocSection[] = [
                         'Saved changes are recorded in local history.'
                     ] },
                     { kind: 'h', text: 'Configurable workflow automations' },
-                    { kind: 'p', text: 'Open **Project settings → Automations**. Each rule supports **Off** (disabled), **On 1** (ask for approval) or **On 2** (apply automatically when permitted). Rules default to On 1 and affect future events; saving settings does not retroactively change workitems.' },
+                    { kind: 'p', text: 'Open **Project settings → Automations**. Each rule supports **Off** (disabled), **Ask approval** (confirm before applying) or **Automatic** (apply automatically when permitted). Rules default to Ask approval and affect future events; saving settings does not retroactively change workitems.' },
                     { kind: 'table', head: ['Rule', 'When it applies'], rows: [
                         ['Parent to To do', 'A child enters To do while its parent is in Backlog.'],
                         ['Start parent work', 'A child starts execution while its parent is in Backlog or To do.'],

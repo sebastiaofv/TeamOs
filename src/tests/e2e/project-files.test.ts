@@ -33,7 +33,7 @@ test.describe('project files', () => {
   test('new project settings cancel without opening a file or writing a project', async ({ page }) => {
     await mockNewProjectFlow(page, { fileName: 'canceled.json' });
 
-    await page.locator('#portfolioEmptyState').getByRole('button', { name: 'New Project', exact: true }).click();
+    await page.locator('#portfolioEmptyState').getByRole('button', { name: 'Create project', exact: true }).click();
     await page.locator('#projectSettingsModal').getByRole('button', { name: 'Cancel', exact: true }).click();
 
     await expect(page.locator('#portfolioEmptyState h2')).toHaveText('No projects loaded');
@@ -70,7 +70,7 @@ test.describe('project files', () => {
     await expect(portfolioCard(page, 'Task 1')).toBeVisible();
     await expect(portfolioCard(page, 'Task 2')).toBeVisible();
 
-    await openProjectPicker(page); await page.locator('.portfolio-chip').filter({ hasText: 'Project Two' }).getByRole('button', { name: 'Remove project' }).click();
+    await openProjectPicker(page); await page.locator('.portfolio-chip').filter({ hasText: 'Project Two' }).getByRole('button', { name: 'Close project' }).click();
 
     await openProjectPicker(page);
     await expect(page.locator('#portfolioBoardsChips')).toContainText('Project One');

@@ -44,7 +44,7 @@ export function TaskAttachments({ vm }: { vm: TaskDetailViewModel }) {
                 <tbody>{attachments.map((item) => <tr className="detail-attachment-item" key={item.id}>
                     <td><time dateTime={item.createdAt}>{formatDateTime(item.createdAt, language === 'pt' ? 'pt-PT' : undefined)}</time></td>
                     <td><div className="attachment-table-file">
-                        {item.isImage ? <AttachmentImage className="detail-attachment-thumb" alt="" src={item.dataUrl} mime={item.mime} /> : <span className="attachment-editor-icon">{t('common.file')}</span>}
+                        {item.isImage ? <AttachmentImage className="detail-attachment-thumb" alt="" src={item.dataUrl} mime={item.mime} /> : <span className="attachment-editor-icon" aria-label={t('common.file')}><WorkspaceIcon name="file" size={16} /><span className="attachment-ext">{(item.name.split('.').pop() || '').slice(0, 5).toUpperCase() || t('common.file')}</span></span>}
                         <div className="detail-attachment-meta"><div className="detail-attachment-name">{item.name}</div><div className="detail-attachment-sub">{item.subLabel}</div></div>
                     </div></td>
                     <td>{item.uploadedBy || t('attachments.unknownAuthor')}</td>

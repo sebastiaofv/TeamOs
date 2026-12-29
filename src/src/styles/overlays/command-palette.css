@@ -197,6 +197,19 @@
     margin-left: auto;
 }
 
+.palette-touch-hint {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .palette-keyboard-hint {
+        display: none;
+    }
+    .palette-touch-hint {
+        display: inline;
+    }
+}
+
 @media (max-width: 760px) {
     .palette-overlay {
         padding-top: 12px;

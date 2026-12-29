@@ -65,7 +65,9 @@ function AppMessageBody({ message, inputRef, primaryRef, selectionRef }: {
     const [inputValue, setInputValue] = useState(message.input?.defaultValue ?? '');
     const [selection, setSelection] = useState(message.selection?.required ? -1 : 0);
     const [selections, setSelections] = useState<Record<string, string>>(() => Object.fromEntries((message.selections || []).map((field) => [field.id, field.defaultValue ?? (field.required ? '' : field.options[0]?.value || '')])));
-    const missingSelections = (message.selection?.required && selection < 0) || message.selections?.some((field) => field.required && !selections[field.id]);
+    const pendingCount = (message.selections || []).filter((field) => field.required && !selections[field.id]).length;
+    const removalCount = (message.selections || []).filter((field) => selections[field.id] === '__remove__').length;
+    const missingSelections = (message.selection?.required && selection < 0) || pendingCount > 0;
     const answer = (button: AppMessageButton) => { if (button.submitsInput && inputRef.current && !inputRef.current.reportValidity()) return; if ((button.submitsSelection || button.submitsSelections) && missingSelections) return; if (button.submitsInput && message.input?.required && !inputValue.trim()) return; resolveAppMessage(button.submitsSelections ? selections : button.submitsSelection ? message.selection?.options[selection]?.value : button.submitsInput ? inputValue : button.value); };
     // Every message is built with a primary button (see appMessages.ts).
     const primary = message.buttons.find((button) => button.primary)!;
@@ -150,6 +152,13 @@ function AppMessageBody({ message, inputRef, primaryRef, selectionRef }: {
                 )}
             </div>
             <div className="modal-footer">
+                {message.review && Boolean(message.selections?.length) && (pendingCount > 0 || removalCount > 0) && (
+                    <div className="transfer-footer-summary" role="status" aria-live="polite">
+                        {pendingCount > 0 && <span className="transfer-summary-pending">{translateCurrent('transfer.pendingDecisions', { count: pendingCount })}</span>}
+                        {removalCount > 0 && <span className="transfer-summary-removals">{translateCurrent('transfer.selectedRemovals', { count: removalCount })}</span>}
+                    </div>
+                )}
+                <div className="modal-footer-actions">
                 {message.buttons.map((button) => (
                     <button
                         key={button.label}
@@ -163,6 +172,7 @@ function AppMessageBody({ message, inputRef, primaryRef, selectionRef }: {
                         {button.primary && message.workitems?.countSelection ? translateCurrent('automations.applyCount', { count: message.workitems.rows.filter((row) => row.selectionId && selections[row.selectionId] === 'advance').length }) : button.label}
                     </button>
                 ))}
+                </div>
             </div>
         </>
     );

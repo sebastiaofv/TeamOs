@@ -12,13 +12,12 @@ test('manual US-12 projects import together and preserve types, states and repea
     await openProjectPicker(page);
     await expect(page.locator('#portfolioBoardsChips .portfolio-chip')).toHaveCount(3);
     await page.keyboard.press('Escape');
-    await openProjectPicker(page); await page.locator('#portfolioBoardsChips').getByRole('button', { name: 'All', exact: true }).click();
+    await openProjectPicker(page); await page.locator('#portfolioBoardsChips').getByRole('button', { name: 'All projects', exact: true }).click();
     await expect(page.locator('.portfolio-task-card')).toHaveCount(14);
     await expect(page.locator('.portfolio-column')).toHaveCount(4);
     const repeated = page.locator('.portfolio-task-card[data-task-id="1204"]');
     await expect(repeated).toHaveCount(2);
-    await expect(repeated.locator('.task-card-project')).toHaveCount(0);
-    await expect(repeated.locator('.task-card-project')).toHaveCount(0);
+    await expect(repeated.locator('.task-card-project-badge')).toHaveCount(2);
     await expect(page.locator('#portfolio-doing-column .portfolio-task-card[data-status="review"]')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('all-technical.png'), animations: 'disabled' });
     await dragWithMouse(page, page.locator('.portfolio-task-card[data-task-id="1208"] .task-title'), page.locator('#portfolio-done-column'));

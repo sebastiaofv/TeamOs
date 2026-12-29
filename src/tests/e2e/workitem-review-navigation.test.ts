@@ -17,7 +17,7 @@ async function seed(page: Page) {
 test('Epics stay out of both Boards in project and aggregate views', async ({ page }) => {
     await seed(page);
     for (const aggregate of [false, true]) {
-        if (aggregate) { await openProjectPicker(page); await page.locator('#portfolioBoardsChips').getByRole('button', { name: 'All', exact: true }).click(); }
+        if (aggregate) { await openProjectPicker(page); await page.locator('#portfolioBoardsChips').getByRole('button', { name: 'All projects', exact: true }).click(); }
         for (const board of ['Technical', 'Functional']) {
             await page.getByRole('button', { name: board, exact: true }).click();
             await expect(page.locator('.portfolio-task-card[data-task-id="1"]')).toHaveCount(0);

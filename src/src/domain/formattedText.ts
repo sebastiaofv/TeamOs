@@ -19,6 +19,7 @@ export type InlineNode =
     | { kind: 'color'; color: FormattedTextColor; children: InlineNode[] };
 
 export type BlockNode =
+    | { kind: 'heading'; level: 1 | 2 | 3; content: InlineNode[] }
     | { kind: 'paragraph'; lines: InlineNode[][] }
     | { kind: 'list'; items: InlineNode[][] };
 
@@ -39,6 +40,7 @@ const INLINE_MARKERS: Record<InlineFormatAction, string> = {
 
 const MAX_INLINE_DEPTH = 8;
 const BULLET_LINE_RE = /^[ \t]*-[ \t]+(.+)$/;
+const HEADING_LINE_RE = /^[ \t]*(#{1,3})[ \t]+(.+)$/;
 const COLOR_OPEN_PREFIX = '[color:';
 const COLOR_CLOSE = '[/color]';
 const COLOR_OPEN_AT_START_RE = /^\[color:([a-z]+)\]/;
@@ -281,6 +283,13 @@ export function parseFormattedText(input: string): BlockNode[] {
             flushList();
             continue;
         }
+        const headingMatch = HEADING_LINE_RE.exec(line);
+        if (headingMatch && headingMatch[2].trim().length > 0) {
+            flushParagraph();
+            flushList();
+            blocks.push({ kind: 'heading', level: headingMatch[1].length as 1 | 2 | 3, content: parseInlineAtDepth(headingMatch[2].trim(), 0) });
+            continue;
+        }
         const bulletMatch = BULLET_LINE_RE.exec(line);
         if (bulletMatch && bulletMatch[1].trim().length > 0) {
             flushParagraph();
@@ -310,9 +319,11 @@ export function stripTextFormatting(input: string): string {
     const blocks = parseFormattedText(input);
     if (blocks.length === 0) return input;
     return blocks.map((block) => (
-        block.kind === 'paragraph'
-            ? block.lines.map(inlineToPlainText).join('\n')
-            : block.items.map(inlineToPlainText).join('\n')
+        block.kind === 'heading'
+            ? inlineToPlainText(block.content)
+            : block.kind === 'paragraph'
+                ? block.lines.map(inlineToPlainText).join('\n')
+                : block.items.map(inlineToPlainText).join('\n')
     )).join('\n\n');
 }
 

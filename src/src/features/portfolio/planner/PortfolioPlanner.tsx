@@ -32,11 +32,13 @@ import { todayLocalIsoDate } from '@/domain/util';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { buildPortfolioPlannerViewModel, type PlannerBlockView, type PlannerTrayItem, type PlannerViewModel } from '@/features/portfolio/queries/portfolioPlannerViews';
 import {
+    setPortfolioFilter,
     setPortfolioViewMode,
     setPortfolioPlannerMode,
     shiftPortfolioPlannerDate,
     showPortfolioPlannerToday
 } from '@/features/portfolio/commands/portfolioControls';
+import { getActivePortfolioFilterNames } from '@/domain/portfolioFilters';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
 import { formatPlannerDateLabel, useI18n } from '@/shared/i18n';
 import { PLANNER_SLOT_PX } from './plannerGeometry';
@@ -129,23 +131,28 @@ function PlannerHeader({ model, calendar, onCalendar }: { model: PlannerViewMode
         ? `${formatPlannerDateLabel(language, first)} – ${formatPlannerDateLabel(language, last)}`
         : formatPlannerDateLabel(language, model.date);
     const ratio = model.capacityMinutes > 0 ? Math.min(1, model.plannedMinutes / model.capacityMinutes) : 0;
+    const activeMode: 'day' | 'week' | 'calendar' = calendar ? 'calendar' : (week ? 'week' : 'day');
     return (
         <header className="planner-header">
-            <div className={`planner-nav${calendar ? ' hidden' : ''}`}>
-                <button className="btn" type="button" aria-label={week ? t('planner.previousWeek') : t('planner.previousDay')} onClick={() => shiftPortfolioPlannerDate(-1)}><WorkspaceIcon name="chevronLeft" /></button>
-                <button className="btn" type="button" onClick={() => showPortfolioPlannerToday()}>{t('planner.today')}</button>
-                <button className="btn" type="button" aria-label={week ? t('planner.nextWeek') : t('planner.nextDay')} onClick={() => shiftPortfolioPlannerDate(1)}><WorkspaceIcon name="chevronRight" /></button>
-            </div>
-            <h2 hidden={calendar} className="planner-period" id="portfolioPlannerPeriod" aria-live="polite">{label}</h2>
+            {!calendar && (
+                <div className="planner-nav">
+                    <button className="btn" type="button" aria-label={week ? t('planner.previousWeek') : t('planner.previousDay')} onClick={() => shiftPortfolioPlannerDate(-1)}><WorkspaceIcon name="chevronLeft" /></button>
+                    <button className="btn" type="button" onClick={() => showPortfolioPlannerToday()}>{t('planner.today')}</button>
+                    <button className="btn" type="button" aria-label={week ? t('planner.nextWeek') : t('planner.nextDay')} onClick={() => shiftPortfolioPlannerDate(1)}><WorkspaceIcon name="chevronRight" /></button>
+                </div>
+            )}
+            {!calendar && <h2 className="planner-period" id="portfolioPlannerPeriod" aria-live="polite">{label}</h2>}
             <div className="planner-mode-toggle" role="group" aria-label={t('planner.rangeLabel')}>
-                <button className={`btn${week ? '' : ' active'}`} type="button" aria-pressed={!week && !calendar} onClick={() => { onCalendar(false); setPortfolioPlannerMode('day'); }}>{t('planner.day')}</button>
-                <button className={`btn${week ? ' active' : ''}`} type="button" aria-pressed={week && !calendar} onClick={() => { onCalendar(false); setPortfolioPlannerMode('week'); }}>{t('planner.week')}</button>
-                <button className={`btn${calendar ? ' active' : ''}`} type="button" aria-pressed={calendar} onClick={() => onCalendar(true)}>{t('toolbar.calendar')}</button>
+                <button className={`btn${activeMode === 'day' ? ' active' : ''}`} type="button" aria-pressed={activeMode === 'day'} onClick={() => { onCalendar(false); setPortfolioPlannerMode('day'); }}>{t('planner.day')}</button>
+                <button className={`btn${activeMode === 'week' ? ' active' : ''}`} type="button" aria-pressed={activeMode === 'week'} onClick={() => { onCalendar(false); setPortfolioPlannerMode('week'); }}>{t('planner.week')}</button>
+                <button className={`btn${activeMode === 'calendar' ? ' active' : ''}`} type="button" aria-pressed={activeMode === 'calendar'} onClick={() => onCalendar(true)}>{t('toolbar.calendar')}</button>
             </div>
-            <div hidden={calendar} className="planner-summary">
-                <span>{t('planner.summary', { planned: formatPlannerDuration(model.plannedMinutes), capacity: formatPlannerDuration(model.capacityMinutes) })}</span>
-                <span className="planner-summary-bar" aria-hidden="true"><i style={{ width: `${ratio * 100}%` }} /></span>
-            </div>
+            {!calendar && (
+                <div className="planner-summary">
+                    <span>{t('planner.summary', { planned: formatPlannerDuration(model.plannedMinutes), capacity: formatPlannerDuration(model.capacityMinutes) })}</span>
+                    <span className="planner-summary-bar" aria-hidden="true"><i style={{ width: `${ratio * 100}%` }} /></span>
+                </div>
+            )}
         </header>
     );
 }
@@ -154,7 +161,9 @@ function ConnectedPlanner() {
     const state = useAppStore(useShallow((s) => ({
         portfolioBoards: s.portfolioBoards,
         projectIdentityByBoardId: s.projectIdentityByBoardId,
+        portfolioTasks: s.portfolioTasks,
         portfolioVisibleRows: s.portfolioVisibleRows,
+        portfolioFilters: s.portfolioFilters,
         selectedPortfolioBoardId: s.selectedPortfolioBoardId,
         portfolioTimelineSelection: s.portfolioTimelineSelection,
         portfolioPlannerDate: s.portfolioPlannerDate,
@@ -164,12 +173,16 @@ function ConnectedPlanner() {
     const calendar = useAppStore((state) => state.selectedPortfolioViewMode === 'calendar');
     const setCalendar = (value: boolean) => setPortfolioViewMode(value ? 'calendar' : 'planner');
     const [trayStatuses, setTrayStatuses] = useState<TaskStatus[]>(DEFAULT_TRAY_STATUSES);
+    const [ignoreBoardFilters, setIgnoreBoardFilters] = useState(false);
     const [preview, setPreview] = useState<PlannerDropPreview | null>(null);
     const [activeItem, setActiveItem] = useState<PlannerTrayItem | null>(null);
     const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
     const now = useNow();
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    const model = buildPortfolioPlannerViewModel(state, { today: todayLocalIsoDate(), trayStatuses });
+    const activeBoardFiltersCount = getActivePortfolioFilterNames(state.portfolioFilters).length;
+    const boardSearch = state.portfolioFilters.search?.trim() || '';
+    const hasInheritedFilters = Boolean(boardSearch) || activeBoardFiltersCount > 0;
+    const model = buildPortfolioPlannerViewModel(state, { today: todayLocalIsoDate(), trayStatuses, ignoreBoardFilters });
 
     const reducedMotion = useReducedMotion();
     const sensors = useSensors(
@@ -254,7 +267,17 @@ function ConnectedPlanner() {
             <PlannerHeader model={model} calendar={calendar} onCalendar={setCalendar} />
             <PortfolioCalendar hidden={!calendar} />
             <div className={`planner-body${calendar ? ' hidden' : ''}`}>
-                <PlannerTray groups={model.trayGroups} statuses={trayStatuses} onToggleStatus={toggleStatus} />
+                <PlannerTray
+                    groups={model.trayGroups}
+                    statuses={trayStatuses}
+                    onToggleStatus={toggleStatus}
+                    inheritedSearch={boardSearch}
+                    inheritedFilterCount={activeBoardFiltersCount}
+                    hasInheritedFilters={hasInheritedFilters}
+                    ignoreBoardFilters={ignoreBoardFilters}
+                    onToggleIgnoreBoardFilters={() => setIgnoreBoardFilters((current) => !current)}
+                    onClearBoardSearch={() => setPortfolioFilter('search', '')}
+                />
                 <PlannerGrid
                     model={withDraft(model, gesture.draft)}
                     nowMinutes={nowMinutes}

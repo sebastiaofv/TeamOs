@@ -29,7 +29,11 @@ export function TaskProperties({ vm, task }: { vm: TaskDetailViewModel; task: Ta
     const workflow = getWorkflow(data, task);
     const save = (changes: Parameters<typeof actions.setPortfolioTaskProperties>[2]) => void actions.setPortfolioTaskProperties(vm.boardId, task.id, changes);
     return <>
-        <section className="workitem-property-group"><h3>{t('workitems.properties')}</h3>
+        <section className="workitem-property-group">
+            <div className="workitem-property-heading">
+                <h3>{t('workitems.properties')}</h3>
+                <span className="workitem-autosave-badge">{t('task.propertiesAutoSaved')}</span>
+            </div>
             <StatusEditor task={task} workflow={workflow} vm={vm} />
             <div className="form-group"><label htmlFor="detailPriorityInput">{t('task.priority')}</label>
                 <select id="detailPriorityInput" value={task.priority || ''} onChange={(event) => save({ priority: normalizePriority(event.target.value) })}>

@@ -12,10 +12,12 @@ import { useAppStore } from '@/features/portfolio/state/store';
 import { portfolioActions } from '@/features/portfolio/commands/portfolioCommands';
 import type { TaskFocusField } from '@/features/portfolio/commands/taskCommands';
 import { buildTaskDraft } from '@/domain/taskDraft';
+import { areSerializableValuesEqual } from '@/domain/serializable';
 import { removeTaskParticipant, setTaskResponsible } from '@/domain/taskAssignments';
 import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
 import { keepOpenOnUndoToast } from '@/shared/ui/dialogs/keepOpenOnUndoToast';
 import { escapeAnswersAppMessage } from '@/shared/ui/dialogs/escapeAnswersAppMessage';
+import { useUnsavedDraftGuard } from '@/shared/ui/dialogs/useUnsavedDraftGuard';
 import { AssigneeEditor } from './editor/AssigneeEditor';
 import { TagEditor } from './editor/TagEditor';
 import { EditorSelect } from './editor/EditorSelect';
@@ -39,6 +41,8 @@ export function TaskEditorDialog() {
     const vm = useAppStore((s) => (s.activeDialog === 'taskEditor' ? s.dialogProps as TaskEditorViewModel : null));
     const nameRef = useRef<HTMLInputElement>(null);
     const submitRef: SubmitRef = useRef(null);
+    const isDirtyRef = useRef(false);
+    const requestClose = useUnsavedDraftGuard(() => isDirtyRef.current, closeTaskEditor);
     const returnFocus = useReturnFocus({ initialFocus: nameRef, selectInitial: true });
 
     // Ctrl/Cmd+Enter saves from anywhere in the dialog. The global shortcut
@@ -50,7 +54,7 @@ export function TaskEditorDialog() {
     };
 
     return (
-        <Dialog.Root open={open} onOpenChange={(next) => { if (!next) closeTaskEditor(); }}>
+        <Dialog.Root open={open} onOpenChange={(next) => { if (!next) requestClose(); }}>
             <Dialog.Portal>
                 <Dialog.Overlay className="modal active" id="taskModal">
                     <Dialog.Content
@@ -61,7 +65,7 @@ export function TaskEditorDialog() {
                         onKeyDown={onKeyDown}
                         {...returnFocus}
                     >
-                        {vm && <TaskEditorForm key={vm.openId} vm={vm} nameRef={nameRef} submitRef={submitRef} />}
+                        {vm && <TaskEditorForm key={vm.openId} vm={vm} nameRef={nameRef} submitRef={submitRef} isDirtyRef={isDirtyRef} />}
                     </Dialog.Content>
                 </Dialog.Overlay>
             </Dialog.Portal>
@@ -71,15 +75,17 @@ export function TaskEditorDialog() {
 
 // Remounts on every open (keyed by openId), so the draft always starts from the
 // view model's initial values.
-function TaskEditorForm({ vm, nameRef, submitRef }: {
+function TaskEditorForm({ vm, nameRef, submitRef, isDirtyRef }: {
     vm: TaskEditorViewModel;
     nameRef: RefObject<HTMLInputElement | null>;
     submitRef: SubmitRef;
+    isDirtyRef: RefObject<boolean>;
 }) {
     const { saveTask, confirmResponsibleParticipantRemoval } = portfolioActions;
     const { t } = useI18n();
     const [busy, setBusy] = useState(false);
     const [form, setForm] = useState<TaskEditorFields>(() => ({ ...vm.initial }));
+    const [initialDraft] = useState(() => buildTaskDraft(vm.initial));
     const blockerReasonRef = useRef<HTMLTextAreaElement>(null);
     const dueDateRef = useRef<HTMLInputElement>(null);
     // Fields saveTask can send focus back to after a failed validation.
@@ -100,6 +106,7 @@ function TaskEditorForm({ vm, nameRef, submitRef }: {
 
     useLayoutEffect(() => {
         submitRef.current = submit;
+        isDirtyRef.current = !areSerializableValuesEqual(initialDraft, buildTaskDraft(form));
     });
 
     const onBlockedChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -240,7 +247,7 @@ function TaskEditorForm({ vm, nameRef, submitRef }: {
                 </form>
             </div>
             <div className="modal-footer">
-                <Dialog.Close className="btn" id="taskModalCancelBtn">{t('common.cancel')}</Dialog.Close>
+                <button type="button" className="btn" id="taskModalCancelBtn" onClick={() => portfolioActions.closeTaskEditor()}>{t('common.cancel')}</button>
                 <SaveButton boardId={vm.boardId} busy={busy} className="btn btn-primary" id="taskModalSaveBtn" onClick={submit}>{t(form.type && form.type !== 'task' ? 'common.save' : 'task.save')}</SaveButton>
             </div>
         </>

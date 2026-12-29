@@ -27,13 +27,40 @@
     --bg-card: #ffffff;
     --border: #d0d0d0;
     --border-light: #e0e0e0;
+    --control-border: #b5b5b5;
+    --field-bg: #ffffff;
+    --field-readonly-bg: #f3f4f6;
+    --field-disabled-bg: #ebebeb;
     --text-primary: #1a1a1a;
     --text-secondary: #666666;
-    --text-muted: #6b6b6b;
+    --text-muted: #636363;
     --accent: #0066cc;
     --accent-hover: #0052a3;
     --accent-contrast: #ffffff;
     --focus-ring: #0052a3;
+    --success-text: #0b6e4b;
+    --success-graphic: #15996b;
+    --success-bg: color-mix(in srgb, #15996b 12%, var(--bg-card));
+    --text-xs: 0.75rem;
+    --text-sm: 0.8125rem;
+    --text-base: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5rem;
+    --leading-xs: 1rem;
+    --leading-sm: 1.125rem;
+    --leading-base: 1.25rem;
+    --leading-md: 1.5rem;
+    --leading-lg: 1.75rem;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --control-height-sm: 32px;
+    --control-height: 36px;
+    --control-touch: 44px;
     --priority-high: #cc3300;
     --priority-medium: #795700;
     --priority-low: #006f00;
@@ -119,13 +146,20 @@
     --bg-card: #25282d;
     --border: #454b54;
     --border-light: #333941;
+    --control-border: #5a6370;
+    --field-bg: #1b1e23;
+    --field-readonly-bg: #22262c;
+    --field-disabled-bg: #17191d;
     --text-primary: #f1f3f5;
     --text-secondary: #c3cad3;
-    --text-muted: #8c96a3;
+    --text-muted: #939da9;
     --accent: #64a8ff;
     --accent-hover: #8dbfff;
     --accent-contrast: #111111;
     --focus-ring: #b9d7ff;
+    --success-text: #6ee7b7;
+    --success-graphic: #15996b;
+    --success-bg: color-mix(in srgb, #34d399 16%, var(--bg-card));
     --priority-high: #ff7a59;
     --priority-medium: #e4b84d;
     --priority-low: #55c878;
@@ -286,6 +320,23 @@ input,
 select,
 textarea {
     color: var(--text-primary);
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"]), select, textarea) {
+    background-color: var(--field-bg);
+    border-color: var(--control-border, var(--border));
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea):read-only:not(:disabled) {
+    background-color: var(--field-readonly-bg);
+    border-style: dashed;
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):disabled {
+    background-color: var(--field-disabled-bg);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.78;
 }
 
 input::placeholder,

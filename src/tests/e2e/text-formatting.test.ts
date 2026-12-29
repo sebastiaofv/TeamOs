@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { seedControlProject } from '../support/control';
 import {
+    answerAppMessage,
     confirmCsvExport,
     gotoApp,
     portfolioCard,
@@ -125,6 +126,7 @@ test.describe('Project Control formatting (issue #130)', () => {
             await modal.getByRole('button', { name: 'Bold', exact: true }).click();
             await expect(modal.locator('#control-description')).toHaveValue('****');
             await modal.locator('.modal-close').click();
+            await answerAppMessage(page, { button: 'Discard changes' });
             await page.setViewportSize({ width: 390, height: 844 });
             await toggleLanguage(page);
             await page.locator('#control-decisions-tab').click();

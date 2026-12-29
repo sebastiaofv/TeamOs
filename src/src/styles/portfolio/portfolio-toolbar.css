@@ -88,6 +88,74 @@
     color: var(--accent);
 }
 
+.chip-action-sep {
+    width: 1px;
+    height: 14px;
+    background: var(--border-light);
+    flex: none;
+    margin-inline: 2px;
+}
+
+.header-attention-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 10%, var(--bg-card));
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.header-attention-pill:hover {
+    background: color-mix(in srgb, currentColor 16%, var(--bg-card));
+}
+
+.project-picker-attention {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border: 1px solid color-mix(in srgb, var(--priority-high) 35%, var(--border));
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--priority-high) 6%, var(--bg-card));
+}
+
+.project-picker-attention-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.project-picker-attention-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.project-picker-attention-row .chip-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 0.75rem;
+    text-align: left;
+}
+
+.project-picker-retry-btn {
+    min-height: 28px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    flex: none;
+}
+
 .portfolio-view-toggle {
     display: inline-flex;
     flex-wrap: wrap;

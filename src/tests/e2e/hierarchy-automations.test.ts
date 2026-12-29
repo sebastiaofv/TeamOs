@@ -16,7 +16,7 @@ async function settings(page: Page) {
 async function moveItem(page: Page, id: number, status: string) {
     await page.keyboard.press('ControlOrMeta+k');
     await page.locator('#commandPaletteInput').fill(`#${id}`);
-    await page.keyboard.press('ArrowDown'); await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
     await page.locator('#commandPaletteInput').fill(status);
     await page.locator('.palette-item').filter({ hasText: `Move to ${status}` }).first().click();
 }
@@ -25,18 +25,18 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) test(`au
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript((theme) => localStorage.setItem('teamOsKanbanTheme', theme), theme);
     await seed(page); const modal = await settings(page);
-    await expect(modal.getByRole('radio', { name: 'On 1', exact: true })).toHaveCount(8);
+    await expect(modal.getByRole('radio', { name: 'Ask approval', exact: true })).toHaveCount(8);
     await expect(modal.getByRole('heading', { name: 'Work progress', exact: true })).toBeVisible();
     await expect(modal.getByRole('heading', { name: 'Exceptions & hierarchy', exact: true })).toBeVisible();
     const group = modal.getByRole('group', { name: 'Start parent work', exact: true });
-    await group.getByRole('radio', { name: 'On 1', exact: true }).focus(); await page.keyboard.press('ArrowRight');
-    await expect(group.getByRole('radio', { name: 'On 2', exact: true })).toBeChecked();
+    await group.getByRole('radio', { name: 'Ask approval', exact: true }).focus(); await page.keyboard.press('ArrowRight');
+    await expect(group.getByRole('radio', { name: 'Automatic', exact: true })).toBeChecked();
     const box = await group.boundingBox(); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     const saveBox = await modal.getByRole('button', { name: 'Save', exact: true }).boundingBox(); expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(900);
     await page.screenshot({ path: testInfo.outputPath(`automations-${theme}-${width}.png`), fullPage: true });
     await modal.getByRole('button', { name: 'Save', exact: true }).click();
     await expect.poll(async () => (await readSavedBoard(page, 'auto')).extensions.hierarchyAutomations.rules.startParent).toBe('automatic');
-    await settings(page); await expect(group.getByRole('radio', { name: 'On 2', exact: true })).toBeChecked();
+    await settings(page); await expect(group.getByRole('radio', { name: 'Automatic', exact: true })).toBeChecked();
 });
 
 test('one review rejects parent cascades while persisting the child status and rejected history', async ({ page }) => {
@@ -56,9 +56,9 @@ test('one review rejects parent cascades while persisting the child status and r
     expect(saved.extensions.timeline.events.some((event: { kind: string }) => event.kind === 'task.automation.rejected')).toBe(true);
 });
 
-test('On 2 executes the cascade without review and persists rule history', async ({ page }) => {
+test('Automatic executes the cascade without review and persists rule history', async ({ page }) => {
     await seed(page); const modal = await settings(page);
-    await modal.getByRole('group', { name: 'Start parent work', exact: true }).getByRole('radio', { name: 'On 2', exact: true }).check();
+    await modal.getByRole('group', { name: 'Start parent work', exact: true }).getByRole('radio', { name: 'Automatic', exact: true }).check();
     await modal.getByRole('button', { name: 'Save', exact: true }).click(); await expect(modal).toHaveCount(0);
     await startChild(page);
     await expect.poll(async () => (await readSavedBoard(page, 'auto')).board.tasks.find((task: { id: number }) => task.id === 1).status).toBe('doing');

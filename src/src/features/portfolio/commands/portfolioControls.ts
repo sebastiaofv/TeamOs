@@ -13,6 +13,9 @@ import { shiftPlannerDate } from '@/domain/dayPlanner';
 import { todayLocalIsoDate } from '@/domain/util';
 import { portfolioActions } from './portfolioCommands';
 import { isProjectReaderBinding } from '../projects/projectIdentityModel';
+import { canRetrySave, needsCloseWarning } from '@/infrastructure/persistence/projectSaveLifecycle';
+import { showChoice, showConfirm } from '@/app/overlays/appMessages';
+import { translateCurrent } from '@/shared/i18n';
 import { closePortfolioContextsForProject as defaultClosePortfolioContextsForProject } from '@/app/overlays/dialogs';
 import { projectStorage } from '@/infrastructure/persistence/projectStorage';
 import { useAppStore, type AppState, type AppStore } from '@/features/portfolio/state/store';
@@ -269,6 +272,47 @@ export function createPortfolioControlActions({
         commitState(partial);
     }
 
+    async function requestClosePortfolioBoard(boardId: string): Promise<boolean> {
+        const state = getState();
+        const board = state.portfolioBoards.find((entry) => entry.id === boardId);
+        if (!board) return false;
+        const saveState = state.projectSaveStateById.get(boardId);
+        if (!needsCloseWarning(saveState)) {
+            removePortfolioBoard(boardId);
+            return true;
+        }
+        const project = board.title || board.fileName;
+        const writable = !isProjectReaderBinding(state.projectIdentityByBoardId, boardId) && Boolean(board.handle);
+        const phase = saveState?.phase;
+        const warningText = phase?.kind === 'conflict'
+            ? translateCurrent('toolbar.closeProjectConflictWarning')
+            : phase?.kind === 'failed'
+                ? translateCurrent('toolbar.closeProjectFailedWarning', { error: phase.error || translateCurrent('toolbar.saveFailedPeriod') })
+                : translateCurrent('toolbar.closeProjectUnsavedWarning');
+
+        if (writable && canRetrySave(saveState) && phase?.kind !== 'conflict') {
+            const decision = await showChoice<'retry' | 'close'>(warningText, [
+                { value: 'close', label: translateCurrent('toolbar.closeWithoutSaving') },
+                { value: 'retry', label: translateCurrent('toolbar.retrySave'), primary: true }
+            ], { title: translateCurrent('toolbar.closeProjectWarningTitle', { project }) });
+            if (decision === 'retry') {
+                void retryPortfolioSave(boardId);
+                return false;
+            }
+            if (decision !== 'close') return false;
+        } else {
+            const confirmed = await showConfirm(warningText, {
+                title: translateCurrent('toolbar.closeProjectWarningTitle', { project }),
+                cancelLabel: translateCurrent('toolbar.keepOpen'),
+                confirmLabel: translateCurrent('toolbar.closeProject'),
+                danger: true
+            });
+            if (!confirmed) return false;
+        }
+        removePortfolioBoard(boardId);
+        return true;
+    }
+
     function setPortfolioFilter(name: string, value: unknown) {
         if (!Object.prototype.hasOwnProperty.call(DEFAULT_PORTFOLIO_FILTERS, name)) return;
         const next = { ...DEFAULT_PORTFOLIO_FILTERS, ...(getState().portfolioFilters || {}) };
@@ -408,6 +452,7 @@ export function createPortfolioControlActions({
         openAssignSprintFromSelection,
         openCreateSprintFromSelection,
         removePortfolioBoard,
+        requestClosePortfolioBoard,
         resetPortfolioFilters,
         retryPortfolioSave,
         selectPortfolioBoard,
@@ -431,6 +476,7 @@ export const {
     openAssignSprintFromSelection,
     openCreateSprintFromSelection,
     removePortfolioBoard,
+    requestClosePortfolioBoard,
     resetPortfolioFilters,
     retryPortfolioSave,
     selectPortfolioBoard,

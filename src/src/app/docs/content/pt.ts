@@ -545,7 +545,7 @@ export const DOCS_PT: DocSection[] = [
                         'As alterações guardadas ficam no histórico local.'
                     ] },
                     { kind: 'h', text: 'Automatismos configuráveis' },
-                    { kind: 'p', text: 'Abra **Definições do projeto → Automatismos**. Cada regra suporta **Off** (desativada), **On 1** (pedir aprovação) e **On 2** (aplicar automaticamente quando permitido). As regras começam em On 1 e afetam eventos futuros; guardar definições não altera retroativamente os workitems.' },
+                    { kind: 'p', text: 'Abra **Definições do projeto → Automatismos**. Cada regra suporta **Desligado** (desativada), **Pedir aprovação** (confirmar antes de aplicar) e **Automático** (aplicar automaticamente quando permitido). As regras começam em Pedir aprovação e afetam eventos futuros; guardar definições não altera retroativamente os workitems.' },
                     { kind: 'table', head: ['Regra', 'Quando se aplica'], rows: [
                         ['Pai para To do', 'Um filho entra em Por iniciar e o pai está em Backlog.'],
                         ['Iniciar trabalho do pai', 'Um filho inicia execução e o pai está em Backlog ou Por iniciar.'],
