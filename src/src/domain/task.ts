@@ -19,7 +19,7 @@ import { clearInvalidRoadmapTaskRefs, normalizeRoadmapRef, type RoadmapTaskRefId
 import { normalizeTaskAttachments } from './attachments';
 import { normalizeAssignee, normalizeAssignees, setTaskResponsible } from './taskAssignments';
 import { parsePullRequestLinks } from './pullRequests';
-import { statusCategory } from './workflow';
+import { getWorkflow, statusCategory } from './workflow';
 import { reservedTaskHighWaterMark } from './taskIdentity';
 export { normalizeAssignee, normalizeAssignees } from './taskAssignments';
 export { findTaskInBoardData } from './boardData';
@@ -204,6 +204,15 @@ export function formatTaskStatusAge(task: TaskInput | null | undefined): string 
 export function resolveCreateTaskStatus(boardRecord: BoardRecordLike, preferredStatus: unknown): TaskStatus {
     void boardRecord; void preferredStatus;
     return 'backlog';
+}
+
+export function bugExecutionTask(data: BoardData, bug: Task, id: number): Task {
+    const workflow = getWorkflow(data, { type: 'task' });
+    return normalizeTask({ id, type: 'task', parentId: bug.id, title: bug.title,
+        description: bug.description, status: workflow.entryStateId,
+        assignees: bug.assignees, responsible: bug.responsible, priority: bug.priority, effort: bug.effort,
+        dueDate: bug.dueDate, sprintId: bug.sprintId, phaseMode: 'inherit', milestoneMode: 'inherit',
+        createdAt: bug.createdAt, updatedAt: bug.updatedAt }, { includeStatusChangedAt: false, workflow });
 }
 
 export type NormalizeTaskOptions = {

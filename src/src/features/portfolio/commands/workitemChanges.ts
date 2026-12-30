@@ -20,7 +20,7 @@ import { appendTimelineEvent, captureTaskTimelineSnapshot, ensureBoardTimelineBa
 import { annotateTimelineOperation } from '@/domain/taskHistory';
 import { createWorkitemDisplayId, ensurePermanentTaskIdentities, reserveTaskIdentities } from '@/domain/taskIdentity';
 import { isValidProjectAcronym, syncProjectAssignments, ProjectDataError } from '@/domain/projectData';
-import { nextTaskIdForBoard, normalizeTask, touchTask } from '@/domain/task';
+import { bugExecutionTask, nextTaskIdForBoard, touchTask } from '@/domain/task';
 import { canTransition, statusCategory, getWorkflow } from '@/domain/workflow';
 import { translateCurrent } from '@/shared/i18n';
 
@@ -44,11 +44,7 @@ export async function applyWorkitemChange(current: BoardRecord, mutator: BoardMu
     if (mutator(draft.data, draft) === false) return false;
     for (const bug of draft.data.board.tasks.filter((task) => task.type === 'bug' && !currentTasks.has(task.id))) {
         const id = nextTaskIdForBoard({ data: draft.data });
-        draft.data.board.tasks.push(normalizeTask({ id, type: 'task', parentId: bug.id, title: bug.title,
-            description: bug.description, status: getWorkflow(draft.data, { type: 'task' }).entryStateId,
-            assignees: bug.assignees, responsible: bug.responsible, priority: bug.priority, effort: bug.effort,
-            dueDate: bug.dueDate, sprintId: bug.sprintId, phaseMode: 'inherit', milestoneMode: 'inherit',
-            createdAt: bug.createdAt, updatedAt: bug.updatedAt }, { includeStatusChangedAt: false, workflow: getWorkflow(draft.data, { type: 'task' }) }));
+        draft.data.board.tasks.push(bugExecutionTask(draft.data, bug, id));
     }
     ensurePermanentTaskIdentities({ ...draft.data, board: { ...draft.data.board, tasks: draft.data.board.tasks.filter((task) => !currentTasks.has(task.id)) } });
     const boardSnapshotRecorded = draft.data.extensions.timeline?.events.slice(firstEvent).some((event) => Boolean(event.snapshot?.board));

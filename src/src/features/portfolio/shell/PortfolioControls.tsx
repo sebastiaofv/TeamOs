@@ -21,6 +21,7 @@ import { useI18n } from '@/shared/i18n';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { portfolioActions } from '@/features/portfolio/commands/portfolioCommands';
 import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
+import { ExcelImport } from '../projects/ExcelImport';
 
 type ToolbarState = Pick<AppState, 'portfolioBoards' | 'selectedPortfolioBoardId' | 'selectedPortfolioViewMode'>;
 type ChipState = Pick<AppState, 'portfolioBoards' | 'selectedPortfolioBoardId' | 'projectSaveStateById' | 'projectIdentityByBoardId'>;
@@ -165,6 +166,7 @@ export function PortfolioToolbar() {
     return <section className="portfolio-toolbar" id="portfolioToolbar" aria-labelledby="portfolioToolbarTitle">
         <h2 className="sr-only" id="portfolioToolbarTitle">{t('toolbar.selectedProjectViewMode')}</h2>
         <ToolbarContent state={state} />
+        {state.selectedPortfolioBoardId && <ExcelImport key={state.selectedPortfolioBoardId} boardId={state.selectedPortfolioBoardId} />}
     </section>;
 }
 

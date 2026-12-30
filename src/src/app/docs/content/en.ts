@@ -1,4 +1,5 @@
 import { skillsSection } from './skills';
+import { excelTopic } from './excel';
 import type { DocSection } from '../docsModel';
 
 // English documentation. Keep section and topic ids identical to pt.ts:
@@ -306,6 +307,7 @@ export const DOCS_EN: DocSection[] = [
                 ],
                 related: ['projects-settings', 'views-filters']
             },
+            excelTopic(false),
             {
                 id: 'projects-transfers',
                 title: 'Copying and moving between projects',

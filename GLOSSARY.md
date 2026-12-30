@@ -18,6 +18,9 @@ An optional grouping label linking related **Projects** so **Workitems** can be 
 A tracked unit of work within a **Project** — specifically an Epic, User Story, Task, or Bug.
 _Avoid_: Ticket, Issue, Card
 
+**Local Reference**:
+A label unique within an import that identifies a new **Workitem**, Phase, or Milestone so other entries can refer to it before the **Project** assigns its own identifiers.
+
 **Planning Unit**:
 A **Workitem** that carries Story Points and can be allocated to a Sprint: a User Story, a Bug, or a standalone Task without a Story or Bug parent.
 
