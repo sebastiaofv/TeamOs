@@ -612,4 +612,76 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
         expect(fs.existsSync(path.join(target, '.claude', 'skills', 'teamos-board'))).toBe(false);
         expect(fs.existsSync(path.join(customSkillDir, 'SKILL.md'))).toBe(true);
     });
+
+    it('supports Project Control Meetings end-to-end (create, bidirectional links, planner list, health/overview reports, delete cleanup, and round-trip)', async () => {
+        const portfolio = makeTempDir('teamos-meetings-');
+        runCli(['project', 'create', '--root', portfolio, '--title', 'Payments', '--acronym', 'PAYM', '--members', 'Ana,Bruno']);
+        const projectDir = path.join(portfolio, 'payments');
+        const phase = runCli(['roadmap', 'phase-create', '--root', projectDir, '--title', 'Phase 1', '--start', '2026-08-01', '--end', '2026-08-31']);
+        const risk = runCli(['control', 'create', '--root', projectDir, '--kind', 'risks', '--title', 'Gateway latency', '--author', 'Ana']);
+        const decision = runCli(['control', 'create', '--root', projectDir, '--kind', 'decisions', '--title', 'Use idempotency keys', '--author', 'Ana']);
+        expect(risk.result.record.id).toBe('PAYM-RK-1');
+        expect(decision.result.record.id).toBe('PAYM-DC-2');
+
+        const meeting = runCli([
+            'control', 'create', '--root', projectDir,
+            '--kind', 'meetings',
+            '--title', 'Architecture review',
+            '--author', 'Ana',
+            '--owner', 'Ana',
+            '--assignees', 'Ana,Bruno',
+            '--external-participants', 'Stripe Architect,Client PO',
+            '--date', '2026-08-12',
+            '--start-time', '09:15',
+            '--end-time', '10:30',
+            '--description', 'Review gateway latency',
+            '--minutes', 'Agreed to cache tokens',
+            '--phases', phase.result.phase.id,
+            '--control-records', 'PAYM-RK-1'
+        ]);
+        expect(meeting.result.record.id).toBe('PAYM-MT-3');
+        expect(meeting.result.record.date).toBe('2026-08-12');
+        expect(meeting.result.record.startTime).toBe('09:15');
+        expect(meeting.result.record.endTime).toBe('10:30');
+        expect(meeting.result.record.externalParticipants).toEqual(['Stripe Architect', 'Client PO']);
+        expect(meeting.result.record.related.controlRecordIds).toEqual(['PAYM-RK-1']);
+
+        // Link from Decision side updates Meeting's controlRecordIds bidirectionally.
+        runCli(['control', 'update', 'PAYM-DC-2', '--root', projectDir, '--author', 'Bruno', '--meetings', 'PAYM-MT-3']);
+        const meetingDetail = runCli(['control', 'get', 'PAYM-MT-3', '--root', projectDir]);
+        expect(meetingDetail.minutes).toBe('Agreed to cache tokens');
+        expect(meetingDetail.related.controlRecordIds).toEqual(['PAYM-RK-1', 'PAYM-DC-2']);
+        const decisionDetail = runCli(['control', 'get', 'PAYM-DC-2', '--root', projectDir]);
+        expect(decisionDetail.linkedMeetings.map((m: { id: string }) => m.id)).toEqual(['PAYM-MT-3']);
+
+        // Planner list projects scheduled/held timed meetings and respects participant filter.
+        const plannerAll = runCli(['planner', 'list', '--root', projectDir, '--date', '2026-08-12']);
+        expect(plannerAll.meetings).toHaveLength(1);
+        expect(plannerAll.meetings[0]).toMatchObject({ id: 'PAYM-MT-3', startTime: '09:15', endTime: '10:30', organizer: 'Ana' });
+        const plannerBruno = runCli(['planner', 'list', '--root', projectDir, '--date', '2026-08-12', '--responsible', 'Bruno']);
+        expect(plannerBruno.meetings).toHaveLength(0);
+
+        // Health & overview reports handle pending meetings cleanly.
+        const health = runCli(['report', 'health', '--root', projectDir]);
+        expect(health.control.find((c: { id: string }) => c.id === 'PAYM-MT-3')).toMatchObject({ kind: 'meetings', status: 'scheduled', date: '2026-08-12', overdue: false });
+        const overview = runCli(['report', 'overview', '--root', projectDir]);
+        expect(overview.pendingControl.find((c: { id: string }) => c.id === 'PAYM-MT-3')).toMatchObject({ kind: 'meetings', date: '2026-08-12', startTime: '09:15', endTime: '10:30' });
+
+        // Round-trip through TeamOS production parser/validator before deletion.
+        await assertTeamOsRoundTrip(projectDir);
+
+        // Deleting Risk cleans orphan controlRecordIds on Meeting and records history.
+        runCli(['control', 'delete', 'PAYM-RK-1', '--root', projectDir, '--author', 'Bruno']);
+        const afterRiskDelete = runCli(['control', 'get', 'PAYM-MT-3', '--root', projectDir]);
+        expect(afterRiskDelete.related.controlRecordIds).toEqual(['PAYM-DC-2']);
+        expect(afterRiskDelete.history.at(-1).author).toBe('Bruno');
+
+        // Deleting Meeting records history on surviving Decision.
+        runCli(['control', 'delete', 'PAYM-MT-3', '--root', projectDir, '--author', 'Ana']);
+        const afterMeetingDelete = runCli(['control', 'get', 'PAYM-DC-2', '--root', projectDir]);
+        expect(afterMeetingDelete.linkedMeetings).toEqual([]);
+        expect(afterMeetingDelete.history.at(-1).changes.meetings).toEqual({ before: ['PAYM-MT-3'], after: [] });
+
+        await assertTeamOsRoundTrip(projectDir);
+    });
 });

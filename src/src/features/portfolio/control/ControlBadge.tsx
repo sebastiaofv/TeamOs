@@ -6,6 +6,7 @@ const COLORS: Record<string, string> = {
     open: '#60a5fa', 'in-mitigation': '#fbbf24', materialized: '#f87171', closed: '#34d399',
     proposed: '#60a5fa', approved: '#34d399', rejected: '#f87171', superseded: '#94a3b8', cancelled: '#94a3b8',
     planned: '#94a3b8', 'in-progress': '#fbbf24', delivered: '#a78bfa', accepted: '#34d399',
+    scheduled: '#60a5fa', held: '#34d399',
     low: '#34d399', medium: '#fbbf24', high: '#f87171'
 };
 

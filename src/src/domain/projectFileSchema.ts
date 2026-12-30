@@ -15,9 +15,9 @@ type Rec = Record<string, unknown>;
 type WorkitemTextField = typeof WORKITEM_FIELDS[number];
 
 /** Project Control record types as stored: singular, like workitem types. */
-export type ControlTypeFile = 'risk' | 'decision' | 'deliverable';
-export const CONTROL_TYPE_TO_FILE: Readonly<Record<ControlKind, ControlTypeFile>> = { risks: 'risk', decisions: 'decision', deliverables: 'deliverable' };
-export const CONTROL_KIND_FROM_FILE: Readonly<Record<string, ControlKind>> = { risk: 'risks', decision: 'decisions', deliverable: 'deliverables' };
+export type ControlTypeFile = 'risk' | 'decision' | 'deliverable' | 'meeting';
+export const CONTROL_TYPE_TO_FILE: Readonly<Record<ControlKind, ControlTypeFile>> = { risks: 'risk', decisions: 'decision', deliverables: 'deliverable', meetings: 'meeting' };
+export const CONTROL_KIND_FROM_FILE: Readonly<Record<string, ControlKind>> = { risk: 'risks', decision: 'decisions', deliverable: 'deliverables', meeting: 'meetings' };
 
 /** Names at the moment a row was frozen, for the member ids its rows use. */
 export type FrozenMembersFile = ProjectMember[];
@@ -59,14 +59,16 @@ export const workitemFieldApplies = (field: string, type: string): boolean => WO
 export const carriesStoryPoints = (type: string, parentType: string | undefined): boolean =>
     workitemFieldApplies('storyPoints', type) && !(type === 'task' && (parentType === 'story' || parentType === 'bug'));
 
-/** Fields that exist only on one Project Control type. Every other field, including dueDate, is common. */
+/** Fields that exist only on specific Project Control types. Every other field is common. */
 export const CONTROL_TYPE_FIELDS: Readonly<Record<ControlTypeFile, readonly string[]>> = {
-    risk: ['probability', 'impact', 'mitigationPlan', 'contingencyPlan', 'materializedDate', 'actualImpact'],
-    decision: ['decisionMaker', 'decisionDate', 'rationale'],
-    deliverable: ['validator', 'deliveredDate', 'acceptedDate']
+    risk: ['dueDate', 'probability', 'impact', 'mitigationPlan', 'contingencyPlan', 'materializedDate', 'actualImpact'],
+    decision: ['dueDate', 'decisionMaker', 'decisionDate', 'rationale'],
+    deliverable: ['dueDate', 'validator', 'deliveredDate', 'acceptedDate'],
+    meeting: ['date', 'startTime', 'endTime', 'minutes', 'externalParticipants']
 };
-export const CONTROL_DATE_FIELDS: ReadonlySet<string> = new Set(['decisionDate', 'dueDate', 'deliveredDate', 'acceptedDate', 'materializedDate']);
-const ALL_CONTROL_TYPE_FIELDS = Object.values(CONTROL_TYPE_FIELDS).flat();
+export const CONTROL_NULLABLE_TEXT_FIELDS: ReadonlySet<string> = new Set(['decisionDate', 'dueDate', 'deliveredDate', 'acceptedDate', 'materializedDate', 'date', 'startTime', 'endTime']);
+export const CONTROL_DATE_FIELDS: ReadonlySet<string> = CONTROL_NULLABLE_TEXT_FIELDS;
+const ALL_CONTROL_TYPE_FIELDS = [...new Set(Object.values(CONTROL_TYPE_FIELDS).flat())];
 
 const attachmentFileSchema = z.looseObject({
     id: filledTextSchema, name: z.string(), mime: z.string(),
@@ -107,15 +109,17 @@ export type WorkitemFile = z.infer<typeof workitemFileSchema> & Partial<Record<W
 
 const assessmentSchema = z.custom<Assessment>(value => typeof value === 'string');
 export const controlRecordFileSchema = z.looseObject({
-    id: filledTextSchema, type: z.enum(['risk', 'decision', 'deliverable']), title: z.string(), description: z.string(), status: z.string(),
+    id: filledTextSchema, type: z.enum(['risk', 'decision', 'deliverable', 'meeting']), title: z.string(), description: z.string(), status: z.string(),
     ownerId: filledTextSchema.nullable(), assigneeIds: uniqueIdListSchema, tags: z.array(z.string()),
     attachments: z.array(z.custom<Attachment>(value => attachmentFileSchema.safeParse(value).success)).optional(),
-    related: z.custom<ControlRelated>(value => recordSchema.safeParse(value).success), dueDate: z.string().nullable(),
+    related: z.custom<ControlRelated>(value => recordSchema.safeParse(value).success), dueDate: z.string().nullable().optional(),
     createdAt: timestampSchema, updatedAt: timestampSchema,
     probability: assessmentSchema.optional(), impact: assessmentSchema.optional(), mitigationPlan: z.string().optional(),
     contingencyPlan: z.string().optional(), materializedDate: z.string().nullable().optional(), actualImpact: z.string().optional(),
     decisionMaker: z.string().optional(), decisionDate: z.string().nullable().optional(), rationale: z.string().optional(),
-    validator: z.string().optional(), deliveredDate: z.string().nullable().optional(), acceptedDate: z.string().nullable().optional()
+    validator: z.string().optional(), deliveredDate: z.string().nullable().optional(), acceptedDate: z.string().nullable().optional(),
+    date: z.string().nullable().optional(), startTime: z.string().nullable().optional(), endTime: z.string().nullable().optional(),
+    minutes: z.string().optional(), externalParticipants: z.array(z.string()).optional()
 }).superRefine((value, context) => {
     for (const field of CONTROL_TYPE_FIELDS[value.type]) if (value[field] === undefined) context.addIssue({ code: 'custom', path: [field], message: 'Missing type-specific field.' });
     if ('attachments' in value && value.attachments === undefined) context.addIssue({ code: 'custom', path: ['attachments'], message: 'Invalid present field.' });
@@ -141,4 +145,7 @@ export function assertControlRecordFile(value: Rec): asserts value is ControlRec
         throw new Error(`Invalid project.json: record ${String(value.id)} has field ${field}, which does not apply to ${type}.`);
     }
     if (!controlRecordFileSchema.safeParse(value).success) malformed();
+    if (type !== 'meeting' && 'controlRecordIds' in (value.related as Rec)) {
+        throw new Error(`Invalid project.json: record ${String(value.id)} has field related.controlRecordIds, which does not apply to ${type}.`);
+    }
 }

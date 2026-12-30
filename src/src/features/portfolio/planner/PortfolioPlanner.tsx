@@ -39,6 +39,7 @@ import {
     showPortfolioPlannerToday
 } from '@/features/portfolio/commands/portfolioControls';
 import { getActivePortfolioFilterNames } from '@/domain/portfolioFilters';
+import { openDialog } from '@/app/overlays/dialogs';
 import { portfolioActions as actions } from '@/features/portfolio/commands/portfolioCommands';
 import { formatPlannerDateLabel, useI18n } from '@/shared/i18n';
 import { PLANNER_SLOT_PX } from './plannerGeometry';
@@ -218,20 +219,28 @@ function ConnectedPlanner() {
         clearDrag();
     };
 
+    const openBlock = (block: PlannerBlockView) => {
+        if (block.kind === 'meeting' && block.recordId) {
+            openDialog('projectControl', { boardId: block.boardId, recordId: block.recordId, kind: 'meetings' });
+            return;
+        }
+        actions.openPortfolioTaskDetailsForCalendar(block.boardId, block.taskId);
+    };
     const onBlockKeyDown = (event: KeyboardEvent<HTMLDivElement>, block: PlannerBlockView) => {
         if (event.key === ' ') {
             event.preventDefault();
             event.stopPropagation();
-            setSelectedBlockId(block.id);
+            if (block.kind === 'meeting') openBlock(block);
+            else setSelectedBlockId(block.id);
             return;
         }
         if (event.key === 'Enter') {
             event.preventDefault();
             event.stopPropagation();
-            actions.openPortfolioTaskDetailsForCalendar(block.boardId, block.taskId);
+            openBlock(block);
             return;
         }
-        if (!block.canEdit) return;
+        if (!block.canEdit || block.kind === 'meeting') return;
         if (event.key === 'Delete' || event.key === 'Backspace') {
             event.preventDefault();
             event.stopPropagation();
@@ -245,8 +254,14 @@ function ConnectedPlanner() {
         void actions.updatePlannerBlock(block.boardId, block.id, applyPlannerGesture(block, event.shiftKey ? 'resize-end' : 'move', delta));
     };
     const blockHandlers: PlannerBlockHandlers = {
-        onSelect: (block) => setSelectedBlockId(block.id),
-        onOpen: (block) => actions.openPortfolioTaskDetailsForCalendar(block.boardId, block.taskId),
+        onSelect: (block) => {
+            if (block.kind === 'meeting') {
+                openBlock(block);
+                return;
+            }
+            setSelectedBlockId(block.id);
+        },
+        onOpen: openBlock,
         onRemove: (block) => { void actions.removePlannerBlock(block.boardId, block.id); },
         onKeyDown: onBlockKeyDown,
         onGestureStart: gesture.begin

@@ -375,6 +375,44 @@
     cursor: default;
 }
 
+.planner-block-meeting {
+    cursor: pointer;
+    border-color: color-mix(in srgb, var(--control-meeting-fg) 42%, var(--border));
+    border-left: 4px solid var(--planner-block-border);
+    background-color: color-mix(in srgb, var(--control-meeting-bg) 52%, var(--bg-card));
+}
+
+:root[data-theme="dark"] .planner-block-meeting {
+    background-color: color-mix(in srgb, var(--control-meeting-bg) 68%, var(--bg-card));
+    border-color: color-mix(in srgb, var(--control-meeting-fg) 45%, var(--border));
+}
+
+.planner-block-meeting:hover {
+    border-color: var(--control-meeting-fg);
+}
+
+.planner-block-meeting.done {
+    opacity: 0.72;
+    border-style: dashed;
+}
+
+.planner-block-meeting.done .planner-block-title {
+    text-decoration: none;
+}
+
+.planner-meeting-badge {
+    display: inline-block;
+    margin-right: 5px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: var(--control-meeting-bg);
+    color: var(--control-meeting-fg);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    vertical-align: 1px;
+}
+
 .planner-block-title {
     overflow: hidden;
     padding-right: 14px;

@@ -59,9 +59,17 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                 return signals.length ? [{ id, signals, responsible: t.responsible || null, due: t.dueDate || null,
                     blockedBy: dependencies.has(t.id) ? getTaskRelations(data,t.id).blockedBy.filter(b => statusCategory(b.status,data,b) !== 'completed').map(workitemLabel) : [] }] : [];
             });
-            const control = controlRecords(data).filter(controlPending).map(r => ({ id: r.id, kind: r.kind, status: r.status,
-                overdue: Boolean(r.dueDate && r.dueDate < asOf), owner: r.owner || null,
-                ...(r.kind === 'risks' ? { exposure: riskLevel(r) } : r.kind === 'deliverables' ? { validator: r.validator || null } : { decisionMaker: r.decisionMaker || null }) }));
+            const control = controlRecords(data).filter(controlPending).map(r => ({
+                id: r.id,
+                kind: r.kind,
+                status: r.status,
+                overdue: r.kind !== 'meetings' && Boolean(r.dueDate && r.dueDate < asOf),
+                owner: r.owner || null,
+                ...(r.kind === 'risks' ? { exposure: riskLevel(r) }
+                    : r.kind === 'deliverables' ? { validator: r.validator || null }
+                    : r.kind === 'meetings' ? { date: r.date || null, startTime: r.startTime || null, endTime: r.endTime || null }
+                    : { decisionMaker: r.decisionMaker || null })
+            }));
             return {
                 folder,
                 project: { title: data.board.settings.title, acronym: data.extensions.project?.acronym || '' },
@@ -139,7 +147,7 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                 kind: r.kind,
                 title: r.title,
                 status: r.status,
-                dueDate: r.dueDate || null,
+                ...(r.kind === 'meetings' ? { date: r.date || null, startTime: r.startTime || null, endTime: r.endTime || null } : { dueDate: r.dueDate || null }),
                 ...(r.kind === 'risks' ? { riskLevel: riskLevel(r) } : {})
             }));
             const sprintStats = allSprintAnalytics(data);

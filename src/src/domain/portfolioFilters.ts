@@ -5,6 +5,7 @@ import type { BoardData } from './types';
 
 import type { PortfolioFilters } from '@/features/portfolio/types';
 import type { Task, TaskStatus, LooseBoardData } from './types';
+import type { ControlRecord } from './projectControl';
 import { getRoadmapExtension } from './roadmap';
 import { phaseDescendants } from './phaseTree';
 import { EFFORT_BUCKETS } from './constants';
@@ -107,4 +108,37 @@ export function taskMatchesPortfolioFilters(task: Task, filters: PortfolioFilter
     const search = filters.search.trim().toLowerCase();
     return !search || [String(task.id), task.displayId || '', task.title || '', task.description || '', stripTextFormatting(task.description || ''), workitemType(task), ...(data?.board ? [parentOf(data as BoardData, task), epicOf(data as BoardData, task)].flatMap((item) => item ? [String(item.id), item.title] : []) : [])]
         .some((value) => value.toLowerCase().includes(search));
+}
+
+/** Compatible portfolio filters for projected Meetings in the Day Planner.
+ * Workitem-exclusive filters (priority, effort, blocked, task statuses, sprint,
+ * epic, story) intentionally leave Meetings visible as schedule context. */
+export function meetingMatchesPortfolioFilters(record: ControlRecord, filters: PortfolioFilters, data?: LooseBoardData | null): boolean {
+    if (record.kind !== 'meetings') return false;
+    if (!matchesPeopleFilter(record.owner ? [record.owner] : [], filters.responsible)) return false;
+    if (!matchesPeopleFilter(record.assignees || [], filters.assignee)) return false;
+    if (filters.phaseId === '__none__') {
+        if (record.related.phaseIds.length > 0) return false;
+    } else if (filters.phaseId) {
+        const descendants = phaseDescendants(getRoadmapExtension(data)?.phases || [], filters.phaseId);
+        if (!record.related.phaseIds.some((id) => descendants.has(id))) return false;
+    }
+    if (filters.milestoneId === '__none__') {
+        if (record.related.milestoneIds.length > 0) return false;
+    } else if (filters.milestoneId && !record.related.milestoneIds.includes(filters.milestoneId)) {
+        return false;
+    }
+    const search = filters.search.trim().toLowerCase();
+    if (!search) return true;
+    return [
+        record.id,
+        record.title,
+        record.description,
+        stripTextFormatting(record.description || ''),
+        record.minutes,
+        stripTextFormatting(record.minutes || ''),
+        record.owner,
+        ...(record.assignees || []),
+        ...(record.externalParticipants || [])
+    ].some((value) => value.toLowerCase().includes(search));
 }

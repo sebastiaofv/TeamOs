@@ -131,6 +131,8 @@
     --control-decision-bg: #ebe9fe;
     --control-deliverable-fg: #026aa2;
     --control-deliverable-bg: #e0f2fe;
+    --control-meeting-fg: #0f766e;
+    --control-meeting-bg: #ccfbf1;
     --rt-color-red: #b91c1c;
     --rt-color-orange: #b45309;
     --rt-color-green: #15803d;
@@ -228,6 +230,8 @@
     --control-decision-bg: #2b2245;
     --control-deliverable-fg: #9bd6f5;
     --control-deliverable-bg: #193244;
+    --control-meeting-fg: #5eead4;
+    --control-meeting-bg: #143635;
     --rt-color-red: #fca5a5;
     --rt-color-orange: #fdba74;
     --rt-color-green: #6ee7b7;

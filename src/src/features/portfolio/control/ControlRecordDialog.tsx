@@ -19,7 +19,7 @@ import { TagEditor } from '@/features/portfolio/task/dialogs/editor/TagEditor';
 import { todayLocalIsoDate } from '@/domain/util';
 import { useLayoutEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { CONTROL_KINDS, CONTROL_STATUSES, ASSESSMENTS, controlRecords, newControlRecord, riskLevel, type ControlKind, type ControlRecord } from '@/domain/projectControl';
+import { CONTROL_KINDS, CONTROL_STATUSES, ASSESSMENTS, controlRecords, meetingsLinkedToControlRecord, newControlRecord, riskLevel, type ControlKind, type ControlRecord } from '@/domain/projectControl';
 import type { BoardData } from '@/domain/types';
 import { useI18n, type TranslationKey } from '@/shared/i18n';
 import { portfolioActions } from '@/features/portfolio/commands/portfolioCommands';
@@ -35,6 +35,12 @@ import { ControlRelated } from './ControlRelated';
 import { ControlBadge, ControlTypeBadge } from './ControlBadge';
 import { ControlAttachments } from './ControlAttachments';
 import { ControlRecordHistory } from './ControlRecordHistory';
+import { MeetingParticipantsEditor } from './MeetingParticipantsEditor';
+
+const MEETING_TIME_SUGGESTIONS = Array.from({ length: 96 }, (_, index) => {
+    const minutes = index * 15;
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+});
 
 export function ProjectControlDialog() {
     const context = useAppStore((state) => state.activeDialog === 'projectControl' ? state.dialogProps as { boardId: string; recordId?: string; kind: ControlKind } : null);
@@ -54,6 +60,11 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     const project = getProjectData(data);
     const [draft, setDraft] = useState(() => structuredClone(record || newControlRecord(kind)));
     const [initialDraft, setInitialDraft] = useState(() => structuredClone(record || newControlRecord(kind)));
+    const currentLinkedMeetings = (target?: ControlRecord) => (
+        target && target.kind !== 'meetings' ? meetingsLinkedToControlRecord(data, target.id).map((item) => item.id) : []
+    );
+    const [linkedMeetingIds, setLinkedMeetingIds] = useState<string[]>(() => currentLinkedMeetings(record));
+    const [initialLinkedMeetingIds, setInitialLinkedMeetingIds] = useState<string[]>(() => currentLinkedMeetings(record));
     // A new record opens in the full editor; an existing one opens for viewing,
     // with inline fields saved on change, until Edit switches to the full editor.
     const [mode, setMode] = useState<'viewing' | 'editing' | 'savingToClose' | 'deleting'>(recordId ? 'viewing' : 'editing');
@@ -65,6 +76,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     const historyLoad = useProjectHistory(boardId, tab === 'history');
     const [acronym, setAcronym] = useState('');
     const activeKind = draft.kind;
+    const isMeeting = activeKind === 'meetings';
     const tabs = activeKind === 'risks' ? ['details', 'response', 'attachments', 'comments', 'history'] as const : ['details', 'attachments', 'comments', 'history'] as const;
     const attachmentItems = editing ? (draft.attachments || []) : (record?.attachments || draft.attachments || []);
     const attachmentCount = attachmentItems.length;
@@ -73,6 +85,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     const isDirtyRef = useRef(false);
     isDirtyRef.current = editing && !readonly && (
         !areSerializableValuesEqual(initialDraft, draft)
+        || (!isMeeting && !areSerializableValuesEqual(initialLinkedMeetingIds, linkedMeetingIds))
         || Boolean(!record && acronym.trim())
     );
     const requestClose = useUnsavedDraftGuard(() => isDirtyRef.current, onClose);
@@ -104,7 +117,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                 setDraft(structuredClone(saved));
                 onSaved?.(saved);
                 if (closeAfterSave) onClose();
-            }, acronym);
+            }, acronym, next.kind !== 'meetings' && editing ? linkedMeetingIds : undefined);
         } finally { if (closeAfterSave) setMode('editing'); }
     }
     async function remove() {
@@ -120,13 +133,16 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
     function edit() {
         if (readonly || busy || !record) return;
         const snapshot = structuredClone(record);
-        setDraft(snapshot); setInitialDraft(structuredClone(snapshot)); setMode('editing'); setError(''); setTab('details');
+        const meetings = currentLinkedMeetings(record);
+        setDraft(snapshot); setInitialDraft(structuredClone(snapshot));
+        setLinkedMeetingIds(meetings); setInitialLinkedMeetingIds([...meetings]);
+        setMode('editing'); setError(''); setTab('details');
     }
     useLayoutEffect(() => {
         if (editing && !readonly) titleRef.current?.focus();
     }, [editing, readonly]);
     const longText = (key: ControlTextField) => {
-        const label = t(`control.${key}`);
+        const label = isMeeting && key === 'description' ? t('control.agenda') : t(`control.${key}`);
         const id = `control-${key}`;
         if (!editing || readonly) return <section className="workitem-section" key={key}>
             <h3>{label}</h3>
@@ -138,11 +154,27 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                 onChange={value => setDraft(current => ({ ...current, [key]: value }))} />
         </div>;
     };
-    const field = (key: 'title' | 'decisionMaker' | 'validator' | Extract<keyof ControlRecord, `${string}Date`>, type: 'text' | 'date' = 'text') => {
+    const field = (key: 'title' | 'decisionMaker' | 'validator' | 'date' | 'startTime' | 'endTime' | Extract<keyof ControlRecord, `${string}Date`>, type: 'text' | 'date' | 'time' = 'text') => {
         const label = t(`control.${key}`);
         if (key === 'title' && !editing) return <section className="workitem-section" key={key}><h3>{label}</h3><p className="detail-value">{draft.title || '—'}</p></section>;
-        const props = { id: `control-${key}`, 'aria-label': label, value: draft[key], disabled: readonly || busy, onBlur: () => { if (!editing && draft[key] !== record?.[key]) void save(draft, false); }, onChange: (event: { target: { value: string } }) => setDraft((current) => ({ ...current, [key]: event.target.value })) };
-        return <div className="form-group" key={key}><label htmlFor={props.id}>{label}</label>{type === 'date' ? <DateInput {...props} /> : <input {...props} ref={key === 'title' ? titleRef : undefined} type={type} maxLength={key === 'title' ? 200 : 500} required={key === 'title' && tab === 'details'} />}</div>;
+        const props = {
+            id: `control-${key}`,
+            'aria-label': label,
+            value: draft[key],
+            disabled: readonly || busy,
+            onBlur: () => {
+                if (editing) return;
+                if (key === 'startTime' || key === 'endTime') {
+                    const pairReady = Boolean(draft.startTime) === Boolean(draft.endTime);
+                    const changed = draft.startTime !== record?.startTime || draft.endTime !== record?.endTime;
+                    if (pairReady && changed) void save(draft, false);
+                    return;
+                }
+                if (draft[key] !== record?.[key]) void save(draft, false);
+            },
+            onChange: (event: { target: { value: string } }) => setDraft((current) => ({ ...current, [key]: event.target.value }))
+        };
+        return <div className="form-group" key={key}><label htmlFor={props.id}>{label}</label>{type === 'date' ? <DateInput {...props} /> : type === 'time' ? <input {...props} type="time" step={60} list="control-meeting-times" /> : <input {...props} ref={key === 'title' ? titleRef : undefined} type={type} maxLength={key === 'title' ? 200 : 500} required={key === 'title' && tab === 'details'} />}</div>;
     };
     function update(next: ControlRecord) {
         setDraft(next);
@@ -156,7 +188,7 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
         update({ ...draft, owner: next.responsible, assignees: next.assignees });
     }
     const select = (key: 'status' | 'probability' | 'impact', values: readonly string[]) => {
-        const input = <select id={`control-${key}`} aria-label={t(`control.${key}`)} disabled={readonly || busy} value={draft[key]} onChange={(event) => { const value = event.target.value; update({ ...draft, [key]: value, ...(key === 'status' && ['delivered', 'accepted'].includes(value) && !draft.deliveredDate ? { deliveredDate: todayLocalIsoDate() } : {}), ...(key === 'status' && value === 'accepted' && !draft.acceptedDate ? { acceptedDate: todayLocalIsoDate() } : {}), ...(key === 'status' && value === 'materialized' && !draft.materializedDate ? { materializedDate: todayLocalIsoDate() } : {}) }); }}>{values.map((value) => <option key={value} value={value}>{t(`control.${value}` as TranslationKey)}</option>)}</select>;
+        const input = <select id={`control-${key}`} aria-label={t(`control.${key}`)} disabled={readonly || busy} value={draft[key]} onChange={(event) => { const value = event.target.value; update({ ...draft, [key]: value, ...(key === 'status' && ['delivered', 'accepted'].includes(value) && !draft.deliveredDate ? { deliveredDate: todayLocalIsoDate() } : {}), ...(key === 'status' && value === 'accepted' && !draft.acceptedDate ? { acceptedDate: todayLocalIsoDate() } : {}), ...(key === 'status' && value === 'materialized' && !draft.materializedDate ? { materializedDate: todayLocalIsoDate() } : {}), ...(key === 'status' && activeKind === 'meetings' && value === 'held' && !draft.date ? { date: todayLocalIsoDate() } : {}) }); }}>{values.map((value) => <option key={value} value={value}>{t(`control.${value}` as TranslationKey)}</option>)}</select>;
         return <div className={`form-group${key === 'status' ? ' detail-status-editor' : ''}`} key={key}><label htmlFor={`control-${key}`}>{t(`control.${key}`)}</label>{key === 'status' ? <div className="detail-status-control"><ControlBadge value={draft.status} />{input}<WorkspaceIcon name="chevronDown" className="detail-status-chevron" size={14} /></div> : input}</div>;
     };
     return <Dialog.Root open onOpenChange={(open) => { if (!open && !busy) requestClose(); }}><Dialog.Portal><Dialog.Overlay className="modal active control-modal">
@@ -180,31 +212,81 @@ export function ControlRecordDialog({ boardId, recordId, kind, data, readOnly = 
                                 {field('title')}
                                 {longText('description')}
                                 {activeKind === 'decisions' && longText('rationale')}
-                                <ControlRelated boardId={boardId} data={data} value={draft.related} onChange={!editing || readonly || busy ? undefined : (related) => setDraft({ ...draft, related })} onNavigate={onClose} />
+                                {activeKind === 'meetings' && longText('minutes')}
+                                <ControlRelated
+                                    boardId={boardId}
+                                    data={data}
+                                    kind={activeKind}
+                                    value={draft.related}
+                                    onChange={!editing || readonly || busy ? undefined : (related) => setDraft({ ...draft, related })}
+                                    linkedMeetingIds={isMeeting ? undefined : (editing ? linkedMeetingIds : currentLinkedMeetings(record))}
+                                    onLinkedMeetingsChange={isMeeting || !editing || readonly || busy ? undefined : setLinkedMeetingIds}
+                                    onNavigate={onClose}
+                                />
                             </div>
                             <aside className="workitem-sidebar" aria-label={t('workitems.properties')}>
                                 {editing && <section className="workitem-property-group">
                                     <div className="form-group"><label htmlFor="control-kind">{t('control.kind')}</label><select id="control-kind" disabled={Boolean(recordId) || readonly || busy} value={activeKind} onChange={(event) => {
                                         const next = event.target.value as ControlKind;
-                                        setDraft({ ...newControlRecord(next), title: draft.title, description: draft.description, owner: draft.owner, assignees: draft.assignees, tags: draft.tags, attachments: draft.attachments, dueDate: draft.dueDate, related: draft.related });
+                                        setDraft({
+                                            ...newControlRecord(next),
+                                            title: draft.title,
+                                            description: draft.description,
+                                            owner: draft.owner,
+                                            assignees: draft.assignees,
+                                            tags: draft.tags,
+                                            attachments: draft.attachments,
+                                            ...(next === 'meetings' ? {} : { dueDate: draft.dueDate }),
+                                            related: {
+                                                phaseIds: draft.related.phaseIds,
+                                                milestoneIds: draft.related.milestoneIds,
+                                                ...(next === 'meetings' ? { controlRecordIds: draft.related.controlRecordIds || [] } : {})
+                                            }
+                                        });
+                                        if (next === 'meetings') setLinkedMeetingIds([]);
                                     }}>{CONTROL_KINDS.map((value) => <option key={value} value={value}>{t(`control.type.${value}`)}</option>)}</select></div>
                                 </section>}
                                 <section className="workitem-property-group"><h3>{t('workitems.properties')}</h3>
                                     {select('status', CONTROL_STATUSES[activeKind])}
                                     {activeKind === 'risks' && <>{select('probability', ASSESSMENTS)}{select('impact', ASSESSMENTS)}<div className="form-group"><label id="control-riskLevel-label">{t('control.riskLevel')}</label><output aria-labelledby="control-riskLevel-label"><ControlBadge value={riskLevel(draft)} /></output></div><p className="field-hint">{t('control.riskRule')}</p></>}
-                                    {field('dueDate', 'date')}
+                                    {!isMeeting && field('dueDate', 'date')}
+                                    {isMeeting && <>
+                                        {field('date', 'date')}
+                                        <div className="control-time-row">
+                                            {field('startTime', 'time')}
+                                            {field('endTime', 'time')}
+                                        </div>
+                                        <datalist id="control-meeting-times">
+                                            {MEETING_TIME_SUGGESTIONS.map((time) => <option key={time} value={time} />)}
+                                        </datalist>
+                                        <p className="field-hint">{t('control.meetingScheduleHelp')}</p>
+                                    </>}
                                     {activeKind === 'risks' && field('materializedDate', 'date')}
                                     {activeKind === 'decisions' && field('decisionDate', 'date')}
                                     {activeKind === 'deliverables' && <>{field('deliveredDate', 'date')}{field('acceptedDate', 'date')}<p className="field-hint">{t('control.datesHelp')}</p></>}
                                 </section>
                                 <section className="workitem-property-group"><h3>{t('workitems.people')}</h3>
-                                    <div className="form-group"><label htmlFor="control-owner">{t('task.responsible')}</label><select id="control-owner" disabled={readonly || busy} value={draft.owner} onChange={(event) => {
+                                    <div className="form-group"><label htmlFor="control-owner">{t(isMeeting ? 'control.organizer' : 'task.responsible')}</label><select id="control-owner" disabled={readonly || busy} value={draft.owner} onChange={(event) => {
                                         const next = setTaskResponsible({ ...draft, responsible: draft.owner }, event.target.value);
                                         update({ ...draft, owner: next.responsible, assignees: next.assignees });
                                     }}><option value="">{t('task.noResponsible')}</option>{[...new Set([...project.members.map((member) => member.name), ...(draft.owner ? [draft.owner] : [])])].map((name) => <option key={name} value={name}>{name}</option>)}</select></div>
                                     {activeKind === 'decisions' && field('decisionMaker')}{activeKind === 'deliverables' && field('validator')}
                                     <fieldset className="control-people-editors" disabled={readonly || busy}>
-                                        <div className="form-group"><label id="taskAssigneesLabel">{t('task.assignees')}</label><AssigneeEditor value={draft.assignees} pool={project.members.map((member) => member.name)} onChange={(assignees) => update({ ...draft, assignees })} onRemove={removeParticipant} /></div>
+                                        {isMeeting ? (
+                                            <div className="form-group">
+                                                <label id="controlParticipantsLabel">{t('control.participants')}</label>
+                                                <MeetingParticipantsEditor
+                                                    assignees={draft.assignees}
+                                                    externalParticipants={draft.externalParticipants || []}
+                                                    pool={project.members.map((member) => member.name)}
+                                                    onChangeAssignees={(assignees) => update({ ...draft, assignees })}
+                                                    onRemoveInternal={removeParticipant}
+                                                    onChangeExternal={(externalParticipants) => update({ ...draft, externalParticipants })}
+                                                />
+                                            </div>
+                                        ) : (
+                                            <div className="form-group"><label id="taskAssigneesLabel">{t('task.assignees')}</label><AssigneeEditor value={draft.assignees} pool={project.members.map((member) => member.name)} onChange={(assignees) => update({ ...draft, assignees })} onRemove={removeParticipant} /></div>
+                                        )}
                                         <div className="form-group"><label id="taskTagsLabel">{t('task.tags')}</label><TagEditor value={draft.tags} suggestions={project.tags} onChange={(tags) => update({ ...draft, tags })} /></div>
                                     </fieldset>
                                 </section>

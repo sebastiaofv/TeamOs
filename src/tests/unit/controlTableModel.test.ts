@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createEmptyProjectData } from '../../src/domain/board';
 import { newControlRecord, type ControlRecord } from '../../src/domain/projectControl';
 import { buildCsv } from '../../src/infrastructure/browser/csv';
-import { CONTROL_TABLE_COLUMNS, DEFAULT_CONTROL_COLUMNS, controlCellValue, filterControlRecords, normalizeControlColumns, sortControlRecords } from '../../src/features/portfolio/control/controlTableModel';
+import { CONTROL_TABLE_COLUMNS, DEFAULT_CONTROL_COLUMNS, controlCellValue, defaultControlSort, filterControlRecords, normalizeControlColumns, sortControlRecords } from '../../src/features/portfolio/control/controlTableModel';
 
 const data = createEmptyProjectData('Control');
 data.extensions.roadmap = { version: 5, phases: [{ id: 'delivery', title: 'Delivery', startDate: '', endDate: '' }], milestones: [{ id: 'release', title: 'Release', dueDate: '' }], sprints: [] };
@@ -65,5 +65,54 @@ describe('Project Control table queries', () => {
         expect(controlCellValue(item, 'tags', data)).toBe('review, design');
         expect(buildCsv([['Title', 'Notes'], [item.title, 'line; "quoted"\nnext']], ';')).toBe('Title;Notes\r\n\'=SUM(1,2);"line; ""quoted""\nnext"');
         expect(buildCsv([['Title'], [item.title]], ',')).toBe('Title\r\n"\'=SUM(1,2)"');
+    });
+    it('supports Meetings default columns, date-desc sort with time/ID tie-breakers, participant and bidirectional related filters, and formatted agenda/minutes CSV', () => {
+        expect(DEFAULT_CONTROL_COLUMNS.meetings).toEqual(['id', 'title', 'status', 'owner', 'date', 'related']);
+        expect(CONTROL_TABLE_COLUMNS.meetings).toEqual(expect.arrayContaining(['time', 'participants', 'tags', 'description', 'minutes', 'createdAt', 'updatedAt']));
+        expect(defaultControlSort('meetings')).toEqual({ key: 'date', desc: true });
+        expect(defaultControlSort('risks')).toEqual({ key: 'id', desc: false });
+
+        const boardData = createEmptyProjectData('Meetings Table', 'MTBL');
+        boardData.extensions.roadmap = data.extensions.roadmap;
+        const risk = record({ id: 'MTBL-RK-1', kind: 'risks', title: 'Vendor risk' });
+        const mLate = record({
+            id: 'MTBL-MT-2', kind: 'meetings', title: 'Afternoon sync', status: 'scheduled',
+            owner: 'Ana', assignees: ['Ana'], externalParticipants: ['Client A'],
+            date: '2026-11-10', startTime: '14:00', endTime: '15:00',
+            description: '**Agenda** review', minutes: '- ++Action++ follow-up',
+            related: { phaseIds: ['delivery'], milestoneIds: [], controlRecordIds: ['MTBL-RK-1'] }
+        });
+        const mEarly = record({
+            id: 'MTBL-MT-3', kind: 'meetings', title: 'Morning sync', status: 'held',
+            owner: 'Bruno', assignees: ['Bruno'], externalParticipants: [],
+            date: '2026-11-10', startTime: '09:00', endTime: '09:30',
+            related: { phaseIds: [], milestoneIds: ['release'], controlRecordIds: [] }
+        });
+        const mUndated = record({
+            id: 'MTBL-MT-4', kind: 'meetings', title: 'Ad-hoc notes', status: 'scheduled',
+            date: '', startTime: '', endTime: '',
+            related: { phaseIds: [], milestoneIds: [], controlRecordIds: [] }
+        });
+        const mNewer = record({
+            id: 'MTBL-MT-5', kind: 'meetings', title: 'Next week review', status: 'cancelled',
+            date: '2026-11-15', startTime: '10:00', endTime: '11:00',
+            related: { phaseIds: [], milestoneIds: [], controlRecordIds: [] }
+        });
+        boardData.extensions.projectControl = { version: 3, lastNumber: 5, records: [risk, mLate, mEarly, mUndated, mNewer] };
+
+        const meetings = [mUndated, mLate, mEarly, mNewer];
+        expect(sortControlRecords(meetings, 'date', true, boardData, 'en').map((m) => m.id)).toEqual(['MTBL-MT-5', 'MTBL-MT-3', 'MTBL-MT-2', 'MTBL-MT-4']);
+        expect(controlCellValue(mLate, 'time', boardData)).toBe('14:00–15:00');
+        expect(controlCellValue(mLate, 'participants', boardData)).toBe('Ana, Client A');
+        expect(controlCellValue(mLate, 'related', boardData)).toBe('delivery · Delivery, MTBL-RK-1 · Vendor risk');
+        expect(controlCellValue(risk, 'related', boardData)).toBe('MTBL-MT-2 · Afternoon sync');
+        expect(controlCellValue(mLate, 'description', boardData)).toBe('Agenda review');
+        expect(controlCellValue(mLate, 'minutes', boardData)).toBe('Action follow-up');
+
+        expect(filterControlRecords(meetings, '', { participant: 'Client A' }, '2026-11-10', boardData).map((m) => m.id)).toEqual(['MTBL-MT-2']);
+        expect(filterControlRecords(meetings, '', { related: 'controlRecordIds:MTBL-RK-1' }, '2026-11-10', boardData).map((m) => m.id)).toEqual(['MTBL-MT-2']);
+        expect(filterControlRecords([risk], '', { related: 'meetingIds:MTBL-MT-2' }, '2026-11-10', boardData).map((r) => r.id)).toEqual(['MTBL-RK-1']);
+        expect(filterControlRecords(meetings, '', { pending: 'yes' }, '2026-11-10', boardData).map((m) => m.id)).toEqual(['MTBL-MT-4', 'MTBL-MT-2']);
+        expect(filterControlRecords(meetings, 'action FOLLOW', {}, '2026-11-10', boardData).map((m) => m.id)).toEqual(['MTBL-MT-2']);
     });
 });

@@ -656,7 +656,7 @@ export const DOCS_PT: DocSection[] = [
                         'Arraste um bloco para o mover ou as suas extremidades para o redimensionar. Selecione um bloco e prima [[Delete]] para o remover.',
                         'Alterne entre **Dia** e **Semana** (segunda a sexta) e navegue com as setas ou [[T]] para hoje.'
                     ] },
-                    { kind: 'p', text: 'Os blocos do planeador são guardados em cada ficheiro de projeto e registados no histórico. Nunca alteram o workitem — estado, datas e sprint ficam como estão.' },
+                    { kind: 'p', text: 'Os blocos do planeador são guardados em cada ficheiro de projeto e registados no histórico. Nunca alteram o workitem — estado, datas e sprint ficam como estão. As **Reuniões** do Controlo do projeto com data e horário (exceto canceladas) aparecem automaticamente nas vistas Dia e Semana (incluindo Todos os projetos) como blocos só de leitura recortados às 07:00–21:00 mantendo sempre o horário real; clique numa reunião ou prima [[Enter]] para abrir o detalhe. Os filtros compatíveis do Board (pesquisa, responsável/organizador, participante, fase e milestone) também filtram reuniões, enquanto filtros exclusivos de workitems como Sprint ou prioridade mantêm as reuniões visíveis como contexto de agenda.' },
                     { kind: 'callout', tone: 'tip', text: 'Na paleta de comandos, `plan login 14:00` coloca a Task correspondente no plano de hoje às 14:00, durante uma hora.' }
                 ],
                 related: ['agile-execution', 'prod-palette']
@@ -677,7 +677,7 @@ export const DOCS_PT: DocSection[] = [
                         ['Dashboard', 'Reportar estado, progresso e atividade num período', 'Um projeto'],
                         ['Tabela', 'Refinar, planear sprints, rever a hierarquia, exportar CSV', 'Um projeto'],
                         ['Roadmap', 'Planear fases, marcos e sprints no tempo; ALL agrupa os projetos ativos por fase', 'Todos os projetos ativos ou um projeto'],
-                        ['Controlo do projeto', 'Gerir riscos, decisões e entregáveis', 'Um projeto'],
+                        ['Controlo do projeto', 'Gerir riscos, decisões, entregáveis e reuniões', 'Um projeto'],
                         ['Calendário', 'Consultar prazos de Tasks por mês ou ano dentro do Planeador', 'Todos os projetos ou um'],
                         ['Planeador', 'Agendar o seu dia ou semana', 'Todos os projetos ou um']
                     ] },
@@ -729,27 +729,28 @@ export const DOCS_PT: DocSection[] = [
             {
                 id: 'views-control',
                 title: 'Controlo do projeto',
-                summary: 'Riscos, decisões e entregáveis associados a fases e marcos.',
+                summary: 'Riscos, decisões, entregáveis e reuniões associados a fases e marcos.',
                 blocks: [
                     { kind: 'terms', items: [
                         ['Risco', 'Probabilidade × impacto dá o nível de risco (Baixo, Médio, Alto). Registe planos de mitigação e contingência; se se materializar, registe a data e o impacto real.'],
                         ['Decisão', 'Proposta, Aprovada, Rejeitada, Substituída ou Cancelada, com decisor, data e fundamentação.'],
-                        ['Entregável', 'Planeado, Em curso, Entregue, Aceite ou Cancelado, com datas prevista, de entrega e de aceitação e um validador.']
+                        ['Entregável', 'Planeado, Em curso, Entregue, Aceite ou Cancelado, com datas prevista, de entrega e de aceitação e um validador.'],
+                        ['Reunião', 'Agendada, Realizada ou Cancelada, com data e horário opcionais ao minuto (data obrigatória quando realizada ou com horário), organizador, participantes internos e externos, Agenda/Contexto e Ata/Notas formatadas, e ligações bidirecionais a Riscos, Decisões e Entregáveis.']
                     ] },
-                    { kind: 'p', text: 'Os registos têm IDs como `CHCK-RK-1`, participantes, etiquetas, anexos, comentários e histórico, e podem ser associados a fases e marcos. Filtre por Todos, Pendentes, Em atraso ou Pendente de aceitação.' },
+                    { kind: 'p', text: 'Os registos têm IDs como `CHCK-RK-1` ou `CHCK-MT-4`, participantes, etiquetas, anexos, comentários e histórico, e podem ser associados a fases e marcos. Reuniões com data e horário aparecem automaticamente no Planeador (Dia e Semana), salvo quando canceladas.' },
                     { kind: 'list', items: [
-                        'Riscos, Decisões e Entregáveis mantêm subseções próprias com o mesmo layout de **Tabela → Todos**. Contagens e seleção ficam à esquerda; pesquisa, ícones de Filtros, Colunas e Exportar CSV, separador e **+ Novo registo** ficam à direita.',
-                        'Abra **Filtros** para estado, responsável, associações a fases/milestones e Pendentes, além dos campos de cada tipo: avaliações/nível de risco, decisor/data, ou validador/data prevista/Em atraso/Pendente de aceitação. Os filtros ativos aparecem em etiquetas removíveis.',
+                        'Riscos, Decisões, Entregáveis e Reuniões mantêm subseções próprias com o mesmo layout de **Tabela → Todos**. Contagens e seleção ficam à esquerda; pesquisa, ícones de Filtros, Colunas e Exportar CSV, separador e **+ Novo registo** ficam à direita. Reuniões mostram por defeito ID, Título, Estado, Organizador, Data e Associações ordenadas por Data decrescente, com Horário e Participantes disponíveis em Colunas.',
+                        'Abra **Filtros** para estado, responsável/organizador, associações e Pendentes, além dos campos de cada tipo: avaliações/nível de risco, decisor/data, validador/data prevista/Em atraso/Pendente de aceitação, ou participante/data nas reuniões. Os filtros ativos aparecem em etiquetas removíveis.',
                         'Selecione linhas ou a página atual, limpe a seleção, ordene por qualquer coluna visível e escolha 25, 50 ou 100 linhas por página. Clique numa linha, ID ou título para abrir o detalhe existente.',
-                        'Use a barra de formatação para editar e pré-visualizar a **Descrição**, a **Fundamentação** das decisões e os três campos de **Resposta** dos riscos. A pesquisa inclui estes campos. Ative-os em **Colunas** para ver e exportar o texto sem marcas de formatação.',
-                        'Num projeto editável, use o menu **⋯** no diálogo do registo para eliminar um Risco, Decisão ou Entregável após confirmação. As fases e marcos associados são preservados, os limites de aceitação de entregáveis pendentes são removidos, os números de ID eliminados não são reutilizados e o histórico/comentários mantêm-se disponíveis na linha temporal do projeto.',
+                        'Use a barra de formatação para editar e pré-visualizar a **Descrição** (**Agenda / Contexto** nas reuniões), a **Ata / Notas** nas reuniões, a **Fundamentação** das decisões e os três campos de **Resposta** dos riscos. A pesquisa inclui estes campos. Ative-os em **Colunas** para ver e exportar o texto sem marcas de formatação.',
+                        'Num projeto editável, use o menu **⋯** no diálogo do registo para eliminar um Risco, Decisão, Entregável ou Reunião após confirmação. As fases, marcos e registos ligados são preservados, as ligações recíprocas afetadas são removidas e registadas no histórico dos registos sobreviventes, os limites de aceitação de entregáveis pendentes são removidos, os números de ID eliminados não são reutilizados e o histórico/comentários mantêm-se disponíveis na linha temporal do projeto.',
                         'O ícone **Colunas** permite mostrar, ocultar, reordenar ou repor colunas. ID e título são obrigatórios. As listas Visíveis e Ocultas têm controlos olho/+, arrasto e setas para cima/baixo. As preferências ficam guardadas localmente por projeto e subseção, independentes das colunas da tabela de workitems. A coluna Estado apresenta apenas o estado do registo.',
                         '**Exportar CSV** pede vírgula ou ponto e vírgula e exporta todos os registos filtrados/ordenados pela ordem das colunas visíveis, incluindo outras páginas. Em leitura e no histórico mantém consulta e exportação; **+** fica desativado.'
                     ] },
-                    { kind: 'callout', tone: 'rule', title: 'Regra da aplicação', text: 'Entregáveis pendentes de aceitação mantêm o progresso das respetivas fases e marcos abaixo de 100%.' },
-                    { kind: 'callout', tone: 'method', title: 'Prática Agile', text: 'Reveja os riscos abertos no planeamento do sprint e registe decisões importantes — incluindo acordos da retrospetiva — como Decisões.' }
+                    { kind: 'callout', tone: 'rule', title: 'Regra da aplicação', text: 'Entregáveis pendentes de aceitação mantêm o progresso das respetivas fases e marcos abaixo de 100%. As ligações de Reuniões a fases e marcos são informativas e nunca bloqueiam a conclusão.' },
+                    { kind: 'callout', tone: 'method', title: 'Prática Agile', text: 'Reveja os riscos abertos no planeamento do sprint, registe discussões e pontos de ação em Reuniões e ligue diretamente os Riscos, Decisões e Entregáveis resultantes.' }
                 ],
-                related: ['views-dashboard', 'plan-roadmap', 'agile-review']
+                related: ['views-dashboard', 'plan-roadmap', 'plan-day', 'agile-review']
             },
             {
                 id: 'views-filters',

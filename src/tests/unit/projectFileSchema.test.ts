@@ -25,7 +25,9 @@ describe('project file schema', () => {
 
     it('documents exactly the Project Control fields of each type', () => {
         const byField: Record<string, string[]> = {};
-        for (const [type, fields] of Object.entries(CONTROL_TYPE_FIELDS)) for (const field of fields) byField[field] = [type];
+        for (const [type, fields] of Object.entries(CONTROL_TYPE_FIELDS)) {
+            for (const field of fields) byField[field] = [...(byField[field] || []), type];
+        }
         expect(sorted(documentedTable('risk'))).toEqual(sorted(byField));
     });
 

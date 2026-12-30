@@ -658,6 +658,8 @@ for (const width of [1280, 390]) for (const dark of [false, true]) {
         await risks.focus(); await risks.press('ArrowRight');
         await expect(page.getByRole('tab', { name: 'Decisions', exact: true })).toBeFocused();
         await page.getByRole('tab', { name: 'Decisions', exact: true }).press('End');
+        await expect(page.getByRole('tab', { name: 'Meetings', exact: true })).toHaveAttribute('aria-selected', 'true');
+        await page.getByRole('tab', { name: 'Meetings', exact: true }).press('ArrowLeft');
         await expect(page.getByRole('tab', { name: 'Deliverables', exact: true })).toHaveAttribute('aria-selected', 'true');
         await page.getByRole('button', { name: 'Release package', exact: true }).click();
         await page.screenshot({ path: `test-results/project-control-${width}-${dark ? 'dark' : 'light'}.png`, fullPage: true });

@@ -8,7 +8,7 @@ import { draftProject, getStringFlag, parseArgv, resolveProject, switches, type 
 import { CliError, discoverProjects, publishPlan, type CommitOutput } from './storage';
 
 const item = 'title description parent priority effort story-points due assignees responsible tags phase milestone sprint blocked blocker-reason objective scope business-value acceptance-criteria steps expected actual severity environment json';
-const control = 'title description status owner assignees tags due phases milestones probability impact mitigation contingency materialized-date actual-impact decision-maker decision-date rationale validator delivered-date accepted-date json';
+const control = 'title description status owner assignees tags due phases milestones probability impact mitigation contingency materialized-date actual-impact decision-maker decision-date rationale validator delivered-date accepted-date date start-time end-time minutes external-participants control-records meetings json';
 const phase = 'title start end objective color';
 const sprint = 'title start end goal capacity';
 const automation = 'approve-automations skip-automations';
@@ -68,7 +68,7 @@ function validate(args: ParsedArgs, nested = false) {
         flags.json = JSON.stringify(payload);
         if (key !== 'batch') {
             if (!payload || Array.isArray(payload) || typeof payload !== 'object') invalid('Expected a JSON object.');
-            const names = key.startsWith('control') ? 'title description status owner assignees tags dueDate phaseIds milestoneIds probability impact mitigationPlan contingencyPlan materializedDate actualImpact decisionMaker decisionDate rationale validator deliveredDate acceptedDate'
+            const names = key.startsWith('control') ? 'title description status owner assignees tags dueDate phaseIds milestoneIds probability impact mitigationPlan contingencyPlan materializedDate actualImpact decisionMaker decisionDate rationale validator deliveredDate acceptedDate date startTime endTime minutes externalParticipants controlRecordIds meetingIds'
                 : 'title description parent priority effort storyPoints dueDate assignees responsible tags phase milestone sprint blocked blockerReason objective scope businessValue acceptanceCriteria stepsToReproduce expectedResult actualResult severity environment checklist';
             const extra = key === 'control create' ? 'kind' : key === 'workitem create' ? 'type status noChildTask' : key === 'workitem update' ? 'pullRequests' : '';
             for (const field of Object.keys(payload)) if (!`${names} ${extra}`.split(' ').includes(field)) invalid(`Unknown JSON field: ${field}`);

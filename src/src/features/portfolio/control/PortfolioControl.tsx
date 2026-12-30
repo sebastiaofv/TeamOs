@@ -2,7 +2,7 @@ import { useMemo, useState, type MouseEvent } from 'react';
 import { formatDate } from '@/domain/dates';
 import type { BoardData } from '@/domain/types';
 import { useShallow } from 'zustand/react/shallow';
-import { CONTROL_KINDS, CONTROL_STATUSES, ASSESSMENTS, controlPending, controlRecords, type ControlKind, type ControlRecord } from '@/domain/projectControl';
+import { CONTROL_KINDS, CONTROL_STATUSES, ASSESSMENTS, controlPending, controlRecords, formatMeetingTimeRange, meetingParticipants, type ControlKind, type ControlRecord } from '@/domain/projectControl';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { getSelectedPortfolioTimelineView } from '@/features/portfolio/queries/portfolioTimelineViews';
 import { useI18n, type TranslationKey } from '@/shared/i18n';
@@ -22,7 +22,7 @@ import { formatTimestamp } from '@/domain/dates';
 import { projectElementOptions } from './ControlRelated';
 import { ControlBadge } from './ControlBadge';
 import { navigateControlTabs } from './controlTabNavigation';
-import { CONTROL_TABLE_COLUMNS, DEFAULT_CONTROL_COLUMNS, controlCellValue, filterControlRecords, normalizeControlColumns, sortControlRecords, type ControlColumn } from './controlTableModel';
+import { CONTROL_TABLE_COLUMNS, DEFAULT_CONTROL_COLUMNS, controlCellValue, defaultControlSort, filterControlRecords, normalizeControlColumns, sortControlRecords, type ControlColumn } from './controlTableModel';
 import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 
 export function PortfolioControl({ hidden }: { hidden: boolean }) {
@@ -57,26 +57,40 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
     const preferenceScope = `${data.extensions.project?.id || boardId}.${scope}`;
     const [search, setSearch] = useState('');
     const [filters, setFilters] = useState<Record<string, string>>({});
-    const [sort, setSort] = useState<{ key: ControlColumn; desc: boolean }>({ key: 'id', desc: false });
+    const [sort, setSort] = useState<{ key: ControlColumn; desc: boolean }>(() => defaultControlSort(kind));
     const [columns, setColumns] = useState(() => normalizeControlColumns(kind, readTableColumnPreferences(preferenceScope) ?? readTableColumnPreferences(scope)));
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     const [page, setPage] = useState(0);
     const [pageSize, setPageSize] = useState(50);
     const [mobileMode, setMobileMode] = useState<'compact' | 'grid'>('grid');
     const records = useMemo(() => controlRecords(data).filter(record => record.kind === kind), [data, kind]);
-    const elements = projectElementOptions(data);
-    const label = (key: ControlColumn | string) => key === 'assignees' || key === 'tags' ? t(`task.${key}`) : t(`control.${key}` as TranslationKey);
+    const elements = projectElementOptions(data, { includeControlRecords: kind === 'meetings', includeMeetings: kind !== 'meetings' });
+    const label = (key: ControlColumn | string) => {
+        if (kind === 'meetings' && key === 'owner') return t('control.organizer');
+        if (kind === 'meetings' && key === 'description') return t('control.agenda');
+        if (key === 'meetingIds') return t('control.meetings');
+        if (key === 'assignees' || key === 'tags') return t(`task.${key}`);
+        return t(`control.${key}` as TranslationKey);
+    };
     const setFilter = (key: string, value: string) => { setFilters(current => ({ ...current, [key]: value })); setPage(0); };
     const clearFilters = () => { setFilters({}); setPage(0); };
     const clearQuery = () => { clearFilters(); setSearch(''); };
     const choices = (key: keyof ControlRecord) => [...new Set(records.map(record => String(record[key])).filter(Boolean))].sort();
+    const participantChoices = [...new Set(records.flatMap(meetingParticipants).filter(Boolean))].sort();
     const field = (key: string, options: { value: string; label: string }[], inputType?: 'date'): AdditionalPortfolioFilter => ({
         key, id: `${scope}-filter-${key}`, label: label(key), value: filters[key] || '', changed: Boolean(filters[key]),
         options: [{ value: '', label: t('common.all') }, ...options], inputType,
         onChange: value => setFilter(key, String(value)), reset: () => setFilter(key, '')
     });
     const textField = (key: keyof ControlRecord) => field(key, choices(key).map(value => ({ value, label: value })));
-    const fields = [
+    const fields = kind === 'meetings' ? [
+        field('status', CONTROL_STATUSES.meetings.map(value => ({ value, label: label(value) }))),
+        textField('owner'),
+        field('participant', participantChoices.map(value => ({ value, label: value }))),
+        field('date', [], 'date'),
+        field('related', elements.map(element => ({ value: `${element.key}:${element.id}`, label: `${label(element.key)} · ${element.label}` }))),
+        field('pending', [{ value: 'yes', label: t('common.yes') }])
+    ] : [
         field('status', CONTROL_STATUSES[kind].map(value => ({ value, label: label(value) }))), textField('owner'),
         field('related', elements.map(element => ({ value: `${element.key}:${element.id}`, label: `${label(element.key)} · ${element.label}` }))),
         ...(kind === 'risks' ? ['probability', 'impact', 'riskLevel'].map(key => field(key, ASSESSMENTS.map(value => ({ value, label: label(value) })))) : []),
@@ -109,7 +123,7 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
     const cellText = (value: string, column: ControlColumn) => {
         if (!value) return t('table.notDefined');
         if (['status', 'probability', 'impact', 'riskLevel'].includes(column)) return label(value);
-        if (column.endsWith('Date')) return formatDate(value);
+        if (column === 'date' || column.endsWith('Date')) return formatDate(value);
         if (column === 'createdAt' || column === 'updatedAt') return formatTimestamp(value) || t('table.notDefined');
         return value;
     };
@@ -148,14 +162,14 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
                 </div>
             </div>
         </div>
-        <p className="sr-only" id={hintId}>{t(kind === 'risks' ? 'control.riskRule' : kind === 'deliverables' ? 'control.acceptanceGate' : 'control.selectRecords')}</p>
+        <p className="sr-only" id={hintId}>{t(kind === 'risks' ? 'control.riskRule' : kind === 'deliverables' ? 'control.acceptanceGate' : kind === 'meetings' ? 'control.meetingRule' : 'control.selectRecords')}</p>
         {!shown.length ? <div role="status" className="table-empty control-empty">
             {records.length === 0 ? (
                 <>
-                    <p>{t(kind === 'risks' ? 'control.emptyRisks' : kind === 'decisions' ? 'control.emptyDecisions' : 'control.emptyDeliverables')}</p>
+                    <p>{t(kind === 'risks' ? 'control.emptyRisks' : kind === 'decisions' ? 'control.emptyDecisions' : kind === 'deliverables' ? 'control.emptyDeliverables' : 'control.emptyMeetings')}</p>
                     {readOnly
                         ? <p className="control-empty-note">{t('control.emptyReadOnly')}</p>
-                        : <button type="button" className="btn btn-primary" onClick={() => open()}><WorkspaceIcon name="plus" size={14} />{t(kind === 'risks' ? 'control.createRisks' : kind === 'decisions' ? 'control.createDecisions' : 'control.createDeliverables')}</button>}
+                        : <button type="button" className="btn btn-primary" onClick={() => open()}><WorkspaceIcon name="plus" size={14} />{t(kind === 'risks' ? 'control.createRisks' : kind === 'decisions' ? 'control.createDecisions' : kind === 'deliverables' ? 'control.createDeliverables' : 'control.createMeetings')}</button>}
                 </>
             ) : (
                 <>
@@ -184,7 +198,9 @@ function ControlRecordTable({ boardId, project, data, kind, readOnly }: { boardI
                                 <button type="button" className="table-item-link mobile-compact-title" onClick={(event) => open(record, event)}>{record.title}</button>
                                 <div className="mobile-compact-meta">
                                     <span>{record.owner || t('board.notAssigned')}</span>
-                                    {record.dueDate && <span className={isOverdue ? 'control-overdue' : undefined}>{formatDate(record.dueDate)}{isOverdue ? ` · ${t('control.overdue')}` : ''}</span>}
+                                    {kind === 'meetings'
+                                        ? (record.date && <span>{formatDate(record.date)}{formatMeetingTimeRange(record) ? ` · ${formatMeetingTimeRange(record)}` : ''}</span>)
+                                        : (record.dueDate && <span className={isOverdue ? 'control-overdue' : undefined}>{formatDate(record.dueDate)}{isOverdue ? ` · ${t('control.overdue')}` : ''}</span>)}
                                 </div>
                             </li>
                         );

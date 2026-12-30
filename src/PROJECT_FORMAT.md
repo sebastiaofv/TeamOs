@@ -33,7 +33,7 @@ The file does not store `board`, columns or per-block versions. The code calcula
 The file uses the language of the product: workitems, the project and Project Control. The runtime keeps its previous names (`board.tasks`, `task.*` events). The mapping in `projectFormat.ts` and `projectHistoryFormat.ts` is the only location that connects the two sets of names.
 
 - References to a workitem are `workitemId` and `workitemKey`. Relations, external entries, day planner blocks, comment subjects and transfers use `workitemId`. `workitemKey` is for Sprint credits and for the incarnation key that replay gets from history.
-- `type` is a classification that the user selects. A workitem has a `type` (`epic`, `story`, `task`, `bug`). A Project Control record has a `type` (`risk`, `decision`, `deliverable`).
+- `type` is a classification that the user selects. A workitem has a `type` (`epic`, `story`, `task`, `bug`). A Project Control record has a `type` (`risk`, `decision`, `deliverable`, `meeting`).
 - `kind` is a technical discriminator. Events, relations, attachments, comment subjects and journal entries use `kind`.
 
 ### Field rules
@@ -50,13 +50,15 @@ The file uses the language of the product: workitems, the project and Project Co
 
 A Task in a Story or Bug is not a planning unit. When the code reads a workitem, it rejects a field of a different type.
 
-All Project Control records keep these fields: `id`, `type`, `title`, `description`, `status`, `ownerId`, `assigneeIds`, `tags`, `attachments`, `related`, `dueDate`, `createdAt` and `updatedAt` (existing files without `attachments` default to `[]`). They also keep the fields of their type:
+All Project Control records keep these fields: `id`, `type`, `title`, `description`, `status`, `ownerId`, `assigneeIds`, `tags`, `attachments`, `related`, `createdAt` and `updatedAt` (existing files without `attachments` default to `[]`). Meetings may also carry `related.controlRecordIds` pointing to Risk, Decision, or Deliverable IDs in the same project (single source of truth, rejected on other types). They also keep the fields of their type:
 
-| Field | risk | decision | deliverable |
-|---|---|---|---|
-| `probability`, `impact`, `mitigationPlan`, `contingencyPlan`, `materializedDate`, `actualImpact` | ✓ | | |
-| `decisionMaker`, `decisionDate`, `rationale` | | ✓ | |
-| `validator`, `deliveredDate`, `acceptedDate` | | | ✓ |
+| Field | risk | decision | deliverable | meeting |
+|---|---|---|---|---|
+| `dueDate` | ✓ | ✓ | ✓ | |
+| `probability`, `impact`, `mitigationPlan`, `contingencyPlan`, `materializedDate`, `actualImpact` | ✓ | | | |
+| `decisionMaker`, `decisionDate`, `rationale` | | ✓ | | |
+| `validator`, `deliveredDate`, `acceptedDate` | | | ✓ | |
+| `date`, `startTime`, `endTime`, `minutes`, `externalParticipants` | | | | ✓ |
 
 When the code reads a record, it rejects the record if it has a field of a different type. It also rejects the record if a field of its type is missing.
 

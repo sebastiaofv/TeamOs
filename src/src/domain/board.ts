@@ -1,6 +1,6 @@
 import { validateAttachmentRecord } from './attachments';
 import { parseSprintResults } from './sprintResults';
-import { parseProjectControl } from './projectControl';
+import { assertControlGraph, parseProjectControl } from './projectControl';
 import { allPermanentRelations, assertPermanentGraph, parsePermanentRelations } from './permanentRelations';
 import { parseProjectTransfers } from './projectTransfers';
 import { assertWorkitems, WORKITEM_FIELDS } from './workitems';
@@ -262,7 +262,8 @@ export function validateBoardData(data: unknown): asserts data is BoardData {
     }
     if (!('workflow' in extensions) && data.board.columns.length > MAX_COLUMNS) throw new Error(`Board cannot have more than ${MAX_COLUMNS} legacy columns.`);
     parseSprintResults((extensions as Record<string, unknown>).sprintResults);
-    parseProjectControl((extensions as Record<string, unknown>).projectControl);
+    const parsedControl = parseProjectControl((extensions as Record<string, unknown>).projectControl);
+    assertControlGraph(parsedControl);
     assertControlCatalog((extensions as Record<string, unknown>).controlComments);
     parseSprintCatalog((extensions as Record<string, unknown>).sprintCatalog);
     const workflowData = { extensions: extensions as Record<string, unknown>, board: { columns: data.board.columns } };
