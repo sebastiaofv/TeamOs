@@ -367,12 +367,13 @@ test('risk CRUD, materialization, shared links, comments and history persist wit
     expect(record.related).toEqual({ phaseIds: ['build'], milestoneIds: ['release'] });
     await page.getByRole('button', { name: 'Capacity limit', exact: true }).click();
     await dialog(page).getByRole('tab', { name: 'Comments', exact: true }).click();
-    await dialog(page).getByLabel('Comment text', { exact: true }).fill('Evidence https://example.com/incident');
+    await dialog(page).getByLabel('Comment text', { exact: true }).fill('**Evidence** https://example.com/incident');
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
     await dialog(page).locator('.comment-composer input[type=file]').setInputFiles({ name: 'evidence.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await expect(dialog(page).locator('.comment-composer .comment-image img')).toHaveCount(1);
     await dialog(page).getByRole('button', { name: 'Post comment', exact: true }).click();
-    await expect(dialog(page).locator('.comment-publication')).toContainText('Evidence');
+    await expect(dialog(page).locator('.comment-publication .comment-text strong')).toHaveText('Evidence');
+    await expect(dialog(page).locator('.comment-publication a')).toHaveAttribute('href', 'https://example.com/incident');
     await expect(dialog(page).locator('.comment-publication img')).toHaveCount(1);
     await dialog(page).getByRole('tab', { name: 'History', exact: true }).click();
     await expect(dialog(page).locator('.history-entries')).toContainText('Ana Silva');

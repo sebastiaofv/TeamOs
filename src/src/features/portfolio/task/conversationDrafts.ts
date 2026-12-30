@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { Attachment, Task } from '@/domain/types';
 import { normalizeTimestamp } from '@/domain/util';
 import type { CommentErrorCode } from '@/domain/commentImages';
+import { FORMATTED_COMMENT_PREFIX } from '@/domain/commentContent';
 
 export type ConversationDraft = {
     id: string; projectId: string; taskId: number | string; workitemKey: string; title: string;
@@ -22,7 +23,7 @@ export function allConversationDrafts() { return [...drafts.entries()]; }
 export function lastCommentAuthor(projectId: string) { return projectActor(projectId)?.name || authors.get(projectId) || 'Anonymous'; }
 export function rememberCommentAuthor(projectId: string, name: string) { authors.set(projectId, name); }
 export function updateConversationDraft(key: string, context: Omit<ConversationDraft, 'id' | 'text' | 'author' | 'images'>, changes: Partial<ConversationDraft>) {
-    const previous = drafts.get(key) || { ...context, id: `comment-${crypto.randomUUID()}`, text: '', author: lastCommentAuthor(context.projectId), images: [] };
+    const previous = drafts.get(key) || { ...context, id: `${FORMATTED_COMMENT_PREFIX}${crypto.randomUUID()}`, text: '', author: lastCommentAuthor(context.projectId), images: [] };
     drafts.set(key, { ...previous, ...changes }); notify();
 }
 export function discardConversationDraft(key: string) { drafts.delete(key); notify(); }

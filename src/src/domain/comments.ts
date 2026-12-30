@@ -9,6 +9,8 @@ export type WorkitemComment = {
 };
 export type Conversations = { version: 1; entries: WorkitemComment[] };
 export type CommentInput = { id: string; author: string; memberId?: string; text: string; images: Attachment[] };
+export const COMMENT_TEXT_LIMIT = 10000;
+export const COMMENT_IMAGE_LIMIT = 10;
 
 function events(data: LooseBoardData): TimelineEvent[] {
     const timeline = data.extensions?.timeline as { events?: TimelineEvent[] } | undefined;
@@ -50,8 +52,8 @@ export function conversationWorkitemKey(data: LooseBoardData, task: Pick<Task, '
 export function validateCommentInput(input: CommentInput): void {
     if (typeof input.id !== 'string' || !input.id) throw new CommentError('record');
     if (typeof input.author !== 'string' || !input.author.trim()) throw new CommentError('author');
-    if (typeof input.text !== 'string' || input.text.length > 10000) throw new CommentError('length');
-    if (!Array.isArray(input.images) || input.images.length > 10) throw new CommentError('count');
+    if (typeof input.text !== 'string' || input.text.length > COMMENT_TEXT_LIMIT) throw new CommentError('length');
+    if (!Array.isArray(input.images) || input.images.length > COMMENT_IMAGE_LIMIT) throw new CommentError('count');
     if (!input.text.trim() && !input.images.length) throw new CommentError('body');
     const ids = new Set<string>();
     input.images.forEach((image) => { validateCommentImage(image); if (ids.has(image.id)) throw new CommentError('record'); ids.add(image.id); });

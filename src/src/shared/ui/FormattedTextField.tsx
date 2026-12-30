@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import {
     FORMATTED_TEXT_COLORS,
     applyBulletList,
@@ -28,6 +28,8 @@ export function FormattedTextField({
     label,
     value,
     onChange,
+    textareaRef: externalRef,
+    renderPreview,
     placeholder,
     maxLength,
     disabled = false,
@@ -37,13 +39,16 @@ export function FormattedTextField({
     label: string;
     value: string;
     onChange: (nextValue: string) => void;
+    textareaRef?: RefObject<HTMLTextAreaElement | null>;
+    renderPreview?: () => ReactNode;
     placeholder?: string;
     maxLength?: number;
     disabled?: boolean;
     large?: boolean;
 }) {
     const { t } = useI18n();
-    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const localRef = useRef<HTMLTextAreaElement>(null);
+    const textareaRef = externalRef ?? localRef;
     const savedSelectionRef = useRef<SavedSelection>({ start: value.length, end: value.length });
     const pendingSelectionRef = useRef<SavedSelection | null>(null);
     const restoreFocusToTextareaRef = useRef(false);
@@ -58,7 +63,7 @@ export function FormattedTextField({
         if (!textarea) return;
         textarea.focus();
         textarea.setSelectionRange(pending.start, pending.end);
-    }, [value, preview]);
+    }, [value, preview, textareaRef]);
 
     const captureSelection = (): SavedSelection => {
         const textarea = textareaRef.current;
@@ -303,7 +308,7 @@ export function FormattedTextField({
                     role="region"
                     aria-label={t('editor.formatPreviewRegion', { field: label })}
                 >
-                    <FormattedText text={value} emptyText={t('editor.formatPreviewEmpty')} />
+                    {renderPreview ? renderPreview() : <FormattedText text={value} emptyText={t('editor.formatPreviewEmpty')} />}
                 </div>
             )}
         </div>

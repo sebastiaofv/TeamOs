@@ -1,4 +1,7 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
+import { FormattedTextField } from '@/shared/ui/FormattedTextField';
+import { imageMarker, insertCommentImages, removeCommentImage } from '@/domain/commentContent';
+import { CommentBody } from './CommentBody';
 import { AttachmentImage, AttachmentDownload } from './AttachmentMedia';
 import { formatTimestamp } from '@/domain/dates';
 import { projectActor, useProjectIdentityRevision } from '@/features/portfolio/projects/projectIdentity';
@@ -6,7 +9,7 @@ import { controlRecords } from '@/domain/projectControl';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { Attachment, Task } from '@/domain/types';
-import { conversationWorkitemKey, validateCommentInput, visibleComments } from '@/domain/comments';
+import { COMMENT_IMAGE_LIMIT, COMMENT_TEXT_LIMIT, conversationWorkitemKey, validateCommentInput, visibleComments } from '@/domain/comments';
 import { CommentError } from '@/domain/commentImages';
 import { calculateBoardAttachmentBytes } from '@/domain/attachments';
 import { ATTACHMENT_PROJECT_SOFT_TOTAL_BYTES } from '@/domain/constants';
@@ -17,15 +20,6 @@ import { useI18n } from '@/shared/i18n';
 import { discardConversationDraft, draftKey, getConversationDraft, lastCommentAuthor, rememberCommentAuthor, sessionDraftWorkitemKey, updateConversationDraft, useConversationDraftRevision } from '../conversationDrafts';
 
 export type ConversationContext = { boardId: string; readOnly: boolean; eventIndex?: number } & ({ task: Task; controlId?: never } | { controlId: string; controlRecord?: import('@/domain/projectControl').ControlRecord; task?: never });
-
-function PlainCommentText({ text }: { text: string }) {
-    const pieces = text.split(/(https?:\/\/[^\s<>]+)/gi);
-    return <p className="comment-text">{pieces.map((part, index) => {
-        let safe = false;
-        try { const url = new URL(part); safe = ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password; } catch { /* plain text */ }
-        return safe ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part;
-    })}</p>;
-}
 
 export function TaskConversation({ context }: { context: ConversationContext }) {
     const { t } = useI18n();
@@ -39,6 +33,9 @@ export function TaskConversation({ context }: { context: ConversationContext }) 
     const busyRef = useRef(false);
     const [zoom, setZoom] = useState<Attachment | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
+    const textarea = useRef<HTMLTextAreaElement>(null);
+    const pendingCursor = useRef<number | null>(null);
+    const [editorVersion, setEditorVersion] = useState(0);
     const list = useRef<HTMLOListElement>(null);
     const anchor = useRef<{ id: string; top: number } | null>(null);
     const record = context.controlId ? context.controlRecord || controlRecords(board?.data).find((item) => item.id === context.controlId) : undefined;
@@ -55,6 +52,18 @@ export function TaskConversation({ context }: { context: ConversationContext }) 
     const shown = comments.slice(-visible).reverse();
     const people = [...new Set(board?.data.board.tasks.flatMap((task) => task.assignees) || [])];
     const update = (changes: Parameters<typeof updateConversationDraft>[2]) => updateConversationDraft(sessionKey, draftContext, changes);
+    const discard = () => {
+        discardConversationDraft(sessionKey);
+        setEditorVersion(version => version + 1);
+    };
+
+    useLayoutEffect(() => {
+        if (pendingCursor.current === null || draft.reading) return;
+        const cursor = pendingCursor.current;
+        pendingCursor.current = null;
+        textarea.current?.focus();
+        textarea.current?.setSelectionRange(cursor, cursor);
+    }, [draft.reading, draft.text]);
 
     useEffect(() => {
         if (!zoom) return;
@@ -76,15 +85,17 @@ export function TaskConversation({ context }: { context: ConversationContext }) 
     }, [visible]);
 
     async function addImages(files: File[]) {
-        if (!files.length || draft.reading || busyRef.current) return;
+        if (!files.length || draft.reading || busyRef.current || textarea.current?.hidden) return;
+        const cursor = textarea.current?.selectionStart ?? draft.text.length;
         try {
-            if (draft.images.length + files.length > 10) throw new CommentError('count');
+            if (draft.images.length + files.length > COMMENT_IMAGE_LIMIT) throw new CommentError('count');
+            const insertion = insertCommentImages(draft.text, cursor, draft.images.length, files.length);
+            if (insertion.text.length > COMMENT_TEXT_LIMIT) throw new CommentError('length');
             update({ reading: true, error: undefined });
             const added: Attachment[] = [];
             for (const file of files) added.push(await readCommentImage(file));
-            const previous = getConversationDraft(sessionKey)?.images || [];
-            if (previous.length + added.length > 10) throw new CommentError('count');
-            update({ images: [...previous, ...added] });
+            pendingCursor.current = insertion.cursor;
+            update({ text: insertion.text, images: [...draft.images, ...added] });
         } catch (error) { update({ error: error instanceof CommentError ? error.code : 'format' }); }
         finally { update({ reading: false }); }
     }
@@ -99,14 +110,11 @@ export function TaskConversation({ context }: { context: ConversationContext }) 
         try {
             const publish = record ? (onApplied: () => void) => publishControlComment(context.boardId, record.id, input, onApplied) : (onApplied: () => void) => publishPortfolioComment(context.boardId, context.task!.id, input, onApplied);
             await publish(() => {
-                rememberCommentAuthor(context.boardId, input.author.trim()); discardConversationDraft(sessionKey);
+                rememberCommentAuthor(context.boardId, input.author.trim()); discard();
             });
         } finally { busyRef.current = false; setBusy(false); }
     }
 
-    const imageCard = (image: Attachment) => <div className="comment-image" key={image.id}>
-        <button type="button" onClick={() => setZoom(image)} aria-label={t('comments.enlarge', { name: image.name })}><AttachmentImage src={image.dataUrl} mime={image.mime} alt={image.name} loading="lazy" /></button>
-    </div>;
     const totalBytes = calculateBoardAttachmentBytes(board?.data) + draft.images.reduce((sum, image) => sum + image.sizeBytes, 0);
     return <section className="task-conversation" aria-labelledby="taskConversationHeading">
         {!key && <p role="note">{t('comments.error.identity')}</p>}
@@ -134,15 +142,21 @@ export function TaskConversation({ context }: { context: ConversationContext }) 
                 <datalist id="commentAuthorSuggestions">{[...new Set(['Anonymous', ...people])].map((person) => <option key={person} value={person} />)}</datalist>
             </div>}
             <label className="sr-only" htmlFor="commentText">{t('comments.body')}</label>
-            <textarea id="commentText" rows={3} placeholder={t('comments.placeholder')} value={draft.text} onChange={(e) => update({ text: e.target.value, error: undefined })} />
-            <div className="comment-images">{draft.images.map((image) => <div className="comment-image" key={image.id}>
-                <AttachmentImage src={image.dataUrl} mime={image.mime} alt={image.name} /><button type="button" className="btn" disabled={busy} aria-label={t('comments.removeImage', { name: image.name })} onClick={() => update({ images: draft.images.filter((item) => item.id !== image.id) })}>{t('common.remove')}</button>
+            <FormattedTextField key={`${sessionKey}:${editorVersion}`} id="commentText" textareaRef={textarea}
+                label={t('comments.body')} placeholder={t('comments.placeholder')} disabled={busy || draft.reading}
+                value={draft.text} onChange={text => update({ text, error: undefined })}
+                renderPreview={() => draft.text.trim() || draft.images.length
+                    ? <CommentBody comment={draft} onZoom={setZoom} /> : t('editor.formatPreviewEmpty')} />
+            <div className="comment-images comment-draft-images">{draft.images.map((image, index) => <div className="comment-image" key={image.id}>
+                <AttachmentImage src={image.dataUrl} mime={image.mime} alt={image.name} />
+                <span>{imageMarker(index)}</span>
+                <button type="button" className="btn" disabled={busy || draft.reading} aria-label={t('comments.removeImage', { name: image.name })} onClick={() => update({ ...removeCommentImage(draft.text, draft.images, index), error: undefined })}>{t('common.remove')}</button>
             </div>)}</div>
             {draft.error && <p className="comment-error" role="alert">{t(`comments.error.${draft.error}`)}</p>}
             {totalBytes > ATTACHMENT_PROJECT_SOFT_TOTAL_BYTES && <p className="comment-warning" role="status">{t('comments.sizeWarning')}</p>}
             <div className="comment-actions">
-                <button type="button" className="btn" disabled={busy || draft.reading} onClick={() => fileInput.current?.click()}>{t('comments.addImages')}</button>
-                <button type="button" className="btn" disabled={busy || draft.reading} onClick={() => discardConversationDraft(sessionKey)}>{t('comments.discard')}</button>
+                <button type="button" className="btn comment-add-images" disabled={busy || draft.reading} onClick={() => fileInput.current?.click()}>{t('comments.addImages')}</button>
+                <button type="button" className="btn" disabled={busy || draft.reading} onClick={discard}>{t('comments.discard')}</button>
                 <button type="button" className="btn btn-primary" disabled={busy || draft.reading} onClick={() => void publish()}>{t(draft.reading ? 'comments.reading' : 'comments.publish')}</button>
             </div>
             <p className="comment-note comment-input-help" aria-live="polite">{draft.text.length} / 10 000 · {t('comments.inputHelp')}</p>
@@ -153,8 +167,7 @@ export function TaskConversation({ context }: { context: ConversationContext }) 
         {!comments.length && <p className="comment-empty">{t('comments.empty')}</p>}
         <ol className="comment-list" ref={list}>{shown.map((comment) => <li className="comment-publication" data-comment-id={comment.id} key={comment.id}>
             <header><strong>{comment.author.name}</strong><span>{t('comments.localAuthor')}</span><time dateTime={comment.at}>{formatTimestamp(comment.at)}</time></header>
-            {comment.text && <PlainCommentText text={comment.text} />}
-            {comment.images.length > 0 && <div className="comment-images">{comment.images.map(imageCard)}</div>}
+            <CommentBody comment={comment} onZoom={setZoom} />
         </li>)}</ol>
         {comments.length > visible && <button className="btn comment-load-earlier" type="button" onClick={() => {
             const body = list.current?.closest<HTMLElement>('.modal-body');

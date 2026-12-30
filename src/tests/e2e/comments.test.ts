@@ -1,9 +1,99 @@
 import { loadV1Fixture } from '../support/v1Fixtures';
-import { showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, installControlledPortfolioWriter, mutateExternalBoardFile, triggerExternalFileCheck, setTimelineSlider, openProjectPicker } from '../support/portfolio';
+import { showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, installControlledPortfolioWriter, mutateExternalBoardFile, triggerExternalFileCheck, setTimelineSlider, openProjectPicker, identifyOpenProjects, expectProjectCount } from '../support/portfolio';
+import { fixtureTree, mockFolderPicker, readFolderJson } from '../support/folderProjects';
 import { test, expect } from '@playwright/test';
 
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+
+test('formatted text and images keep their positions in preview, publication and the reopened folder', async ({ page }) => {
+    const folder = 'tests/fixtures/manual/us-25/projects/alpha';
+    const title = loadV1Fixture(folder).board.tasks[0].title;
+    await gotoApp(page);
+    await mockFolderPicker(page, fixtureTree(folder));
+    const open = async () => {
+        await page.locator('#importProjectsBtn').click();
+        await expectProjectCount(page, 1);
+        await identifyOpenProjects(page);
+        if (await page.locator('.board-active-sprints input').count()) await page.locator('.board-active-sprints input').uncheck();
+        await portfolioCard(page, title).click();
+        await page.getByRole('tab', { name: 'Comments', exact: true }).click();
+    };
+    await open();
+    const editor = page.locator('#commentText');
+    const composer = page.locator('.comment-composer');
+    const preview = composer.locator('[data-format-action="preview"]');
+    await editor.fill('Start');
+    await editor.selectText();
+    await composer.locator('[data-format-action="bold"]').click();
+    await expect(editor).toHaveValue('**Start**');
+    await editor.press('End');
+    await page.keyboard.insertText('End');
+    await editor.evaluate((field: HTMLTextAreaElement) => { field.selectionEnd = field.value.indexOf('End'); });
+    await composer.locator('input[type="file"]').setInputFiles(['one.png', 'two.png'].map(name => ({ name, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })));
+    await expect(editor).toHaveValue('**Start**[image:1][image:2]End');
+    await expect(editor).toBeFocused();
+    await editor.evaluate((field: HTMLTextAreaElement) => { field.selectionEnd = field.value.indexOf('[image:2]'); });
+    await page.keyboard.insertText('https://example.test/step');
+    const check = async (container: string) => {
+        const content = page.locator(container).first().locator('.comment-text');
+        await expect(content.locator('strong')).toHaveText('Start');
+        await expect(content.locator('a')).toHaveAttribute('href', 'https://example.test/step');
+        await expect(content.locator('img')).toHaveCount(2);
+        await expect.poll(() => content.evaluate(node => {
+            const copy = node.cloneNode(true) as HTMLElement;
+            copy.querySelectorAll('img').forEach(image => image.replaceWith(`[${image.alt}]`));
+            return copy.textContent;
+        })).toBe('Start[one.png]https://example.test/step[two.png]End');
+    };
+    await preview.click();
+    await check('.rt-preview');
+    await composer.getByRole('button', { name: 'Post comment' }).click();
+    await expect(editor).toBeVisible();
+    await expect(editor).toHaveValue('');
+    await check('.comment-publication');
+    await expect.poll(async () => (await readFolderJson(page, 'project.json')).comments.at(-1)?.text).toContain('[image:2]');
+    await page.locator('#taskDetailModalCloseBtn').click();
+    await openProjectPicker(page);
+    await page.getByRole('button', { name: 'Close project', exact: true }).click();
+    await expectProjectCount(page, 0);
+    await open();
+    await check('.comment-publication');
+    await expect.poll(() => page.locator('.comment-publication').first().locator('img').evaluateAll((images: HTMLImageElement[]) => images.map(image => image.naturalWidth))).toEqual([1, 1]);
+    await expect(page.locator('.comment-publication').last()).toContainText('This image lives in attachments/');
+});
+
+for (const style of ['classic', 'modern']) {
+    test(`mobile ${style} comments preview formatting and remove images without leaving markers`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.addInitScript(style => {
+            localStorage.setItem('teamOsKanbanThemeStyle', style);
+            localStorage.setItem('teamOsKanbanTheme', style === 'modern' ? 'dark' : 'light');
+        }, style);
+        await gotoApp(page);
+        await seedPortfolioBoards(page, [{ id: 'p', title: 'Mobile comments', hasHandle: true, tasks: [{ id: 1, title: 'Conversation' }] }], { selectedBoardId: 'p' });
+        if (style === 'modern') await toggleLanguage(page);
+        await portfolioCard(page, 'Conversation').click();
+        await page.getByRole('tab', { name: /^(Comments|Comentários)$/ }).click();
+        const composer = page.locator('.comment-composer');
+        const field = composer.locator('#commentText');
+        await field.fill('- [color:green]OK[/color]\n- ++Test image++');
+        await field.evaluate((input: HTMLTextAreaElement) => { input.selectionEnd = input.value.indexOf(' image'); });
+        await composer.locator('input[type="file"]').setInputFiles(['one.png', 'two.png'].map(name => ({ name, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })));
+        await composer.getByRole('button', { name: /one\.png/ }).click();
+        await expect(field).toHaveValue('- [color:green]OK[/color]\n- ++Test[image:1] image++');
+        await composer.locator('[data-format-action="preview"]').click();
+        await expect(composer.locator('.rt-preview li .rt-color-green')).toHaveText('OK');
+        await expect(composer.locator('.rt-preview li u')).toHaveText('Test image');
+        await expect(composer.locator('.rt-preview li u img')).toHaveAttribute('alt', 'two.png');
+        expect(await composer.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+        await composer.locator('[data-format-action="preview"]').click();
+        await expect(field).toBeFocused();
+        await field.press('Control+Enter');
+        await expect(page.locator('.comment-publication li u img')).toHaveAttribute('alt', 'two.png');
+        await expect(page.locator('.comment-publication li')).toHaveCount(2);
+    });
+}
 
 test('a long unbroken author name wraps without widening the mobile conversation', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -48,6 +138,27 @@ test('drafts survive closing, publication requires an author, and text stays saf
     expect(saved.extensions.timeline.events.filter((event: { kind: string }) => event.kind === 'task.comment.published')).toHaveLength(1);
     expect(JSON.stringify(saved.extensions.timeline)).not.toContain('javascript:alert');
     expect(destinations).toEqual([]);
+});
+
+test('image markers and formatting count towards the limit without truncating the draft', async ({ page }) => {
+    await gotoApp(page);
+    await seedPortfolioBoards(page, [{ id: 'p', title: 'Comments', hasHandle: true, tasks: [{ id: 1, title: 'Length limit' }] }], { selectedBoardId: 'p' });
+    await portfolioCard(page, 'Length limit').click();
+    await page.getByRole('tab', { name: 'Comments', exact: true }).click();
+    const field = page.locator('#commentText');
+    const draft = `**${'a'.repeat(9988)}**`;
+    const add = () => page.locator('.comment-composer input[type=file]').setInputFiles({ name: 'limit.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await field.fill(draft);
+    await add();
+    await expect(page.locator('.comment-error')).toContainText('10,000 characters');
+    await expect(field).toHaveValue(draft);
+    await expect(page.locator('.comment-draft-images img')).toHaveCount(0);
+    await field.fill(draft.replace('a', ''));
+    await add();
+    await expect(page.locator('.comment-input-help')).toContainText('10000 / 10 000');
+    await field.press('Control+Enter');
+    await expect(page.locator('.comment-publication img')).toHaveAttribute('alt', 'limit.png');
+    await expect(page.locator('.comment-text strong')).toHaveText('a'.repeat(9987));
 });
 
 test('pasted screenshots and selected images validate actual content and published images are immutable', async ({ page }) => {
@@ -116,11 +227,16 @@ test('a failed save keeps the applied publication and retry saves that same reco
 
 test('manual volume fixture paginates by publication order and historic snapshots cannot show future posts', async ({ page }) => {
     const fixture = loadV1Fixture('tests/fixtures/manual/us-7');
+    const literal = '**literal** [image:1] https://example.test/legacy';
+    fixture.extensions.conversations.entries.find((entry: { id: string }) => entry.id === 'us7-comment-55').text = literal;
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await portfolioCard(page, 'Delivery conversation').click();
     await page.getByRole('tab', { name: 'Comments', exact: true }).click();
     await expect(page.locator('.comment-publication')).toHaveCount(50);
+    const legacy = page.locator('.comment-publication').first().locator('.comment-text');
+    await expect(legacy).toHaveText(literal);
+    await expect(legacy.locator('a')).toHaveAttribute('href', 'https://example.test/legacy');
     await expect(page.locator('.comment-publication').first()).toHaveAttribute('data-comment-id', 'us7-comment-55');
     await expect(page.locator('.comment-publication').last()).toHaveAttribute('data-comment-id', 'us7-comment-6');
     await page.getByRole('button', { name: 'Load earlier comments', exact: true }).scrollIntoViewIfNeeded();
@@ -234,7 +350,7 @@ for (const language of ['en', 'pt'] as const) {
         await page.locator('#commentText').fill('Newest publication'); await post.click();
         await expect(page.locator('.comment-publication')).toHaveCount(2);
         await expect(page.locator('.comment-publication').first()).toContainText('Newest publication');
-        await expect(page.locator('.comment-publication').last().locator('.comment-text')).toHaveText('First line\nSecond line');
+        await expect(page.locator('.comment-publication').last().locator('.comment-text')).toHaveText(/^First line\nSecond line$/, { useInnerText: true });
         const time = page.locator('.comment-publication time').first();
         const at = await time.getAttribute('datetime');
         const iso = new Date(at!).toISOString(); const expected = `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} ${iso.slice(11, 19)}`;

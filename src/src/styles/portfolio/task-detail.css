@@ -186,7 +186,13 @@
 .comment-composer input:focus, .comment-composer textarea:focus { border-color: var(--accent); outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .comment-composer .comment-image { width: 140px; }
 .comment-composer .comment-image img { height: 100px; border: 1px solid var(--border); background: var(--bg-primary); }
-.comment-composer textarea { resize: vertical; min-height: 80px; }
+.comment-composer .rt-editor textarea { resize: vertical; min-height: 100px; border: 0; line-height: 1.5; }
+.comment-composer .rt-editor textarea:focus { outline-offset: -2px; }
+.comment-composer .rt-editor textarea[hidden],
+.comment-composer:has(.rt-preview) :is(.comment-draft-images, .comment-add-images) { display: none; }
+.comment-draft-images { margin: 0; }
+.comment-draft-images .comment-image > span { text-align: center; font-size: 0.75rem; color: var(--text-secondary); }
+.comment-composer .rt-preview .comment-text { margin-top: 0; }
 .comment-composer .comment-note { margin: 0; font-size: 0.6875rem; }
 .comment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .comment-actions .btn-primary { margin-left: auto; }
