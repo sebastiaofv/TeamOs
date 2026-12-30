@@ -1,10 +1,73 @@
-import { openTableSprintActions, confirmWorkitemChanges, gotoApp, showTimeline, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, portfolioCard, openTaskEditor, renameTaskViaEditor, setTimelineSlider, answerAppMessage, selectTableView } from '../support/portfolio';
+import { openTableSprintActions, confirmWorkitemChanges, gotoApp, showTimeline, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, portfolioCard, openTaskEditor, renameTaskViaEditor, setTimelineSlider, answerAppMessage, selectTableView,
+  installControlledPortfolioWriter, openProjectPicker, selectPortfolioBoard, toggleLanguage, toggleTheme } from '../support/portfolio';
 import { test, expect } from '@playwright/test';
+import { loadV1Fixture } from '../support/v1Fixtures';
 
 test.describe('timeline', () => {
   test.beforeEach(async ({ page }) => {
     await gotoApp(page);
+  });
+
+  test('restore retry writes a single event and keeps the selected point in the journal', async ({ page }) => {
+    await seedPortfolioBoards(page, [{ id: 'retry', title: 'Retry restore', hasHandle: true,
+      tasks: [{ id: 1, title: 'Earlier', status: 'backlog' }] }], { selectedBoardId: 'retry' });
+    await renameTaskViaEditor(page, 'Earlier', 'Now');
+    await waitForBoardWrites(page);
     await showTimeline(page);
+    await installControlledPortfolioWriter(page, { boardId: 'retry', failWrites: 1 });
+    await page.locator('.timeline-slider').press('Home');
+    await page.locator('[data-action="timeline-restore"]').click();
+    await answerAppMessage(page, { button: 'Restore this state' });
+    await expect(page.locator('.timeline-preview-banner')).toHaveCount(0);
+    await openProjectPicker(page);
+    const picker = page.locator('.header-project-picker');
+    await expect(picker).toContainText('Save failed');
+    await picker.getByRole('button', { name: 'Retry', exact: true }).click();
+    await waitForBoardWrites(page);
+    await expect(picker).not.toContainText('Save failed');
+    const { board, extensions: { timeline } } = await readSavedBoard(page, 'retry');
+    expect(board.tasks[0].title).toBe('Earlier');
+    expect(timeline.events).toHaveLength(3);
+    expect(timeline.events.at(-1)).toMatchObject({ kind: 'board.restored', meta: { fromEventId: timeline.events[0].id, origin: 'manual' } });
+  });
+
+  for (const width of [390, 1280]) test(`reader preview follows the selected point through Dashboard and ends on project switch at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const fixture = loadV1Fixture('tests/fixtures/manual/us-6');
+    await seedPortfolioBoards(page, [
+      { id: 'past', title: fixture.board.settings.title, hasHandle: false, tasks: fixture.board.tasks, extensions: fixture.extensions },
+      { id: 'other', title: 'Different project', hasHandle: true, tasks: [] }
+    ], { selectedBoardId: 'past' });
+    await showTimeline(page);
+    const panel = page.locator('#portfolioTimelinePanel');
+    if (width === 390) {
+      await panel.getByRole('button', { name: 'Filters', exact: true }).click();
+      await expect(panel.locator('.timeline-filters')).toBeVisible();
+      await panel.getByRole('button', { name: 'Filters', exact: true }).click();
+    }
+    await panel.locator('.timeline-event-item').first().locator('.timeline-disclosure').press('Space');
+    await expect(panel.locator('.timeline-effect').first()).toBeVisible();
+    await panel.locator('.timeline-slider').press('Home');
+    await expect(page.locator('[data-action="timeline-restore"]')).toHaveCount(0);
+    await page.locator('[data-view-mode="dashboard"]').click();
+    await page.locator('.dashboard-range-field').click();
+    const end = page.getByLabel('End date', { exact: true });
+    await expect(end).toBeDisabled();
+    await expect(end).toHaveValue(fixture.extensions.timeline.events[0].at.slice(0, 10).split('-').reverse().join('/'));
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Back to Timeline' }).click();
+    await expect(panel.locator('.timeline-slider')).toHaveValue('0');
+    await page.locator('#appSettingsBtn').click();
+    await page.getByRole('radio', { name: 'Modern' }).check();
+    await page.keyboard.press('Escape');
+    await toggleTheme(page);
+    await toggleLanguage(page);
+    await expect(page.locator('.timeline-preview-banner')).toContainText('Voltar ao presente');
+    expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await selectPortfolioBoard(page, 'Different project');
+    await expect(page.locator('.timeline-preview-banner')).toHaveCount(0);
+    await selectPortfolioBoard(page, fixture.board.settings.title);
+    await expect(page.locator('.timeline-preview-banner')).toHaveCount(0);
   });
 
   test('bulk sprint timeline event reconstructs sprint assignments in timeline preview', async ({ page }) => {
@@ -41,8 +104,8 @@ test.describe('timeline', () => {
     expect(saved.extensions.roadmap.sprints.map((entry: any) => entry.id)).toEqual(['sprint-12']);
     expect(saved.board.tasks.every((task: any) => task.sprintId === 'sprint-12')).toBeTruthy();
 
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await expect(page.locator('#portfolioTimelinePanel')).not.toHaveClass(/collapsed/);
+    await showTimeline(page);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
 
     // Historical cards on the board only select on click, so read the replayed
     // state from the roadmap view: sprint rows and how many tasks each links.
@@ -50,7 +113,7 @@ test.describe('timeline', () => {
     const sprintRowsAt = async (index: number) => {
       await viewMode('board');
       await setTimelineSlider(page, index);
-      await expect(page.locator('#portfolioTimelinePanel .timeline-preview-banner.active')).toContainText('Historical preview');
+      await expect(page.locator('.timeline-preview-banner.active')).toContainText('Historical preview');
       await viewMode('roadmap');
       const rows = page.locator('#portfolioRoadmapView .roadmap-row[data-roadmap-kind="sprint"]');
       const titles = (await rows.locator('.roadmap-row-title').allTextContents()).map((text) => text.trim());
@@ -122,8 +185,8 @@ test.describe('timeline', () => {
     };
 
     await viewMode('board');
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await expect(page.locator('#portfolioTimelinePanel')).not.toHaveClass(/collapsed/);
+    await showTimeline(page);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
 
     expect(await replayedStateAt(1)).toEqual({ titles: ['Alpha', 'Beta'], usage: ['1', '0'] });
     expect(await replayedStateAt(2)).toEqual({ titles: ['Alpha', 'Beta Renamed'], usage: ['1', '0'] });
@@ -140,7 +203,7 @@ test.describe('timeline', () => {
       }
     ], { selectedBoardId: 'tl1' });
 
-    await expect(page.locator('#portfolioTimelinePanel')).toHaveClass(/collapsed/);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeHidden();
 
     await openTaskEditor(page, 'Original title');
     await page.locator('#taskName').fill('Updated title');
@@ -181,14 +244,15 @@ test.describe('timeline', () => {
     await renameTaskViaEditor(page, 'Original title', 'Phase 1');
 
     // Explicitly select the latest event (index 1 of baseline + one update).
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await expect(page.locator('#portfolioTimelinePanel')).not.toHaveClass(/collapsed/);
+    await showTimeline(page);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
     await setTimelineSlider(page, 1);
+    await page.locator('[data-view-mode="board"]').click();
     await expect(page.getByRole('button', { name: 'Create workitem', exact: true })).toHaveCount(1);
 
     await renameTaskViaEditor(page, 'Phase 1', 'Phase 2');
 
-    await expect(page.locator('#portfolioTimelinePanel .timeline-preview-banner.active')).toHaveCount(0);
+    await expect(page.locator('.timeline-preview-banner.active')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create workitem', exact: true })).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Create workitem', exact: true }).click();
@@ -199,13 +263,14 @@ test.describe('timeline', () => {
     await page.locator('#taskDetailModalCloseBtn').click();
     await expect(page.locator('#taskModal')).toBeHidden();
 
-    await expect(page.locator('#portfolioTimelinePanel .timeline-preview-banner.active')).toHaveCount(0);
+    await expect(page.locator('.timeline-preview-banner.active')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create workitem', exact: true })).toHaveCount(1);
     await expect(portfolioCard(page, 'Created from latest')).toBeVisible();
 
+    await showTimeline(page);
     const sliderRow = page.locator('#portfolioTimelinePanel .timeline-slider-row');
     await expect(sliderRow.getByRole('button', { name: 'Latest' })).toBeVisible();
-    await expect(sliderRow.getByRole('button', { name: 'Restore this state' })).toBeVisible();
+    await expect(sliderRow.getByRole('button', { name: 'Restore this state' })).toHaveCount(0);
 
     await expect.poll(async () => (await readSavedBoard(page, 'tl3')).extensions.timeline?.events?.length || 0).toBe(4);
     await expect(page.locator('#portfolioTimelinePanel .timeline-summary-row')).toContainText('Event 4 / 4');
@@ -222,24 +287,29 @@ test.describe('timeline', () => {
       }
     ], { selectedBoardId: 'tl2' });
 
-    await expect(page.locator('#portfolioTimelinePanel')).toHaveClass(/collapsed/);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeHidden();
 
     await renameTaskViaEditor(page, 'Original title', 'Phase 1');
     await renameTaskViaEditor(page, 'Phase 1', 'Phase 2');
 
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await expect(page.locator('#portfolioTimelinePanel')).not.toHaveClass(/collapsed/);
+    await showTimeline(page);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
 
     await setTimelineSlider(page, 0);
 
-    await expect(page.locator('#portfolioTimelinePanel .timeline-preview-banner.active')).toContainText('Historical preview');
+    await expect(page.locator('.timeline-preview-banner.active')).toContainText('Historical preview');
+    await page.locator('[data-view-mode="board"]').click();
     await expect(portfolioCard(page, 'Original title')).toBeVisible();
     await expect(portfolioCard(page, 'Phase 2')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create workitem', exact: true })).toHaveCount(0);
 
-    await page.locator('#portfolioTimelinePanel .btn-primary').click();
+    await page.locator('[data-action="timeline-restore"]').click();
+    await answerAppMessage(page, { button: 'Cancel', expectText: /Timeline Restore Project/ });
+    await expect(page.locator('.timeline-preview-banner')).toBeVisible();
+    await page.locator('[data-action="timeline-restore"]').click();
+    await answerAppMessage(page, { button: 'Restore this state' });
 
-    await expect(page.locator('#portfolioTimelinePanel .timeline-preview-banner.active')).toHaveCount(0);
+    await expect(page.locator('.timeline-preview-banner.active')).toHaveCount(0);
     await expect(portfolioCard(page, 'Original title')).toBeVisible();
     await expect(portfolioCard(page, 'Phase 2')).toHaveCount(0);
 
@@ -265,8 +335,8 @@ test.describe('timeline', () => {
       previousTitle = title;
     }
 
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await expect(page.locator('#portfolioTimelinePanel')).not.toHaveClass(/collapsed/);
+    await showTimeline(page);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
 
     const slider = page.locator('#portfolioTimelinePanel .timeline-slider');
     const box = await slider.boundingBox();
@@ -282,13 +352,13 @@ test.describe('timeline', () => {
     await expect(panel.locator('.timeline-summary-row')).toContainText('Event 1 / 4');
     const activeSummary = (await activeEvent.locator('.timeline-event-summary').textContent())!.trim();
     await expect(panel.locator('.timeline-event-detail-title')).toHaveText(activeSummary);
-    await expect(portfolioCard(page, 'Phase 0')).toBeVisible();
-    await expect(portfolioCard(page, 'Phase 3')).toHaveCount(0);
 
     await page.mouse.up();
 
     await expect(activeEvent).toHaveAttribute('data-event-index', '0');
+    await page.locator('[data-view-mode="board"]').click();
     await expect(portfolioCard(page, 'Phase 0')).toBeVisible();
+    await expect(portfolioCard(page, 'Phase 3')).toHaveCount(0);
   });
 
   test('clicking a timeline event preserves the event list scroll position', async ({ page }) => {
@@ -310,10 +380,10 @@ test.describe('timeline', () => {
       previousTitle = nextTitle;
     }
 
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await expect(page.locator('#portfolioTimelinePanel')).not.toHaveClass(/collapsed/);
+    await showTimeline(page);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
 
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(async () => {
       const list = document.querySelector('#portfolioTimelinePanel .timeline-event-list');
       if (!list) {
         throw new Error('Timeline event list not found.');
@@ -332,8 +402,9 @@ test.describe('timeline', () => {
 
       const beforeScrollTop = list.scrollTop;
       const targetIndex = Number((target as HTMLElement).dataset.eventIndex);
-      (target as HTMLElement).click();
+      target.querySelector<HTMLButtonElement>('[data-action="timeline-select-event"]')!.click();
 
+      await new Promise(requestAnimationFrame);
       const nextList = document.querySelector('#portfolioTimelinePanel .timeline-event-list');
       const activeItem = document.querySelector('#portfolioTimelinePanel .timeline-event-item.active');
       return {
@@ -358,21 +429,21 @@ test.describe('timeline', () => {
 
     await renameTaskViaEditor(page, 'Original title', 'Phase 1');
     await renameTaskViaEditor(page, 'Phase 1', 'Phase 2');
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await expect(page.locator('#portfolioTimelinePanel')).not.toHaveClass(/collapsed/);
+    await showTimeline(page);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
 
     await setTimelineSlider(page, 0);
     const panel = page.locator('#portfolioTimelinePanel');
-    await expect(panel.locator('.timeline-preview-banner.active')).toContainText('Historical preview');
+    await expect(page.locator('.timeline-preview-banner.active')).toContainText('Historical preview');
     await expect(panel.locator('.timeline-summary-row')).toContainText('Event 1 / 3');
     await expect(panel.locator('.timeline-event-item.active')).toHaveAttribute('data-event-index', '0');
     await expect(panel.locator('.timeline-event-detail-title')).toHaveText('Baseline snapshot created');
-    await expect(panel.locator('[data-action="timeline-restore"]')).toBeVisible();
+    await expect(page.locator('[data-action="timeline-restore"]')).toBeVisible();
 
     await panel.locator('[data-action="timeline-latest"]').click();
-    await expect(panel.locator('.timeline-preview-banner.active')).toHaveCount(0);
+    await expect(page.locator('.timeline-preview-banner.active')).toHaveCount(0);
     await expect(panel.locator('.timeline-summary-row')).toContainText('Event 3 / 3');
     await expect(panel.locator('.timeline-event-item.active')).toHaveAttribute('data-event-index', '2');
-    await expect(panel.locator('.timeline-event-detail-title')).toHaveText('Task updated: Phase 2');
+    await expect(panel.locator('.timeline-event-detail-title')).toContainText('Task updated: Phase 2');
   });
 });

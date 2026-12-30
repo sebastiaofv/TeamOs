@@ -18,7 +18,7 @@ function setup({ writable = true, saved = true } = {}) {
     data.board.tasks = [normalizeTask({ id: 1, title: 'Workitem', description: 'Kept', status: 'doing', assignees: ['Ana'], responsible: 'Ana', createdAt: '2026-10-19T09:00:00Z' })];
     const store = createAppStore({ portfolioBoards: [fromPartial({ id: 'p', title: 'Links', handle: writable ? {} : null, data })], selectedPortfolioBoardId: 'p' });
     const save = vi.fn(async () => saved); const alert = vi.fn();
-    const actions = createPortfolioMutationActions({ store, enqueueSave: save, markDirty: vi.fn(), alert, openDialogFn: vi.fn(), closeDialogFn: vi.fn() });
+    const actions = createPortfolioMutationActions({ store, confirm: () => true, enqueueSave: save, markDirty: vi.fn(), alert, openDialogFn: vi.fn(), closeDialogFn: vi.fn() });
     return { store, actions, save, alert, data: () => store.getState().portfolioBoards[0].data };
 }
 

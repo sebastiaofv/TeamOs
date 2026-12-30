@@ -123,14 +123,14 @@ test('associated-workitem buttons expose tables independently from the phase tre
     await expect(leaf).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('milestone colours are suggested, editable and persisted; history collapses across project views without writes', async ({ page }) => {
+test('milestone colours are suggested, editable and persisted; Timeline keeps the expanded diff across project views without writes', async ({ page }) => {
     await seed(page);
     await page.getByRole('button', { name: 'Add Milestone', exact: true }).click();
     await expect(page.getByRole('radio', { name: 'Amber', exact: true })).toBeChecked();
     await page.getByRole('radio', { name: 'Blue', exact: true }).check();
     await page.locator('#roadmapEntityTitle').fill('Review colour'); await page.locator('#roadmapEntityDate').fill('01/11/2026');
     await page.getByRole('button', { name: 'Save Item', exact: true }).click();
-    await expect.poll(async () => (await readSavedBoard(page, 'p')).extensions.roadmap.milestones.find((item: { id: string }) => item.id === 'review-colour').color).toBe('#2563eb');
+    await expect.poll(async () => (await readSavedBoard(page, 'p')).extensions.roadmap.milestones.find((item: { id: string }) => item.id === 'review-colour')?.color).toBe('#2563eb');
     await page.locator('.milestone-annotation[data-roadmap-id="review-colour"]').click();
     await page.locator('#milestoneWorkitemsModal').getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(page.getByRole('radio', { name: 'Blue', exact: true })).toBeChecked();
@@ -141,13 +141,14 @@ test('milestone colours are suggested, editable and persisted; history collapses
     const before = await readSavedBoard(page, 'p');
     await showTimeline(page);
     const panel = page.locator('#portfolioTimelinePanel');
-    await expect(panel).toHaveClass(/collapsed/); await expect(panel.locator('.timeline-panel-subtitle')).toContainText('Review colour');
+    await expect(panel).toContainText('Review colour');
+    await panel.locator('.timeline-disclosure').first().click();
+    await expect(panel.locator('.timeline-effect')).toContainText('#be123c');
     for (const mode of ['board', 'table', 'planner', 'roadmap']) {
         await page.locator(`#portfolioViewModeToggle [data-view-mode="${mode}"]`).click();
-        await expect(panel.locator('.timeline-body')).toBeHidden();
-        await panel.locator('.timeline-toggle-btn').click(); await expect(panel.locator('.timeline-body')).toBeVisible();
-        await panel.locator('.timeline-toggle-btn').click(); await expect(panel.locator('.timeline-controls')).toBeHidden();
-        expect((await panel.boundingBox())!.height).toBeLessThan(60);
+        await expect(panel).toBeHidden();
+        await showTimeline(page);
+        await expect(panel.locator('.timeline-effect')).toBeVisible();
     }
     expect(await readSavedBoard(page, 'p')).toEqual(before);
 });

@@ -520,8 +520,8 @@ test('historical timeline selections show only records and comments available at
     await dialog(page).getByRole('button', { name: 'Save', exact: true }).click();
     await expect(dialog(page)).toHaveCount(0);
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await page.locator('.timeline-event-item[data-event-index="0"]').click();
+    await page.locator('.timeline-event-item[data-event-index="0"] [data-action="timeline-select-event"]').click();
+    await page.locator('[data-view-mode="control"]').click();
     await expect(page.getByRole('button', { name: 'Latest only', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'New record', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
@@ -597,10 +597,11 @@ test('deletes risks, decisions and deliverables with confirmation, preserves mon
 
     // 5. Historical preview shows deleted records at earlier points and allows restoring them.
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await page.locator('.timeline-event-item[data-event-index="0"]').click();
+    await page.locator('.timeline-event-item[data-event-index="0"] [data-action="timeline-select-event"]').click();
+    await page.locator('[data-view-mode="control"]').click();
     await expect(page.getByRole('button', { name: 'Supplier availability', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Restore this state', exact: true }).click();
+    await answerAppMessage(page, { button: 'Restore this state' });
     await waitForBoardWrites(page);
     await expect(page.getByRole('button', { name: 'Supplier availability', exact: true })).toBeVisible();
 });
@@ -801,9 +802,9 @@ test('read-only and historical preview modes allow viewing/downloading control a
     await waitForBoardWrites(page);
 
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     // Event 0: before attachment existed
-    await page.locator('.timeline-event-item[data-event-index="0"]').click();
+    await page.locator('.timeline-event-item[data-event-index="0"] [data-action="timeline-select-event"]').click();
+    await page.locator('[data-view-mode="control"]').click();
     await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
     await dialog(page).getByRole('tab', { name: /^Attachments/ }).click();
     await expect(dialog(page).locator('#controlAttachments .detail-attachment-item')).toHaveCount(0);
@@ -811,7 +812,9 @@ test('read-only and historical preview modes allow viewing/downloading control a
     await dialog(page).getByRole('button', { name: 'Close', exact: true }).last().click();
 
     // Event 1: attachment exists in historical preview (before the status change event 2), still read-only
-    await page.locator('.timeline-event-item[data-event-index="1"]').click();
+    await showTimeline(page);
+    await page.locator('.timeline-event-item[data-event-index="1"] [data-action="timeline-select-event"]').click();
+    await page.locator('[data-view-mode="control"]').click();
     await page.getByRole('button', { name: 'Supplier availability', exact: true }).click();
     await dialog(page).getByRole('tab', { name: /^Attachments/ }).click();
     await expect(dialog(page).locator('#controlAttachments .detail-attachment-item')).toHaveCount(1);

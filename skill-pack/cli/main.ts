@@ -15,7 +15,7 @@ const HELP = `teamos-cli 2.1 — TeamOS v1 Project & Portfolio CLI
 Global flags:
   --root <dir>          Project Folder or Portfolio Folder (default: cwd)
   --project <ref>       Project acronym, folder name, id, or title (required in multi-project portfolios)
-  --author <member>     Project member name/id for Author Identity (or TEAMOS_AUTHOR env var)
+  --author <member>     Required for all writes: member name/id (or TEAMOS_AUTHOR env var)
   --dry-run             Validate and preview a mutation without writing to disk
   --apply <token>       Apply the reviewed preview against the same project state
   --read-only           Block mutations (also TEAMOS_READ_ONLY=1)

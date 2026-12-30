@@ -83,6 +83,7 @@ function ToolbarContent({ state }: { state: ToolbarState }) {
         { mode: 'roadmap', label: t('toolbar.roadmap') },
         { mode: 'control', label: t('control.view') },
         { mode: 'planner', label: t('toolbar.planner') },
+        { mode: 'timeline', label: t('timeline.title') },
         { mode: 'dashboard', label: t('dashboard.title') }
     ] as const;
     return <nav className={`portfolio-view-toggle${state.portfolioBoards.length ? '' : ' hidden'}`} id="portfolioViewModeToggle" aria-label={t('toolbar.selectedProjectViewMode')}>

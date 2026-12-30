@@ -1,5 +1,5 @@
 import {
-    ChartScatter, RotateCcw, Activity, Archive, ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowRightToLine, ArrowUp, ArrowUpRight,
+    History, ChartScatter, RotateCcw, Activity, Archive, ArrowDown, ArrowDownUp, ArrowLeft, ArrowRight, ArrowRightToLine, ArrowUp, ArrowUpRight,
     AtSign, Bold, Bookmark, BookOpen, Bug, CalendarDays, ChartNoAxesCombined, Check, ChevronDown,
     ChevronLeft, ChevronRight, CircleCheck, CircleGauge, Clock, Columns3, Copy, Download,
     Ellipsis, Eye, FileText, Flag, FlaskConical, Folder, Gauge, GanttChart, GripVertical, Info, Italic,
@@ -12,7 +12,7 @@ const icons = {
     scatter: ChartScatter, rework: RotateCcw, progress: CircleGauge, phases: Waypoints, check: Check, alert: TriangleAlert,
     chart: ChartNoAxesCombined, settings: SlidersHorizontal, info: Info, lock: LockKeyhole,
     eye: Eye, arrowLeft: ArrowLeft, arrowRight: ArrowRight, play: Play, finish: Flag, search: Search,
-    keyboard: Keyboard, folder: Folder, board: Columns3, dashboard: LayoutDashboard,
+    keyboard: Keyboard, folder: Folder, board: Columns3, dashboard: LayoutDashboard, timeline: History,
     table: Table2, roadmap: GanttChart, control: ShieldCheck, planner: CalendarDays,
     export: Download, chevronDown: ChevronDown, chevronLeft: ChevronLeft, chevronRight: ChevronRight,
     columns: Columns3, testing: FlaskConical, runner: Timer, story: Bookmark, plus: Plus,

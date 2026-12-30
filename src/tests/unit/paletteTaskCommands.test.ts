@@ -16,7 +16,6 @@ function setup({ handle = {} as unknown } = {}) {
   const store = createAppStore(fromAny({
     portfolioBoards: [{ id: 'p1', colorSeed: 0, handle, fileName: 'p1.json', title: 'Project', data }],
     portfolioTimelineSelection: { boardId: '', eventIndex: null },
-    portfolioTimelineExpandedByBoardId: {},
     portfolioBulkSelectionByBoardId: {},
     portfolioDetailContext: null,
     selectedPortfolioBoardId: '',

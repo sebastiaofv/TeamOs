@@ -19,7 +19,6 @@ function setup() {
   const store = createAppStore(fromAny({
     portfolioBoards: [createBoard()],
     portfolioTimelineSelection: { boardId: '', eventIndex: null },
-    portfolioTimelineExpandedByBoardId: {},
     portfolioBulkSelectionByBoardId: {},
     portfolioDetailContext: null,
     selectedPortfolioBoardId: '',

@@ -8,10 +8,7 @@ import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
 import { escapeAnswersAppMessage } from '@/shared/ui/dialogs/escapeAnswersAppMessage';
 import { closeDialog } from './dialogs';
 
-export function AppSettingsDialog({ showTimeline, onShowTimelineChange }: {
-    showTimeline: boolean;
-    onShowTimelineChange: (visible: boolean) => void;
-}) {
+export function AppSettingsDialog() {
     const open = useAppStore((state) => state.activeDialog === 'appSettings');
     const style = useAppStore((state) => state.activeThemeStyle);
     const theme = useAppStore((state) => state.activeTheme);
@@ -44,9 +41,6 @@ export function AppSettingsDialog({ showTimeline, onShowTimelineChange }: {
                         {(['en', 'pt'] as const).map((value) => <label key={value}><input type="radio" name="language" checked={language === value} onChange={() => setLanguage(value)} /><span>{value === 'en' ? 'English' : 'Português'}</span></label>)}
                     </div>
                 </fieldset>
-                <label className="app-settings-row app-settings-toggle"><span>{t('appSettings.showTimeline')}</span>
-                    <input type="checkbox" checked={showTimeline} onChange={(event) => onShowTimelineChange(event.target.checked)} />
-                </label>
             </FloatingPanel>
         </Popover.Portal>
     </Popover.Root>;

@@ -10,51 +10,24 @@ async function seedProject(page: Parameters<typeof seedPortfolioBoards>[0]) {
   }], { selectedBoardId: 'settings' });
 }
 
-test('timeline is hidden by default and its app setting persists both choices across reloads', async ({ page }) => {
+test('old visibility preferences do not hide the single-project Timeline or affect preview', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({ showTimeline: false })), settingsKey);
   await gotoApp(page);
-  await seedProject(page);
-  await expect(page.locator('#portfolioTimelinePanel')).toHaveCount(0);
-  await expect(page.locator('#appSettingsBtn')).toBeVisible();
-
-  await showTimeline(page, { load: false });
-  await expect(page.locator('#appSettingsBtn')).toBeFocused();
-  await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
-  await page.reload();
-  await seedProject(page);
-  await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
-
-  await page.getByRole('button', { name: 'App settings', exact: true }).click();
-  const setting = page.getByRole('checkbox', { name: 'Show timeline bar', exact: true });
-  await expect(setting).toBeChecked();
-  await setting.uncheck();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#portfolioTimelinePanel')).toHaveCount(0);
-
-  await page.reload();
-  await seedProject(page);
-  await expect(page.locator('#portfolioTimelinePanel')).toHaveCount(0);
-  await page.getByRole('button', { name: 'App settings', exact: true }).click();
-  await expect(setting).not.toBeChecked();
-});
-
-test('hiding the timeline exits historical preview and returns to the current board', async ({ page }) => {
-  await gotoApp(page);
+  await expect(page.locator('[data-view-mode="timeline"]')).toHaveCount(0);
   await seedProject(page);
   await renameTaskViaEditor(page, 'Original task', 'Current task');
   await showTimeline(page);
-  await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
   await setTimelineSlider(page, 0);
+  await page.locator('[data-view-mode="board"]').click();
   await expect(portfolioCard(page, 'Original task')).toBeVisible();
-
-  await page.getByRole('button', { name: 'App settings', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Show timeline bar', exact: true }).uncheck();
+  await page.locator('#appSettingsBtn').click();
+  await expect(page.getByRole('checkbox', { name: 'Show timeline bar' })).toHaveCount(0);
   await page.keyboard.press('Escape');
+  await page.locator('[data-action="timeline-back-present"]').click();
   await expect(portfolioCard(page, 'Current task')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create workitem', exact: true })).toBeVisible();
-  await expect(page.locator('#portfolioTimelinePanel')).toHaveCount(0);
 });
 
-test('malformed saved settings fall back to a hidden timeline', async ({ page }) => {
+test('malformed saved settings do not affect Timeline navigation', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, '{broken'), settingsKey);
   await gotoApp(page);
   await seedProject(page);

@@ -95,7 +95,7 @@ export function buildPortfolioRowsFromBoardData(
             boardId: boardRecord.id,
             taskId: task.id,
             taskIndex,
-            boardTitle: boardRecord.title,
+            boardTitle: historical ? normalizedBoard.board.settings.title : boardRecord.title,
             boardFileName: boardRecord.fileName,
             columnTitle: getWorkflow(normalizedBoard, task).states.find((state) => state.id === task.status)?.name || task.status,
             canMutate,

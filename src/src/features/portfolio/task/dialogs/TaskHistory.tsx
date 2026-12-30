@@ -1,15 +1,9 @@
+import { FIELDS } from '../../timeline/historyFields';
 import { formatDate, formatTimestamp } from '@/domain/dates';
 import { useState } from 'react';
 import { HISTORY_CATEGORIES, type HistoryCategory, type TaskHistoryEntry, type TaskHistoryProjection } from '@/domain/taskHistory';
 import { useI18n, type TranslationKey } from '@/shared/i18n';
 import { formatFileSize } from '@/domain/util';
-
-const FIELDS: Record<string, TranslationKey> = {
-    transfer: 'history.transfer', title: 'task.title', description: 'task.description', status: 'task.status', assignees: 'task.assignees', responsible: 'task.responsible',
-    tags: 'task.tags', priority: 'task.priority', effort: 'task.effort', storyPoints: 'task.storyPoints', dueDate: 'task.due', blocked: 'task.blocked', blockerReason: 'task.blocker',
-    checklist: 'task.todoList', attachments: 'task.attachments', archived: 'table.archived', phaseId: 'task.phase', milestoneId: 'task.milestone', sprintId: 'task.sprint',
-    planner: 'history.planner', relations: 'history.relations', existence: 'history.existence', pullRequests: 'history.pullRequests'
-};
 
 function operation(entry: TaskHistoryEntry, t: ReturnType<typeof useI18n>['t']): string {
     if (entry.kinds.includes('task.transferred') || entry.kinds.includes('task.comment.referenced')) return t('history.transfer');

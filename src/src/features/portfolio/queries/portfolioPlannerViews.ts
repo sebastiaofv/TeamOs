@@ -19,7 +19,7 @@ import {
 import { controlRecords } from '@/domain/projectControl';
 import { statusCategory } from '@/domain/workflow';
 import { DEFAULT_PORTFOLIO_FILTERS, meetingMatchesPortfolioFilters, taskMatchesPortfolioFilters } from '@/domain/portfolioFilters';
-import type { SelectorState } from './portfolioRowViews';
+import { getFilteredSortedPortfolioRows, type SelectorState } from './portfolioRowViews';
 import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { getSelectedPortfolioTimelineView, isBoardInHistoricalPreview } from './portfolioTimelineViews';
 
@@ -95,7 +95,7 @@ function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<
                 ...block,
                 kind: 'task' as const,
                 boardId: board.id,
-                boardTitle: boardTitle(board),
+                boardTitle: data.board.settings.title || boardTitle(board),
                 title: task.title,
                 startMinutes,
                 endMinutes,
@@ -123,7 +123,7 @@ function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<
                 kind: 'meeting' as const,
                 recordId: record.id,
                 boardId: board.id,
-                boardTitle: boardTitle(board),
+                boardTitle: data.board.settings.title || boardTitle(board),
                 taskId: 0,
                 displayId: record.id,
                 title: record.title,
@@ -173,7 +173,7 @@ export function buildPortfolioPlannerViewModel(
     const statusSet = new Set(trayStatuses);
     const groups = new Map<string, PlannerTrayGroup>();
     const sourceRows = ignoreBoardFilters
-        ? (Array.isArray(state?.portfolioTasks) ? state.portfolioTasks : []).filter((row) => !selectedId || row.boardId === selectedId)
+        ? getFilteredSortedPortfolioRows({ ...state, portfolioFilters: DEFAULT_PORTFOLIO_FILTERS })
         : (Array.isArray(state?.portfolioVisibleRows) ? state.portfolioVisibleRows : []);
     sourceRows.forEach((row) => {
         if (workitemType(row.task) !== 'task') return;
@@ -185,7 +185,7 @@ export function buildPortfolioPlannerViewModel(
         if (!statusSet.has(trayStatus)) return;
         let group = groups.get(board.id);
         if (!group) {
-            group = { boardId: board.id, boardTitle: boardTitle(board), color: boardColor(board), items: [] };
+            group = { boardId: board.id, boardTitle: row.boardTitle || boardTitle(board), color: boardColor(board), items: [] };
             groups.set(board.id, group);
         }
         const taskId = Number(row.taskId ?? row.task.id);

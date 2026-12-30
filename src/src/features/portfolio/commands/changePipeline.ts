@@ -281,13 +281,14 @@ export function createBoardMutationContext({
         { checkTransitions = false, annotateActor = true }: { checkTransitions?: boolean; annotateActor?: boolean } = {}
     ): void {
         const previous = getBoardRecord(boardId);
-        if (annotateActor) {
-            const firstEvent = previous?.data.extensions.timeline?.events.length || 0;
-            const actor = projectActor(boardId);
-            if (actor) {
-                for (const event of data.extensions.timeline?.events.slice(firstEvent) || []) {
-                    event.meta = { ...event.meta, author: event.meta?.author || actor.name, memberId: event.meta?.memberId || actor.id };
-                }
+        const firstEvent = previous?.data.extensions.timeline?.events.length || 0;
+        const actor = projectActor(boardId);
+        const added = data.extensions.timeline?.events.slice(firstEvent).filter(event => event.kind !== 'board.baseline') || [];
+        for (const event of added) {
+            event.meta = { ...event.meta, origin: 'manual', operationId: added[0].meta?.operationId || added[0].id };
+            if (actor && (annotateActor || event.kind === 'board.restored')) {
+                event.meta.author ||= actor.name;
+                event.meta.memberId ||= actor.id;
             }
         }
         if (checkTransitions && previous) assertPublishable(data, previous.data);

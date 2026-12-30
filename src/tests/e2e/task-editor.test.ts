@@ -564,8 +564,8 @@ test.describe('task editor', () => {
     const firstUploadIndex = updated.extensions.timeline.events.findIndex((event: { changes?: { attachments?: { after: unknown[] } } }) => event.changes?.attachments?.after.length === 1);
     expect(firstUploadIndex).toBeGreaterThan(0);
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await setTimelineSlider(page, firstUploadIndex);
+    await page.locator('[data-view-mode="board"]').click();
     await portfolioCard(page, 'Task with file').click();
     await page.getByRole('tab', { name: 'Attachments', exact: true }).click();
     await expect(page.locator('#detailAttachments tbody tr')).toHaveCount(1);

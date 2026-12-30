@@ -39,7 +39,7 @@ export const DOCS_EN: DocSection[] = [
                         ['Navigation', 'Choose Board, Dashboard, Table, Roadmap, Project Control or Day Planner below the top bar. Calendar is a tab inside Day Planner.'],
                         ['Project selector', 'Open the name beside the logo to choose **All** or one project. When a selected project has a product, the header displays `Product - Project`. Expand a product to see its projects. Project settings, removal and Retry save are available here; save state also appears beside the selected name.'],
                         ['View controls', 'Board search and Filters & View sit beside Active Sprints only. Workitem tables have their own search, Filters, Columns and Export CSV controls. Dashboard has period and planning controls; Roadmap has width and zoom controls; Planner has Day, Week and Calendar tabs.'],
-                        ['Timeline bar', 'Enable it in App settings to consult a selected project’s [history](files-history).']
+                        ['Timeline', 'Select one project to browse its [history](files-history).']
                     ] },
                     { kind: 'p', text: 'Board, Roadmap and Day Planner, including Calendar, support all loaded projects or one project. Dashboard, Table and Project Control appear when you select a single project.' },
                     { kind: 'callout', tone: 'tip', text: 'Press [[?]] to see keyboard shortcuts, and [[H]] to open or close this documentation. Single-letter shortcuts apply when you are not typing in a field.' }
@@ -825,9 +825,10 @@ export const DOCS_EN: DocSection[] = [
                     { kind: 'p', text: 'The **History** tab in workitem details lists creation, field, status, people, planning, relationship and archive changes, with before and after values. Filter by category.' },
                     { kind: 'h', text: 'Project timeline' },
                     { kind: 'steps', items: [
-                        'Enable **Show timeline bar** in App settings (gear in the top bar).',
-                        'Select a project, click **Load history / timeline** if shown, and drag the timeline slider to a past event. The whole project is shown as it was, read-only.',
-                        'Click **Restore this state** to make it current again, or **Latest** to return without restoring.'
+                        'Select one project and open **Timeline**. History loads automatically. Filter by event type, origin, author or date. Expand an operation to see changes and associated rules.',
+                        'Choose **View project at this point** or move the slider. Every tab uses the full history through this operation, regardless of filters. Dashboard locks its end date during preview.',
+                        'Choose **Back to present** to exit without changes. With write access, choose **Restore this state** and check the impact, including any closed Sprints, before confirming a whole-project restore.',
+                        'To recover from a mistake, choose **View state before restore** on the restore entry. Review that state and confirm a new restore.'
                     ] },
                     { kind: 'callout', tone: 'rule', title: 'App rule', text: 'Restoring is itself recorded in the timeline, so the state before it remains available. Identities, workitem numbers and sprint numbers are never reused. Published comments are kept.' },
                     { kind: 'callout', tone: 'note', text: 'History is a local record in an editable file: useful and detailed, but not tamper-proof auditing.' }
@@ -867,7 +868,7 @@ export const DOCS_EN: DocSection[] = [
                     { kind: 'terms', items: [
                         ['Theme', 'Open App settings to choose Classic (the original design) or Modern (updated surfaces, controls and locally bundled Inter typography). The Light/Dark choices switch either theme independently. Both choices are remembered in this browser, including across tabs, without changing your projects or open drafts.'],
                         ['Language', 'App settings offers English and Português, including this documentation.'],
-                        ['App settings', 'The gear opens a floating panel with appearance, theme, language and timeline visibility.'],
+                        ['App settings', 'The gear opens a floating panel with appearance, theme and language.'],
                         ['Shortcuts', 'Enable or disable single-key shortcuts.']
                     ] },
                     { kind: 'p', text: 'These preferences are stored in this browser only; they are not written to project files.' }

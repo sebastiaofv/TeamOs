@@ -655,8 +655,7 @@ test.describe('2.3 board and cards', () => {
   }
 });
 
-// 2.4 baselines: the portfolio timeline panel. These are captured against the
-// legacy renderer before React takes ownership of #portfolioTimelinePanel.
+// Project Timeline tab and historical preview banner.
 test.describe('2.4 timeline panel', () => {
   test.use({ locale: 'en-US', timezoneId: 'UTC' });
 
@@ -670,8 +669,7 @@ test.describe('2.4 timeline panel', () => {
       extensions: TIMELINE
     }], { selectedBoardId: 'timeline' });
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-    await expect(page.locator('#portfolioTimelinePanel')).not.toHaveClass(/collapsed/);
+    await expect(page.locator('#portfolioTimelinePanel')).toBeVisible();
   }
 
   for (const theme of ['light', 'dark']) {
@@ -690,7 +688,7 @@ test.describe('2.4 timeline panel', () => {
       (node as HTMLInputElement).value = '0';
       node.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await expect(page.locator('#portfolioTimelinePanel .timeline-preview-banner.active')).toContainText('Historical preview');
+    await expect(page.locator('.timeline-preview-banner.active')).toContainText('Historical preview');
     await expect(page.locator('#portfolioTimelinePanel .timeline-event-item.active')).toHaveAttribute('data-event-index', '0');
     await page.mouse.move(1, 1);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -842,7 +840,7 @@ for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: 800 });
       await page.getByRole('button', { name: 'App settings', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'App settings', exact: true });
-      await expect(dialog.getByRole('checkbox', { name: 'Show timeline bar', exact: true })).not.toBeChecked();
+      await expect(dialog.getByRole('checkbox', { name: 'Show timeline bar', exact: true })).toHaveCount(0);
       await page.mouse.move(1, 1);
       await expect(dialog).toHaveScreenshot(`app-settings-${theme}-${width}.png`);
     });

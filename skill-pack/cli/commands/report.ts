@@ -1,3 +1,4 @@
+import { changeOrigin } from '@/domain/timelineActivity';
 import path from 'node:path';
 import {
     dashboardMetrics,
@@ -325,6 +326,8 @@ export function runReportCommand(subcommand: string, args: ParsedArgs) {
                 entityType: event.entityType === 'task' ? 'workitem' : 'project',
                 entityId: event.entityType === 'task' ? (taskById.get(event.entityId) || `#${event.entityId}`) : event.entityId,
                 summary: event.summary,
+                origin: changeOrigin(event), operationId: event.meta?.operationId,
+                automationRule: event.meta?.automationRule, automationOutcome: event.meta?.automationOutcome,
                 ...(author ? { author } : {})
             };
         });

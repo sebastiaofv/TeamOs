@@ -80,6 +80,7 @@ export async function runPaletteAction(
         case 'view-control': setPortfolioViewMode('control'); return;
         case 'view-calendar': setPortfolioViewMode('calendar'); return;
         case 'view-planner': setPortfolioViewMode('planner'); return;
+        case 'view-timeline': setPortfolioViewMode('timeline'); return;
         case 'view-dashboard': setPortfolioViewMode('dashboard'); return;
         case 'open-filters': requestOpenFilters(); return;
         case 'reset-filters': resetActivePortfolioFilters(); return;

@@ -169,7 +169,6 @@ test('historical and read-only settings are consultable; restoring recovers name
     await expect(page.locator('#projectSettingsModal')).toBeHidden(); await waitForBoardWrites(page);
     const saved = await readSavedBoard(page, 'p');
     await showTimeline(page);
-    await page.locator('[data-action="timeline-toggle-expanded"]').click();
     const slider = page.getByRole('slider'); await slider.focus(); await page.keyboard.press('Home');
     await openProjectPicker(page); await trigger.click();
     await expect(page.getByLabel('Member 1 name', { exact: true })).toHaveValue('Ana');
@@ -177,6 +176,7 @@ test('historical and read-only settings are consultable; restoring recovers name
     await expect(page.locator('#projectSettingsModal').getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Restore this state', exact: true }).click();
+    await answerAppMessage(page, { button: 'Restore this state' });
     await waitForBoardWrites(page, 2);
     const restored = await readSavedBoard(page, 'p');
     expect(restored.board.tasks[0].assignees).toEqual(['Ana']);

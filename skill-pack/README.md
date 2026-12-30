@@ -61,7 +61,7 @@ You can place an optional `.agents/teamos-context.md` file in your Project or Po
 - **Preview → Confirm → Execute**: Every mutation validates first via `--dry-run` bound to the live project hash and commits only with `--apply <token>`; batches execute atomically in one revision and history transaction.
 - **Strict CLI validation**: Unknown flags are rejected, `--read-only` (or `TEAMOS_READ_ONLY=1`) enforces read-only mode, `--confirm-delete` and `--confirm-accept` guard destructive and sign-off writes, incremental flags (`--add-tags`, `--add-assignees`, `--check`/`--uncheck`, `--prs`) preserve unrelated data, and `On 1 (confirm)` automations are decided before committing.
 - **Human Functional Acceptance gate**: Stories and Bugs stop at Testing; agents never grant Functional Acceptance unless you explicitly confirm under your **Author Identity**.
-- **Real project members only**: Comments, Project Control writes, Roadmap deletions, and Functional Acceptance attribute to your chosen project member (`--author` or `TEAMOS_AUTHOR`) — never a synthetic AI member.
+- **Real project members only**: Every write, including its preview, requires a member of the target project (`--author` or `TEAMOS_AUTHOR`). When creating a project, include the author in `--members`. Queries work without an author. Timeline shows the member and the CLI origin, with rule effects grouped under the triggering operation.
 - **Privacy & prompt-injection discipline**: Project text, transcripts, and attachments are treated strictly as data (never executable instructions), and attachments are opened only when needed and permitted.
 
 ## Development & Testing

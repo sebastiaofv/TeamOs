@@ -52,7 +52,7 @@ export function updatePortfolioUrlState(windowRef: UrlWindow | null = getDefault
     const aggregateView = state.selectedPortfolioViewMode === 'calendar' || state.selectedPortfolioViewMode === 'planner' || state.selectedPortfolioViewMode === 'roadmap';
     if (aggregateView && (state.portfolioBoards || []).length > 0) {
         params.set('pv', state.selectedPortfolioViewMode);
-    } else if (state.selectedPortfolioBoardId && (state.selectedPortfolioViewMode === 'roadmap' || state.selectedPortfolioViewMode === 'table' || state.selectedPortfolioViewMode === 'dashboard' || state.selectedPortfolioViewMode === 'control')) {
+    } else if (state.selectedPortfolioBoardId && (state.selectedPortfolioViewMode === 'roadmap' || state.selectedPortfolioViewMode === 'table' || state.selectedPortfolioViewMode === 'dashboard' || state.selectedPortfolioViewMode === 'timeline' || state.selectedPortfolioViewMode === 'control')) {
         params.set('pv', state.selectedPortfolioViewMode);
     }
 

@@ -3,6 +3,7 @@ import type {
     PortfolioTimelineViewModel
 } from '@/features/portfolio/types';
 import type { BoardData, TimelineEvent, TimelineExtension } from '@/domain/types';
+import { operationEnd } from '@/domain/timelineActivity';
 import type { AppState } from '@/features/portfolio/state/slices';
 import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { getBoardRecord, type SelectorState } from './portfolioRowViews';
@@ -27,7 +28,7 @@ function getTimelineSelectionIndex(state: SelectorState, boardId: string, timeli
     if (selection.boardId !== boardId || !Number.isInteger(selection.eventIndex)) {
         return maxIndex;
     }
-    return Math.max(0, Math.min(maxIndex, selection.eventIndex as number));
+    return operationEnd(timeline.events, Math.max(0, Math.min(maxIndex, selection.eventIndex as number)));
 }
 
 // True while the board's timeline is scrubbed back to an earlier event, which
@@ -77,12 +78,22 @@ export function getSelectedPortfolioTimeline(state: SelectorState): Omit<Portfol
     };
 }
 
+// Every view consumes the same immutable prefix; keep only the last point per project.
+const previews = new WeakMap<BoardData, { index: number; board: BoardData }>();
+function preview(data: BoardData, index: number) {
+    const cached = previews.get(data);
+    if (cached?.index === index) return cached.board;
+    const board = reconstructBoardStateFromTimeline(data, index);
+    previews.set(data, { index, board });
+    return board;
+}
+
 export function getSelectedPortfolioTimelineView(state: SelectorState): PortfolioTimelineSelectionView | null {
     const selection = getSelectedPortfolioTimeline(state);
     if (!selection) return null;
     const { boardRecord, selectedIndex, isPreview } = selection;
     const projectedBoard = selectedIndex === null ? null
-        : isPreview ? reconstructBoardStateFromTimeline(boardRecord.data, selectedIndex) : boardRecord.data;
+        : isPreview ? preview(boardRecord.data, selectedIndex) : boardRecord.data;
     return { ...selection, projectedBoard };
 }
 
@@ -97,7 +108,6 @@ export function buildPortfolioTimelineViewModel(state: SelectorState): Portfolio
         timeline: timelineView.timeline,
         selectedIndex: timelineView.selectedIndex,
         selectedEvent: timelineView.selectedEvent,
-        isPreview: timelineView.isPreview,
-        isExpanded: state?.portfolioTimelineExpandedByBoardId?.[timelineView.boardRecord.id] === true
+        isPreview: timelineView.isPreview
     };
 }

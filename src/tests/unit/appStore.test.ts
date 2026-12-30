@@ -55,10 +55,10 @@ describe('atomic portfolio state', () => {
     const filtered = store.getState();
     expect(filtered.portfolioTasks).toBe(before.portfolioTasks);
     expect(filtered.portfolioTimelineView).toBe(before.portfolioTimelineView);
-    store.setState({ portfolioTimelineExpandedByBoardId: { p1: true } });
+    store.setState({ selectedPortfolioViewMode: 'timeline' });
     expect(store.getState().portfolioVisibleRows).toBe(filtered.portfolioVisibleRows);
     expect(store.getState().portfolioFilters).toBe(filtered.portfolioFilters);
-    expect(store.getState().portfolioTimelineView!.isExpanded).toBe(true);
+    expect(store.getState().portfolioTimelineView).toBe(filtered.portfolioTimelineView);
   });
 
   it('clears invalid selection and view when a board is removed', () => {

@@ -77,7 +77,6 @@ export type PortfolioSlice = {
 export type BoardSlice = {
     portfolioTimelineView: PortfolioTimelineViewModel | null;
     portfolioTimelineSelection: TimelineSelection;
-    portfolioTimelineExpandedByBoardId: Record<string, boolean>;
 };
 
 export type UiSlice = {
@@ -144,8 +143,7 @@ export function createPortfolioSlice(): PortfolioSlice {
 export function createBoardSlice(): BoardSlice {
     return {
         portfolioTimelineView: null,
-        portfolioTimelineSelection: { boardId: '', eventIndex: null },
-        portfolioTimelineExpandedByBoardId: {}
+        portfolioTimelineSelection: { boardId: '', eventIndex: null }
     };
 }
 

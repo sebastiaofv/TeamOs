@@ -87,7 +87,6 @@ test('historical history uses the canonical position even with equal or inverted
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await setTimelineSlider(page, 1);
     await page.getByRole('button', { name: 'Roadmap', exact: true }).click();
     await page.getByRole('button', { name: 'Show tasks for Build at date', exact: false }).click();

@@ -107,12 +107,14 @@ test('historical and read-only details expose safe links but no mutation control
     await gotoApp(page);
     await seedPortfolioBoards(page, [{ id: 'p', title: fixture.board.settings.title, hasHandle: true, tasks: fixture.board.tasks, extensions: fixture.extensions }], { selectedBoardId: 'p' });
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click(); await setTimelineSlider(page, 0);
+    await setTimelineSlider(page, 0);
+    await page.locator('[data-view-mode="board"]').click();
     await portfolioCard(page, 'Delivery with multiple servers').click();
     await page.getByRole('tab', { name: 'Pull Requests', exact: true }).click();
     let scope = page.locator('#taskDetailModal .pull-request-links');
     await expect(scope.getByRole('link')).toHaveCount(1); await expect(scope.getByRole('button')).toHaveCount(0);
     await page.keyboard.press('Escape'); await page.locator('[data-action="timeline-restore"]').click();
+    await answerAppMessage(page, { button: 'Restore this state' });
     await expect.poll(async () => (await readSavedBoard(page, 'p')).board.tasks[0].pullRequests.length).toBe(1);
     const saved = await readSavedBoard(page, 'p'); expect(saved.extensions.timeline.events).toHaveLength(3);
     await page.reload();

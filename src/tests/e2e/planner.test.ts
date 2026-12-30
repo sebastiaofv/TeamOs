@@ -136,7 +136,6 @@ test.describe('day planner', () => {
 
     await showTimeline(page);
     const panel = page.locator('#portfolioTimelinePanel');
-    await panel.locator('.timeline-toggle-btn').click();
     await expect(panel).toContainText('Moved "Write spec"');
     await expect(panel).toContainText('Baseline snapshot created');
 
@@ -149,7 +148,8 @@ test.describe('day planner', () => {
 
     // Event 0 is the baseline, before the move.
     await setTimelineSlider(page, 0);
-    await expect(panel.locator('.timeline-preview-banner.active')).toBeVisible();
+    await page.locator('[data-view-mode="planner"]').click();
+    await expect(page.locator('.timeline-preview-banner.active')).toBeVisible();
     await expect(page.locator('[data-block-id="b1"]')).toContainText('09:00–10:00');
     await expect(page.locator('[data-block-id="b1"]')).toHaveClass(/read-only/);
   });

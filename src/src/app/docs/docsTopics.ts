@@ -10,6 +10,7 @@ export const VIEW_DOCS_TOPIC: Record<PortfolioViewMode, string> = {
     roadmap: 'plan-roadmap',
     calendar: 'plan-calendar',
     planner: 'plan-day',
+    timeline: 'files-history',
     dashboard: 'views-dashboard',
     control: 'views-control'
 };

@@ -68,7 +68,7 @@ for (const style of ['classic', 'modern']) for (const mode of ['light', 'dark'])
     });
 }
 
-test('settings are anchored and persist mode, theme, language and timeline', async ({ page }) => {
+test('settings are anchored and persist mode, theme and language', async ({ page }) => {
     await gotoApp(page);
     await page.locator('#appSettingsBtn').click();
     const panel = page.locator('#appSettingsModal');
@@ -81,7 +81,7 @@ test('settings are anchored and persist mode, theme, language and timeline', asy
     await page.getByRole('radio', { name: 'Dark', exact: true }).check();
     await page.getByRole('radio', { name: 'Português', exact: true }).check();
     await expect(panel).toContainText('Definições da aplicação');
-    await page.getByRole('checkbox', { name: 'Mostrar barra do histórico' }).check();
+    await expect(panel.getByRole('checkbox')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator('#appSettingsBtn')).toBeFocused();
     await page.reload();
@@ -89,7 +89,7 @@ test('settings are anchored and persist mode, theme, language and timeline', asy
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-PT');
     await page.locator('#appSettingsBtn').click();
-    await expect(page.getByRole('checkbox', { name: 'Mostrar barra do histórico' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Mostrar barra do histórico' })).toHaveCount(0);
     await page.locator('.app-logo').click();
     await expect(panel).toHaveCount(0);
 });
@@ -163,8 +163,8 @@ test('read-only and historical cards retain details and prevent assignment chang
     await seedPortfolioBoards(page, [{ id: 'rw', title: 'History', hasHandle: true, tasks: [{ id: 1, title: 'Current', status: 'to-do' }] }], { selectedBoardId: 'rw' });
     await renameTaskViaEditor(page, 'Current', 'Updated');
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await setTimelineSlider(page, 0);
+    await page.locator('[data-view-mode="board"]').click();
     await expect(portfolioCard(page, 'Current').locator('select')).toBeDisabled();
 });
 

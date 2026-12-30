@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { defaultWorkflow } from '@/domain/workflow';
-import { gotoApp, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, confirmWorkitemChanges, answerAppMessage, selectTableView, openTableSprintActions } from '../support/portfolio';
+import { gotoApp, seedPortfolioBoards, readSavedBoard, waitForBoardWrites, confirmWorkitemChanges, answerAppMessage, selectTableView, openTableSprintActions, showTimeline } from '../support/portfolio';
 
 test.use({ timezoneId: 'Europe/Lisbon' });
 const closureWorkflow = () => { const workflow = defaultWorkflow(); workflow.transitions.doing.push('backlog'); return workflow; };
@@ -113,6 +113,14 @@ for (const finish of ['button', 'editor'] as const) {
     await page.locator('#roadmapEntityModalSaveBtn').click();
     await expect(page.locator('#roadmapEntityModal')).toBeHidden();
     expect((await readSavedBoard(page, 'reopened')).extensions.sprintResults.closures[0]).toEqual(closure);
+    await showTimeline(page);
+    await page.locator('.timeline-slider').press('Home');
+    await page.locator('[data-action="timeline-restore"]').click();
+    await answerAppMessage(page, { button: 'Restore this state', expectText: /reverses closed sprints: Delivery/ });
+    await expect.poll(async () => (await readSavedBoard(page, 'reopened')).extensions.roadmap.sprints[0].status).toBe('planned');
+    const restored = await readSavedBoard(page, 'reopened');
+    expect(restored.extensions.sprintResults?.closures ?? []).toHaveLength(0);
+    expect(restored.extensions.timeline.events.at(-1).kind).toBe('board.restored');
   });
 }
 

@@ -268,21 +268,6 @@
     }
 }
 
-.app-settings-toggle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-    font-size: 0.8125rem;
-}
-
-.app-settings-toggle input {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--accent);
-}
-
 /* Sprint notes can grow while the dialog actions remain in view. */
 #roadmapEntityModal .sprint-editor-modal { display: flex; flex-direction: column; overflow: hidden; max-width: 640px; }
 #roadmapEntityModal .sprint-editor-modal .modal-header,

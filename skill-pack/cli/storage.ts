@@ -28,7 +28,7 @@ import {
 import { cloneSerializable } from '@/domain/serializable';
 import { hashTextContent, serializeBoardDataFromObject } from '@/domain/serialize';
 import { ensurePermanentTaskIdentities, reserveTaskIdentities } from '@/domain/taskIdentity';
-import { appendTimelineEvent, ensureBoardTimelineBaseline } from '@/domain/timeline';
+import { appendTimelineEvent, ensureBoardTimelineBaseline, recordTaskTimelineEvent } from '@/domain/timeline';
 import { normalizeTimelineExtension, rememberNormalizedTimeline } from '@/domain/timelineSchema';
 import { formatErrorMessage, isRecord, nowIso } from '@/domain/util';
 import { assertWorkitems, assertWorkitemTransition, syncWorkitemPlanning } from '@/domain/workitems';
@@ -507,12 +507,23 @@ export function commitMutation<T>(
     syncProjectAssignments(draft);
     reserveTaskIdentities(draft, before);
     ensurePermanentTaskIdentities(draft);
+    // Command events describe the explicit edits. Planning can then change a
+    // child's inherited Sprint and participation independently of its parent.
+    const beforePlanning = draft.board.tasks.map(task => ({ ...task, sprintHistory: cloneSerializable(task.sprintHistory) }));
     syncWorkitemPlanning(draft, before);
     recordSprintCredits(draft, before);
 
     for (const input of outcome.events) {
         appendTimelineEvent(draft, input);
     }
+    draft.board.tasks.forEach((task, index) => {
+        const prior = beforePlanning[index];
+        if (prior.sprintId !== task.sprintId || prior.storyPoints !== task.storyPoints
+            || prior.phaseMode !== task.phaseMode || prior.milestoneMode !== task.milestoneMode
+            || JSON.stringify(prior.sprintHistory) !== JSON.stringify(task.sprintHistory)) {
+            recordTaskTimelineEvent(draft, prior, task);
+        }
+    });
 
     // Also record sprintParticipation / sprintResults deltas like workitemChanges.ts does.
     if (JSON.stringify(before.extensions.sprintParticipation) !== JSON.stringify(draft.extensions.sprintParticipation)) {
@@ -672,6 +683,7 @@ function writePlan(loaded: LoadedProject) {
 }
 
 export type CreateProjectInput = {
+    resolveActor: (data: BoardData) => { name: string; id: string };
     parentDir: string;
     folderName: string;
     title: string;
@@ -753,7 +765,9 @@ export function createProjectFolder(input: CreateProjectInput) {
     assertUniqueProjectAcronym(project, otherProjects);
 
     const data = serializeBoardDataFromObject(base);
-    ensureBoardTimelineBaseline(data);
+    const actor = input.resolveActor(data);
+    const baseline = ensureBoardTimelineBaseline(data)!.events[0];
+    baseline.meta = { ...baseline.meta, author: actor.name, memberId: actor.id, origin: 'cli', operationId: baseline.id };
     retainControlContext(data, base, data.extensions.timeline?.events);
     validateBoardData(data);
 

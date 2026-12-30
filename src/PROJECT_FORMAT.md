@@ -134,6 +134,8 @@ Thus, the code opens a file that has more root keys after a large array. But the
 
 ### Folding the journal
 
+New edits identify their initiating member (`meta.memberId` and `meta.author`), entry point (`meta.origin`: `manual` or `cli`) and atomic operation (`meta.operationId`). Adjacent events sharing an operation ID form one selectable point after the final effect. Rule metadata identifies automation effects separately from the initiating member. Missing IDs and equal timestamps do not imply grouping. Restore appends a `project.restored` event with `meta.fromEventId` and `meta.fromTimestamp`; the preceding operation remains available for recovery. These optional metadata fields require no v1 migration.
+
 When history is loaded, the journal can hold two or more stages. In that condition, the code folds the committed stages into `events` and `recordHistory`. It also rewrites the journal with only the last stage, which it empties, and the commit of that stage. This occurs only when this session knows that the last stage is committed. Also, `project.json` must agree with the hash of that stage, and the project lock must be free.
 
 If not, the code does not change the file and reads it as it is. The code reads the folded file again and compares it before it uses it.

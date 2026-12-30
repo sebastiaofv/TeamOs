@@ -39,7 +39,7 @@ export const DOCS_PT: DocSection[] = [
                         ['Navegação', 'Escolha Quadro, Dashboard, Tabela, Roadmap, Controlo do projeto ou Planeador por baixo da barra superior. O Calendário é um separador dentro do Planeador.'],
                         ['Seletor de projeto', 'Abra o nome junto ao logo para escolher **Todos** ou um projeto. Quando o projeto selecionado tem um produto, o cabeçalho apresenta `Produto - Projeto`. Expanda um produto para ver os seus projetos. As definições, a remoção e a repetição de gravação ficam neste menu; o estado de gravação também aparece junto ao nome selecionado.'],
                         ['Controlos da vista', 'No Board, pesquisa e Filtros e vista ficam junto de Apenas sprints ativos. Cada tabela tem pesquisa, Filtros, Colunas e Exportar CSV. O Dashboard tem período e âmbito; o Roadmap tem largura e zoom; o Planeador tem Dia, Semana e Calendário.'],
-                        ['Barra do histórico', 'Ative-a nas Definições da aplicação para consultar o [histórico](files-history) do projeto selecionado.']
+                        ['Timeline', 'Selecione um projeto para consultar o respetivo [histórico](files-history).']
                     ] },
                     { kind: 'p', text: 'O Quadro, Roadmap e Planeador, incluindo o Calendário, funcionam com todos os projetos carregados ou com um projeto. Dashboard, Tabela e Controlo do projeto aparecem quando seleciona um único projeto.' },
                     { kind: 'callout', tone: 'tip', text: 'Prima [[?]] para ver os atalhos e [[H]] para abrir ou fechar a documentação. Os atalhos de uma letra aplicam-se quando não está a escrever num campo.' }
@@ -825,9 +825,10 @@ export const DOCS_PT: DocSection[] = [
                     { kind: 'p', text: 'O separador **Histórico** nos detalhes do workitem lista alterações de criação, campos, estado, pessoas, planeamento, relações e arquivo, com valores antes e depois. Filtre por categoria.' },
                     { kind: 'h', text: 'Histórico do projeto' },
                     { kind: 'steps', items: [
-                        'Ative **Mostrar barra do histórico** nas Definições da aplicação (roda dentada na barra superior).',
-                        'Selecione um projeto, clique em **Carregar histórico / timeline** quando apresentado e arraste o cursor para um evento passado. Todo o projeto é mostrado como estava, só de leitura.',
-                        'Clique em **Restaurar este estado** para o tornar atual, ou em **Mais recente** para voltar sem restaurar.'
+                        'Selecione um projeto e abra a **Timeline**. O histórico é carregado automaticamente. Filtre por tipo de evento, origem, autor ou data. Expanda uma operação para consultar as alterações e regras associadas.',
+                        'Escolha **Ver projeto neste momento** ou arraste o cursor. Todos os separadores usam o histórico completo até à operação selecionada, independentemente dos filtros. A data de fim do Dashboard fica bloqueada durante a consulta.',
+                        'Escolha **Voltar ao presente** para sair sem alterações. Se tiver permissão de escrita, pode escolher **Restaurar este estado**. Reveja o impacto, incluindo os Sprints fechados, antes de confirmar o restauro de todo o projeto.',
+                        'Em caso de engano, escolha **Ver estado anterior ao restauro** na entrada do restauro. Reveja esse estado e confirme um novo restauro.'
                     ] },
                     { kind: 'callout', tone: 'rule', title: 'Regra da aplicação', text: 'O restauro também fica registado no histórico, por isso o estado anterior continua disponível. Identidades, números de workitems e números de sprints nunca são reutilizados. Os comentários publicados são mantidos.' },
                     { kind: 'callout', tone: 'note', text: 'O histórico é um registo local num ficheiro editável: útil e detalhado, mas não é uma auditoria à prova de adulteração.' }
@@ -867,7 +868,7 @@ export const DOCS_PT: DocSection[] = [
                     { kind: 'terms', items: [
                         ['Tema', 'As Definições permitem escolher Clássico (o design original) ou Moderno (superfícies e controlos atualizados, com tipografia Inter incluída localmente). As opções Claro/Escuro alternam o modo de forma independente em qualquer tema. Ambas as escolhas ficam guardadas neste navegador, incluindo entre separadores, sem alterar projetos ou rascunhos abertos.'],
                         ['Idioma', 'Nas Definições, escolha English ou Português, incluindo esta documentação.'],
-                        ['Definições da aplicação', 'A roda dentada abre um painel flutuante com aparência, tema, idioma e visibilidade da barra do histórico.'],
+                        ['Definições da aplicação', 'A roda dentada abre um painel flutuante com aparência, tema e idioma.'],
                         ['Atalhos', 'Ativa ou desativa os atalhos de uma só tecla.']
                     ] },
                     { kind: 'p', text: 'Estas preferências ficam guardadas apenas neste navegador; não são escritas nos ficheiros de projeto.' }

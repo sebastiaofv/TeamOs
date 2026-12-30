@@ -14,6 +14,7 @@ import {
     getListFlag,
     getStringFlag,
     resolveProject,
+    resolveAuthor,
     type ParsedArgs
 } from '../resolve';
 import {
@@ -116,6 +117,7 @@ export function runProjectCommand(subcommand: string, args: ParsedArgs) {
             throw new CliError('INVALID_INPUT', `Invalid --status "${statusRaw}". Valid: ${PROJECT_STATUSES.join(', ')}.`);
         }
         return createProjectFolder({
+            resolveActor: data => resolveAuthor(data, args.flags),
             parentDir: root,
             folderName,
             title,

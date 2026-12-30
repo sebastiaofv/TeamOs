@@ -111,7 +111,7 @@ describe('offline immutable conversations', () => {
     it('preserves published conversations through project restore, deletion and recovery of the same item', async () => {
         const data = setup(); publish(data);
         const store = createAppStore({ portfolioBoards: [fromPartial({ id: 'p', title: 'Conversation', handle: {}, data })], selectedPortfolioBoardId: 'p', portfolioTimelineSelection: { boardId: 'p', eventIndex: 0 } });
-        const actions = createPortfolioMutationActions({ store, enqueueSave: async () => true, markDirty: vi.fn(), openDialogFn: vi.fn(), closeDialogFn: vi.fn() });
+        const actions = createPortfolioMutationActions({ store, confirm: () => true, enqueueSave: async () => true, markDirty: vi.fn(), openDialogFn: vi.fn(), closeDialogFn: vi.fn() });
         expect(await actions.restorePortfolioTimelineSelection()).toBe(true);
         const restored = store.getState().portfolioBoards[0].data;
         expect(visibleComments(restored, restored.board.tasks[0])).toHaveLength(1);
@@ -137,7 +137,7 @@ describe('offline immutable conversations', () => {
         const data = setup();
         const store = createAppStore({ portfolioBoards: [fromPartial({ id: 'p', title: 'Conversation', handle: {}, data })] });
         const applied = vi.fn(); const alert = vi.fn();
-        const actions = createPortfolioMutationActions({ store, enqueueSave: async () => false, markDirty: vi.fn(), openDialogFn: vi.fn(), alert });
+        const actions = createPortfolioMutationActions({ store, confirm: () => true, enqueueSave: async () => false, markDirty: vi.fn(), openDialogFn: vi.fn(), alert });
         expect(await actions.publishPortfolioComment('p', 1, input(), applied)).toBe(true);
         const current = store.getState().portfolioBoards[0].data;
         const original = getComments(current)[0];

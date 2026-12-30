@@ -26,6 +26,7 @@ function DocsToggleButton() {
         control: 'control.view',
         planner: 'toolbar.planner',
         calendar: 'toolbar.calendar',
+        timeline: 'timeline.title',
         dashboard: 'dashboard.title'
     } as const)[viewMode] || 'toolbar.board');
     const label = docsOpen ? (hasProjects ? t('docs.backToView', { view: viewLabel }) : t('docs.back')) : t('docs.open');

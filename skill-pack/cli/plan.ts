@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import type { BoardData } from '@/domain/types';
 import { todayLocalIsoDate } from '@/domain/util';
 import { controlRecords } from '@/domain/projectControl';
-import { draftProject, getStringFlag, parseArgv, resolveProject, switches, type ParsedArgs } from './resolve';
+import { annotateTimelineOperation } from '@/domain/taskHistory';
+import { resolveAuthor, draftProject, getStringFlag, parseArgv, resolveProject, switches, type ParsedArgs } from './resolve';
 import { CliError, discoverProjects, publishPlan, type CommitOutput } from './storage';
 
 const item = 'title description parent priority effort story-points due assignees responsible tags phase milestone sprint blocked blocker-reason objective scope business-value acceptance-criteria steps expected actual severity environment json';
@@ -123,6 +124,7 @@ export function executePlan(args: ParsedArgs, invoke: (parsed: ParsedArgs) => un
     const list = batch ? JSON.parse(getStringFlag(flags, 'json') || 'null') : [args.positionals];
     if (!Array.isArray(list) || !list.length || list.length > 50) invalid('Expected 1–50 commands as JSON arrays of strings.');
     const refs: string[] = [];
+    const operationId = crypto.randomUUID();
     const required = new Set<string>();
     const results = list.map((line: unknown) => {
         if (!Array.isArray(line) || line.some(v => typeof v !== 'string')) invalid('Use argument arrays, one per command.');
@@ -135,7 +137,16 @@ export function executePlan(args: ParsedArgs, invoke: (parsed: ParsedArgs) => un
         step.flags[draftProject] = loaded;
         const action = command(step);
         if (action.endsWith('delete') || action === 'planner clear' || action === 'relation remove' || step.flags.replace || step.flags['remove-member'] || step.flags['remove-tag']) required.add('confirm-delete');
+        const previous = loaded.data;
+        const actor = resolveAuthor(previous, step.flags);
+        const first = previous.extensions.timeline?.events.length || 0;
         const result = invoke(step) as CommitOutput<Record<string, { displayId?: string; id?: string; status?: string }>>;
+        if (result.changed) {
+            annotateTimelineOperation(previous, loaded.data, first, operationId);
+            for (const event of loaded.data.extensions.timeline?.events.slice(first) || []) {
+                event.meta = { ...event.meta, operationId, origin: 'cli', memberId: actor.id, author: event.meta?.author || actor.name };
+            }
+        }
         const { workitem, record, phase, milestone, sprint } = result.result;
         if (action === 'accept' || record?.status === 'accepted') required.add('confirm-accept');
         if (result.proposals?.length && !step.flags['skip-automations']) required.add('automation-choice');

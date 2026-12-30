@@ -29,7 +29,7 @@ export type PaletteFrame =
     | { kind: 'step'; step: PaletteStep; boardId: string; taskId: number };
 
 export type PaletteCommandId =
-    | 'view-board' | 'view-table' | 'view-roadmap' | 'view-control' | 'view-calendar' | 'view-planner' | 'view-dashboard'
+    | 'view-board' | 'view-table' | 'view-roadmap' | 'view-control' | 'view-calendar' | 'view-planner' | 'view-dashboard' | 'view-timeline'
     | 'open-filters' | 'reset-filters' | 'clear-board-filter'
     | 'toggle-theme' | 'toggle-language' | 'open-shortcuts' | 'open-help' | 'open-view-help' | 'open-palette-help'
     | 'new-project' | 'import-projects';
@@ -132,6 +132,7 @@ const COMMANDS: CommandSpec[] = [
     { id: 'view-control', key: 'palette.cmdControl', when: (ctx) => Boolean(ctx.selectedBoardId) },
     { id: 'view-planner', key: 'palette.cmdPlanner', hint: ['P'] },
     { id: 'view-calendar', key: 'palette.cmdCalendar' },
+    { id: 'view-timeline', key: 'timeline.title', when: (ctx) => Boolean(ctx.selectedBoardId) },
     { id: 'view-dashboard', key: 'palette.cmdDashboard', when: (ctx) => Boolean(ctx.selectedBoardId) },
     { id: 'open-filters', key: 'palette.cmdFilters' },
     { id: 'clear-board-filter', key: 'palette.cmdClearSearch', when: (ctx) => Boolean(ctx.boardSearch) },

@@ -544,13 +544,12 @@ test.describe('roadmap', () => {
     await page.locator('#taskDetailModalCloseBtn').click();
 
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await page.locator('#portfolioTimelinePanel .timeline-slider').evaluate((node) => {
       (node as HTMLInputElement).value = '0';
       node.dispatchEvent(new Event('input', { bubbles: true }));
     });
 
-    await expect(page.locator('#portfolioTimelinePanel .timeline-preview-banner.active')).toContainText('Historical preview');
+    await expect(page.locator('.timeline-preview-banner.active')).toContainText('Historical preview');
 
     await page.getByRole('button', { name: 'Roadmap' }).click();
     await page.getByRole('button', { name: 'Show tasks for Foundation' }).click();

@@ -40,7 +40,6 @@ function createActions(overrides = {}) {
     portfolioBoards: [createBoard()],
     portfolioBulkSelectionByBoardId: {},
     portfolioTimelineSelection: { boardId: '', eventIndex: null },
-    portfolioTimelineExpandedByBoardId: {},
     portfolioDetailContext: null,
     taskEditorContext: null,
     roadmapEntityContext: null,

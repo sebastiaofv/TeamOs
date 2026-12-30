@@ -43,6 +43,7 @@ function runCli(args: string[], options: { cwd?: string; expectFail?: boolean } 
     try {
         const stdout = execFileSync(process.execPath, [cliPath, ...args], {
             cwd: options.cwd || packRoot,
+            env: { ...process.env, TEAMOS_AUTHOR: 'Ana' },
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe']
         });
@@ -135,12 +136,25 @@ describe('preview and installation safety', () => {
         const cwd = makeTempDir('teamos-guard-');
         runCli(['project', 'create', '--title', 'Checkout', '--members', 'Ana', '--acronym', 'CHKT'], { cwd });
         const raw = (...args: string[]) => {
-            const r = spawnSync(process.execPath, [cliPath, ...args], { cwd, encoding: 'utf8' });
+            const r = spawnSync(process.execPath, [cliPath, ...args], { cwd, encoding: 'utf8', env: { ...process.env, TEAMOS_AUTHOR: 'Ana' } });
             return JSON.parse(r.stdout || r.stderr);
         };
         const state = () => ['project.json', 'history.json'].map(name => fs.readFileSync(path.join(cwd, 'checkout', name), 'utf8'));
         return { cwd, raw, state };
     }
+
+    it('requires a valid member for every CLI write and keeps queries available', () => {
+        const { cwd, state } = setup();
+        const initial = state();
+        const invoke = (author: string, ...args: string[]) => {
+            const result = spawnSync(process.execPath, [cliPath, ...args], { cwd, encoding: 'utf8', env: { ...process.env, TEAMOS_AUTHOR: author } });
+            return JSON.parse(result.stdout || result.stderr);
+        };
+        expect(invoke('', 'workitem', 'list').total).toBe(0);
+        expect(invoke('', 'workitem', 'create', '--title', 'Test', '--dry-run').error.code).toBe('AUTHOR_REQUIRED');
+        expect(invoke('Missing', 'project', 'update', '--title', 'Test', '--dry-run').error.code).toBe('UNKNOWN_AUTHOR');
+        expect(state()).toEqual(initial);
+    });
 
     it('never applies an unknown switch, a read-only write, a changed plan or a stale preview', () => {
         const { raw, state } = setup();
@@ -215,6 +229,11 @@ describe('preview and installation safety', () => {
         expect(state()).toEqual(initial);
         runCli([...cmd,'--approve-automations'], { cwd });
         expect(raw('workitem','get','US-1').status).toBe('doing');
+        const events = JSON.parse(state()[1]).transactions.at(-2).events;
+        expect(events[0].meta).toMatchObject({ author: 'Ana', origin: 'cli' });
+        expect(events.find((e: { meta: { automatic?: boolean } }) => e.meta.automatic).meta).toMatchObject({
+            author: 'Ana', automationOutcome: 'approved', operationId: events[0].meta.operationId
+        });
     });
 
     it('isolates phase counts and labels missing coverage', () => {
@@ -394,7 +413,7 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
         // Mutate: create a Story, add a comment, log a Decision, schedule a Task in Day Planner
         const created = runCli([
             'workitem', 'create', '--root', copyDir,
-            '--type', 'story', '--title', 'CLI round-trip check',
+            '--author', 'Sebastião', '--type', 'story', '--title', 'CLI round-trip check',
             '--story-points', '3', '--responsible', 'Sebastião', '--tags', 'feature'
         ]);
         const storyId = created.result.workitem.displayId;
@@ -404,8 +423,8 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
             '--kind', 'decisions', '--title', 'Keep Skill Pack standalone',
             '--author', 'Sebastião', '--decision-maker', 'Sebastião', '--rationale', 'Decoupled from browser bundle'
         ]);
-        const task = runCli(['workitem', 'create', '--root', copyDir, '--type', 'task', '--parent', storyId, '--title', 'Verify history replay']);
-        runCli(['planner', 'set', '--task', task.result.workitem.displayId, '--date', '2026-12-01', '--start', '10:00', '--end', '11:00', '--root', copyDir]);
+        const task = runCli(['workitem', 'create', '--root', copyDir, '--author', 'Sebastião', '--type', 'task', '--parent', storyId, '--title', 'Verify history replay']);
+        runCli(['planner', 'set', '--task', task.result.workitem.displayId, '--date', '2026-12-01', '--start', '10:00', '--end', '11:00', '--author', 'Sebastião', '--root', copyDir]);
 
         const { data } = await assertTeamOsRoundTrip(copyDir);
         expect(data.board.tasks.some((t) => t.displayId === storyId)).toBe(true);

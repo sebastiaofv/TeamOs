@@ -111,13 +111,11 @@ test('imports the historical example, explores native views, saves and reopens i
     console.info('Example: Roadmap, Sprints, Project Control and Day Planner verified');
     await page.locator('[data-view-mode="roadmap"]').click();
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     const juneIndex = history.events.findLastIndex((event: { at: string }) => event.at.slice(0,10) <= '2026-06-30');
     await setTimelineSlider(page, juneIndex);
     console.info('Example: June Timeline preview selected');
     await expect(page.locator('#portfolioTimelinePanel')).toContainText('2026');
     await setTimelineSlider(page, history.events.length - 1);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await page.locator('[data-view-mode="table"]').click();
     const candidate = project.workitems.find((item: { title: string }) => item.title.startsWith('Preparar checklist técnico'));
     await page.keyboard.press('ControlOrMeta+k');
@@ -164,8 +162,7 @@ test('the historical example changes Dashboard counts between June and October',
     await expectProjectCount(page, 1);
     await identifyOpenProjects(page);
     await selectPortfolioBoard(page, '— Desenvolvimento da Aplicação');
-    await showTimeline(page, { load: false });
-    await page.getByRole('button', { name: 'Load history / timeline', exact: true }).click();
+    await showTimeline(page);
     await page.locator('[data-view-mode="dashboard"]').click();
     console.info('Example: Dashboard opened with the full native history');
     await setDashboardDate(page, 'Start date', '01/06/2026');

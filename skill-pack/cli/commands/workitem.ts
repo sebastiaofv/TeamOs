@@ -1,3 +1,4 @@
+import { automationEvents } from '../automationEvents';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import type { BoardData, ChecklistItem, Effort, Priority, Task, TimelineEventInput, WorkitemType } from '@/domain/types';
@@ -118,15 +119,24 @@ function runAutomations(
     draft: BoardData,
     before: BoardData,
     approveConfirm: boolean
-): { applied: AutomationEffect[]; proposals: AutomationEffect[] } {
+) {
+    const events = collectTaskEvents(draft, before);
+    const prior = structuredClone(draft.board.tasks);
     const proposals: AutomationEffect[] = [];
     const effects = applyHierarchyAutomations(draft, before, (effect) => {
         if (approveConfirm) return true;
         proposals.push({ ...effect, outcome: 'rejected' });
         return false;
     });
-    applyStoryAutomation(draft, before);
+    events.push(...automationEvents(draft, prior, effects));
+    const stories = structuredClone(draft.board.tasks);
+    for (const effect of applyStoryAutomation(draft, before)) {
+        const event = buildTaskTimelineEvent(stories.find(t => t.id === effect.storyId), draft.board.tasks.find(t => t.id === effect.storyId));
+        events.push({ ...(event || { kind: 'task.automation.blocked', entityType: 'task', entityId: String(effect.storyId), summary: 'Story transition blocked' }),
+            meta: { automatic: true, automationRule: 'storyTransition', causeTaskId: effect.taskId, automationOutcome: effect.blocked ? 'blocked' : 'automatic' } });
+    }
     return {
+        events,
         applied: effects.filter((e) => e.outcome === 'automatic' || e.outcome === 'approved'),
         proposals
     };
@@ -568,7 +578,7 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             }
 
             const auto = runAutomations(draft, before, approveAutomations);
-            const events = collectTaskEvents(draft, before);
+            const events = auto.events;
             return {
                 result: {
                     workitem: formatWorkitemSummary(draft, created),
@@ -819,7 +829,7 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             }
             task.updatedAt = nowIso();
             const auto = runAutomations(draft, before, approveAutomations);
-            const events = collectTaskEvents(draft, before);
+            const events = auto.events;
             return {
                 result: {
                     workitem: formatWorkitemSummary(draft, task),
@@ -868,7 +878,7 @@ export function runWorkitemCommand(subcommand: string, args: ParsedArgs) {
             if (nextCategory !== 'completed') delete task.acceptance;
 
             const auto = runAutomations(draft, before, approveAutomations);
-            const events = collectTaskEvents(draft, before);
+            const events = auto.events;
             return {
                 result: {
                     workitem: formatWorkitemSummary(draft, task),
@@ -1050,7 +1060,7 @@ export function runAcceptCommand(args: ParsedArgs) {
         task.acceptance = { author: author.name, at: timestamp, local: true };
 
         const auto = runAutomations(draft, before, approveAutomations);
-        const events = collectTaskEvents(draft, before);
+        const events = auto.events;
         return {
             result: {
                 workitem: formatWorkitemSummary(draft, task),

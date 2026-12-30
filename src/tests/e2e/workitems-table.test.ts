@@ -583,9 +583,8 @@ test.describe('workitems table', () => {
     // Reuse the timeline's real edit/baseline flow and slider helper.
     await page.locator('[data-view-mode="board"]').click();
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await setTimelineSlider(page, 0);
-    await expect(page.locator('#portfolioTimelinePanel .timeline-preview-banner.active')).toContainText('Historical preview');
+    await expect(page.locator('.timeline-preview-banner.active')).toContainText('Historical preview');
     await openTable(page);
     await expect(tableRow(page, 1)).toContainText('Original historical item');
     await expect(tableRow(page, 1)).not.toContainText('Live edited item');
@@ -606,7 +605,7 @@ test.describe('workitems table', () => {
     expect(await page.evaluate(() => window.__portfolioTestWrites.length)).toBe(writes);
 
     await page.locator('[data-view-mode="board"]').click();
-    await page.locator('#portfolioTimelinePanel [data-action="timeline-latest"]').click();
+    await page.locator('[data-action="timeline-back-present"]').click();
     await openTable(page);
     await expectTableSearch(page, 'historical');
     await expect(tableRows(page)).toHaveCount(0);

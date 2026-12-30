@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoApp, identifyOpenProjects, portfolioCard, renameTaskViaEditor, selectPortfolioBoard, showTimeline, expectProjectCount, openProjectPicker, standaloneUrl } from '../support/portfolio';
+import { answerAppMessage, gotoApp, identifyOpenProjects, portfolioCard, renameTaskViaEditor, selectPortfolioBoard, showTimeline, expectProjectCount, openProjectPicker, standaloneUrl } from '../support/portfolio';
 import { fixtureTree, mockFolderPicker, readFolderJson } from '../support/folderProjects';
 import { loadV1Fixture } from '../support/v1Fixtures';
 import { readFileSync } from 'node:fs';
@@ -7,6 +7,100 @@ import { readFileSync } from 'node:fs';
 test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 
 const tree = fixtureTree('tests/fixtures/manual/us-25/projects');
+test('CLI project activity shows patch values, member, rule and the complete filtered operation', async ({ page }) => {
+    await gotoApp(page);
+    await mockFolderPicker(page, fixtureTree('tests/fixtures/manual/us-31'));
+    await page.locator('#importProjectsBtn').click();
+    await expectProjectCount(page, 1);
+    await identifyOpenProjects(page);
+    await selectPortfolioBoard(page, 'Timeline review');
+    await showTimeline(page);
+    const feed = page.locator('.timeline-event-list');
+    await feed.locator('.timeline-disclosure').filter({ hasText: 'Project updated' }).click();
+    await expect(feed.locator('.timeline-effect')).toContainText('Verify the export before delivery.');
+    const filters = page.locator('.timeline-filters select');
+    await filters.last().selectOption({ label: 'Ana' });
+    await filters.first().selectOption('automation');
+    await expect(feed.locator('article')).toHaveCount(1);
+    await feed.locator('.timeline-disclosure').click();
+    await expect(feed.locator('.timeline-effect').first()).toContainText('Start parent work');
+    await expect(feed.locator('.timeline-effect').nth(1)).toContainText('CLI');
+    await feed.locator('[data-action="timeline-select-event"]').click();
+    await expect(feed.locator('.timeline-event-item')).toHaveAttribute('aria-current', 'step');
+    await filters.last().selectOption({ label: 'Rui' });
+    await expect(page.locator('.timeline-count')).toContainText('Selection outside the filters');
+    await expect(feed.locator('article')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(feed.locator('.active')).toContainText('Compare columns');
+    await expect(feed.locator('.active')).toContainText('Automation');
+});
+
+test('a restore appends to folder history and its predecessor can be recovered after reopening', async ({ page }) => {
+    await gotoApp(page);
+    await mockFolderPicker(page, fixtureTree('tests/fixtures/manual/us-25/projects/alpha'));
+    const open = async () => {
+        await page.locator('#importProjectsBtn').click();
+        await expectProjectCount(page, 1);
+        await identifyOpenProjects(page);
+        await selectPortfolioBoard(page, 'US-25 Alpha — attachments and comments');
+        await page.locator('.board-active-sprints input').uncheck();
+    };
+    const restore = async (title: string) => {
+        await page.locator('[data-action="timeline-restore"]').click();
+        await answerAppMessage(page, { button: 'Restore this state', expectText: /Affected workitems: 1/ });
+        await expect(page.locator('.timeline-preview-banner')).toHaveCount(0);
+        await expect.poll(async () => (await readFolderJson(page, 'project.json')).workitems[0].title).toBe(title);
+    };
+    await open();
+    const initial = (await readFolderJson(page, 'project.json')).workitems[0].title;
+    await renameTaskViaEditor(page, initial, 'Before restore');
+    await showTimeline(page);
+    const comment = page.locator('.timeline-event-item[data-event-index="1"]');
+    await comment.locator('[data-action="timeline-select-event"]').click();
+    await restore(initial);
+    await openProjectPicker(page);
+    await page.locator('.portfolio-chip').getByRole('button', { name: 'Close project' }).click();
+    await expectProjectCount(page, 0);
+    await open();
+    await showTimeline(page);
+    await page.getByRole('button', { name: 'View state before restore' }).click();
+    await page.locator('[data-view-mode="board"]').click();
+    await expect(portfolioCard(page, 'Before restore')).toBeVisible();
+    await restore('Before restore');
+    await showTimeline(page);
+    await expect(page.getByRole('button', { name: 'View state before restore' })).toHaveCount(2);
+    await expect(page.locator('.timeline-event-item')).toHaveCount(5);
+});
+
+test('Timeline scroll and combined filters reach records beyond the first page without changing replay', async ({ page }) => {
+    await gotoApp(page);
+    await mockFolderPicker(page, fixtureTree('tests/fixtures/manual/us-25/projects/beta'));
+    await page.locator('#importProjectsBtn').click();
+    await expectProjectCount(page, 1);
+    await identifyOpenProjects(page);
+    await selectPortfolioBoard(page, 'US-25 Beta — large history and Project Control');
+    await showTimeline(page);
+    const feed = page.locator('.timeline-event-list');
+    const slider = page.locator('.timeline-slider');
+    await expect(slider).toHaveValue('10000');
+    await expect(feed.locator('article')).toHaveCount(60);
+    await feed.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(feed.locator('article')).toHaveCount(120);
+    await page.locator('.timeline-filters select').first().selectOption('unknown');
+    await page.locator('.timeline-filters input').first().fill('11/11/2026');
+    await expect(feed.locator('article')).toHaveCount(1);
+    await feed.locator('.timeline-disclosure').press('Enter');
+    await expect(slider).toHaveValue('10000');
+    await feed.locator('[data-action="timeline-select-event"]').click();
+    await expect(slider).toHaveValue('0');
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(slider).toHaveValue('0');
+    await expect(slider).toHaveAttribute('max', '10000');
+    await page.getByRole('button', { name: 'Locate selection' }).click();
+    await expect(feed.locator('.active .timeline-disclosure')).toBeFocused();
+    expect(await feed.locator('article').count()).toBeLessThan(150);
+});
+
 for (const standalone of [false, true]) {
     test(`${standalone ? 'standalone file' : 'web'}: opens a portfolio lazily, saves isolated edits, and reopens history and attachments`, async ({ page }) => {
         if (standalone) await page.goto(standaloneUrl);
@@ -55,7 +149,6 @@ for (const standalone of [false, true]) {
         await selectPortfolioBoard(page, 'US-25 Beta — large history and Project Control');
         expect(await page.evaluate(() => window.__folderDisk.fullReads['beta/history.json'] || 0)).toBe(0);
         await showTimeline(page, { load: false });
-        await page.getByRole('button', { name: 'Load history / timeline', exact: true }).click();
         await expect(page.locator('#portfolioTimelinePanel')).toContainText('10001');
     });
 }
@@ -99,13 +192,13 @@ test('reports incomplete projects, keeps valid siblings, and defers corrupt hist
     expect(await page.evaluate(() => Object.keys(window.__folderDisk.fullReads).some((path) => path.endsWith('history.json')))).toBe(false);
     await selectPortfolioBoard(page, 'US-25 corrupt-history');
     await showTimeline(page, { load: false });
-    await page.getByRole('button', { name: 'Load history / timeline', exact: true }).click();
     await expect(page.locator('#portfolioTimelinePanel [role="alert"]')).toContainText('corrupt-history/history.json');
     const repaired = readFileSync('tests/fixtures/manual/us-25/projects/alpha/history.json', 'utf8').replaceAll('us25-alpha', 'us25-corrupt-history');
     await page.evaluate((text) => { window.__folderDisk.files['corrupt-history/history.json'] = [...new TextEncoder().encode(text)]; }, repaired);
-    await page.getByRole('button', { name: 'Load history / timeline', exact: true }).click();
+    await page.locator('#portfolioTimelinePanel').getByRole('button', { name: 'Retry' }).click();
     await expect(page.locator('#portfolioTimelinePanel [role="alert"]')).toHaveCount(0);
-    await expect(page.locator('#portfolioTimelinePanel .timeline-slider')).toBeAttached();
+    await expect(page.locator('#portfolioTimelinePanel .timeline-controls')).toBeVisible();
+    await page.locator('[data-view-mode="board"]').click();
     await selectPortfolioBoard(page, 'US-25 missing-binary');
     if (await page.locator('.board-active-sprints input').count()) await page.locator('.board-active-sprints input').uncheck();
     const alphaFixture = loadV1Fixture('tests/fixtures/manual/us-25/projects/alpha');

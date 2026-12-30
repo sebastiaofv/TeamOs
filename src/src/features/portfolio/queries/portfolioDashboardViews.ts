@@ -93,12 +93,12 @@ export function buildPortfolioDashboardContext(state: SelectorState, { from, to,
         : timeline?.isPreview ? previewAt(board.data, timeline.selectedIndex!) : board.data;
     const referenceDate = timeline?.isPreview ? timeline.selectedEvent!.at.slice(0, 10) : today;
     const rawEnd = to || referenceDate;
-    const end = timeline?.isPreview && rawEnd > referenceDate ? referenceDate : rawEnd;
+    const end = timeline?.isPreview ? referenceDate : rawEnd;
     const start = (autoClampHistorical || (timeline?.isPreview && !to)) && from > end
         ? subtractDaysIso(end, 7)
         : from;
     const invalidPeriod = start > end;
-    const layout = localLayout ?? dashboardActivityLayout(board?.data.extensions.dashboardActivity);
+    const layout = localLayout ?? dashboardActivityLayout(sourceData?.extensions.dashboardActivity);
     const snapshot = sourceData && tab === 'overview' && !invalidPeriod ? snapshotAt(sourceData, end, referenceDate) : null;
     const overview = board && sourceData && snapshot ? withWorkflowReadCache(() => {
         const { data } = snapshot;

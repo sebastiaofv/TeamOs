@@ -39,11 +39,32 @@ A person in a **Project**'s member catalog, available for attribution and assign
 **Functional Acceptance**:
 Manual confirmation by an **Author Identity** that a completed User Story or Bug delivers its expected result.
 
+**Active User**:
+The person selected for the current session, who can be linked to a different **Project Member** in each open **Project**.
+
 **Author Identity**:
-A **Project** member selected by the user for a working session to attribute comments, **Functional Acceptance**, and authored history.
+The **Project Member** credited for comments, attachments, **Functional Acceptance**, and authored history in a particular **Project**.
+
+**Reader Mode**:
+Read-only participation in a **Project** where the **Active User** has no linked **Project Member**.
 
 **Day Planner**:
 A personal daily or weekly schedule of time reserved for **Workitems** and timed **Meetings**. Scheduling time leaves the **Workitem** unchanged, and cancelled **Meetings** reserve no time.
+
+**Timeline**:
+The ordered history of a **Project**, grouped into **Operations**. It provides the reference points for **Historical Preview** and **State Restore**.
+
+**Operation**:
+A single action and its associated effects, including any changes triggered by automation rules. They form one point in the **Timeline**.
+
+**Change Origin**:
+What directly caused a change within an **Operation**, such as a manual edit, a CLI command, a project automation rule or external reconciliation. Changes with different origins can share the same **Author Identity**.
+
+**Historical Preview**:
+A read-only view of a **Project** as it stood immediately after a selected **Operation**, shared across the project's views.
+
+**State Restore**:
+An **Operation** that reapplies a previous state of the **Project** in the present. The **Timeline** retains the intervening **Operations**, including the state immediately before the restore.
 
 **Project Folder**:
 The local directory that holds a single **Project**'s state, history, and attachments.

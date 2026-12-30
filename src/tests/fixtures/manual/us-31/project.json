@@ -1,0 +1,502 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "appId": "teamos-kanban",
+    "revision": 10,
+    "createdAt": "2026-12-30T12:23:12.418Z",
+    "updatedAt": "2026-12-30T12:23:15.223Z"
+  },
+  "project": {
+    "id": "project_1798633392418_0392s7tstx",
+    "title": "Timeline review",
+    "acronym": "HIST",
+    "description": "Verify the export before delivery.",
+    "status": "planned",
+    "tags": [
+      "bug",
+      "feature",
+      "improvement",
+      "documentation"
+    ],
+    "members": [
+      {
+        "id": "member_006a440b",
+        "name": "Ana"
+      },
+      {
+        "id": "member_7ece6525",
+        "name": "Rui"
+      }
+    ]
+  },
+  "workflow": {
+    "technical": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "ready-to-test",
+          "name": "Ready to test",
+          "color": "#a78bfa",
+          "category": "testing"
+        },
+        {
+          "id": "testing",
+          "name": "Testing",
+          "color": "#38bdf8",
+          "category": "testing"
+        },
+        {
+          "id": "re-analysis",
+          "name": "Re-analysis",
+          "color": "#fb923c",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled",
+          "color": "#f87171",
+          "category": "cancelled"
+        },
+        {
+          "id": "duplication",
+          "name": "Duplication",
+          "color": "#e879f9",
+          "category": "cancelled"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "testing": "ready-to-test",
+        "completed": "done",
+        "cancelled": "cancelled"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "cancelled",
+          "duplication"
+        ],
+        "to-do": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "doing": [
+          "ready-to-test",
+          "done",
+          "cancelled",
+          "duplication"
+        ],
+        "ready-to-test": [
+          "testing",
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "testing": [
+          "done",
+          "re-analysis",
+          "cancelled",
+          "duplication"
+        ],
+        "re-analysis": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "done": [],
+        "cancelled": [],
+        "duplication": []
+      }
+    },
+    "functional": {
+      "states": [
+        {
+          "id": "backlog",
+          "name": "Backlog",
+          "color": "#94a3b8",
+          "category": "backlog"
+        },
+        {
+          "id": "to-do",
+          "name": "To Do",
+          "color": "#60a5fa",
+          "category": "to-do"
+        },
+        {
+          "id": "doing",
+          "name": "In progress",
+          "color": "#fbbf24",
+          "category": "in-progress"
+        },
+        {
+          "id": "ready-to-test",
+          "name": "Ready to test",
+          "color": "#a78bfa",
+          "category": "testing"
+        },
+        {
+          "id": "testing",
+          "name": "Testing",
+          "color": "#38bdf8",
+          "category": "testing"
+        },
+        {
+          "id": "re-analysis",
+          "name": "Re-analysis",
+          "color": "#fb923c",
+          "category": "in-progress"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "color": "#34d399",
+          "category": "completed"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled",
+          "color": "#f87171",
+          "category": "cancelled"
+        },
+        {
+          "id": "duplication",
+          "name": "Duplication",
+          "color": "#e879f9",
+          "category": "cancelled"
+        }
+      ],
+      "entryStateId": "to-do",
+      "references": {
+        "backlog": "backlog",
+        "to-do": "to-do",
+        "in-progress": "doing",
+        "testing": "ready-to-test",
+        "completed": "done",
+        "cancelled": "cancelled"
+      },
+      "transitions": {
+        "backlog": [
+          "to-do",
+          "cancelled",
+          "duplication"
+        ],
+        "to-do": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "doing": [
+          "ready-to-test",
+          "done",
+          "cancelled",
+          "duplication"
+        ],
+        "ready-to-test": [
+          "testing",
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "testing": [
+          "done",
+          "re-analysis",
+          "cancelled",
+          "duplication"
+        ],
+        "re-analysis": [
+          "doing",
+          "cancelled",
+          "duplication"
+        ],
+        "done": [],
+        "cancelled": [],
+        "duplication": []
+      }
+    },
+    "types": {
+      "functional": [
+        "epic",
+        "story",
+        "bug"
+      ]
+    },
+    "automation": {}
+  },
+  "workitems": [
+    {
+      "id": 1,
+      "permanentId": "workitem:project_1798633392418_0392s7tstx:1:2026-12-30T12%3A23%3A12.713Z",
+      "displayId": "HIST-US-1",
+      "type": "story",
+      "title": "Review export",
+      "description": "",
+      "status": "doing",
+      "parentId": null,
+      "assigneeIds": [
+        "member_006a440b"
+      ],
+      "responsibleId": null,
+      "tags": [],
+      "priority": null,
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "sprint_1798633393796_23dbb2",
+      "phaseMode": "none",
+      "milestoneMode": "none",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "acceptanceCriteria": "",
+      "sprintHistory": [
+        {
+          "sprintId": "sprint_1798633393796_23dbb2",
+          "status": "backlog",
+          "parentId": null,
+          "at": "2026-12-30T12:23:13.799Z"
+        }
+      ],
+      "createdAt": "2026-12-30T12:23:12.713Z",
+      "updatedAt": "2026-12-30T12:23:14.640Z",
+      "statusChangedAt": "2026-12-30T12:23:14.069Z"
+    },
+    {
+      "id": 2,
+      "permanentId": "workitem:project_1798633392418_0392s7tstx:2:2026-12-30T12%3A23%3A12.982Z",
+      "displayId": "HIST-TK-2",
+      "type": "task",
+      "title": "Compare columns",
+      "description": "Include the tax column.",
+      "status": "doing",
+      "parentId": 1,
+      "assigneeIds": [],
+      "responsibleId": null,
+      "tags": [],
+      "priority": "high",
+      "effort": null,
+      "dueDate": null,
+      "sprintId": "sprint_1798633393796_23dbb2",
+      "phaseMode": "inherit",
+      "milestoneMode": "inherit",
+      "blocked": false,
+      "archived": false,
+      "checklist": [],
+      "pullRequests": [],
+      "attachments": [],
+      "sprintHistory": [
+        {
+          "sprintId": "sprint_1798633393796_23dbb2",
+          "status": "backlog",
+          "parentId": 1,
+          "at": "2026-12-30T12:23:13.799Z"
+        }
+      ],
+      "createdAt": "2026-12-30T12:23:12.982Z",
+      "updatedAt": "2026-12-30T12:23:14.638Z",
+      "statusChangedAt": "2026-12-30T12:23:14.638Z"
+    }
+  ],
+  "relations": {
+    "edges": [],
+    "external": {}
+  },
+  "roadmap": {
+    "milestones": [],
+    "phases": [],
+    "sprints": [
+      {
+        "id": "sprint_1798633393796_23dbb2",
+        "title": "Export verification",
+        "startDate": "2026-12-01",
+        "endDate": "2026-12-15",
+        "status": "planned",
+        "goal": "",
+        "review": "",
+        "retrospective": ""
+      }
+    ],
+    "sprintResults": {
+      "credits": [],
+      "closures": []
+    },
+    "sprintParticipation": [
+      {
+        "sprintId": "sprint_1798633393796_23dbb2",
+        "at": "2026-12-30T12:23:15.221Z",
+        "workitem": {
+          "id": 1,
+          "permanentId": "workitem:project_1798633392418_0392s7tstx:1:2026-12-30T12%3A23%3A12.713Z",
+          "displayId": "HIST-US-1",
+          "type": "story",
+          "title": "Review export",
+          "description": "",
+          "status": "doing",
+          "parentId": null,
+          "assigneeIds": [
+            "member_006a440b"
+          ],
+          "responsibleId": null,
+          "tags": [],
+          "priority": null,
+          "effort": null,
+          "dueDate": null,
+          "sprintId": "sprint_1798633393796_23dbb2",
+          "phaseMode": "none",
+          "milestoneMode": "none",
+          "blocked": false,
+          "archived": false,
+          "checklist": [],
+          "pullRequests": [],
+          "attachments": [],
+          "acceptanceCriteria": "",
+          "sprintHistory": [
+            {
+              "sprintId": "sprint_1798633393796_23dbb2",
+              "status": "backlog",
+              "parentId": null,
+              "at": "2026-12-30T12:23:13.799Z"
+            }
+          ],
+          "createdAt": "2026-12-30T12:23:12.713Z",
+          "updatedAt": "2026-12-30T12:23:14.640Z",
+          "statusChangedAt": "2026-12-30T12:23:14.069Z"
+        },
+        "members": [
+          {
+            "id": "member_006a440b",
+            "name": "Ana"
+          }
+        ]
+      },
+      {
+        "sprintId": "sprint_1798633393796_23dbb2",
+        "at": "2026-12-30T12:23:15.221Z",
+        "workitem": {
+          "id": 2,
+          "permanentId": "workitem:project_1798633392418_0392s7tstx:2:2026-12-30T12%3A23%3A12.982Z",
+          "displayId": "HIST-TK-2",
+          "type": "task",
+          "title": "Compare columns",
+          "description": "Include the tax column.",
+          "status": "doing",
+          "parentId": 1,
+          "assigneeIds": [],
+          "responsibleId": null,
+          "tags": [],
+          "priority": "high",
+          "effort": null,
+          "dueDate": null,
+          "sprintId": "sprint_1798633393796_23dbb2",
+          "phaseMode": "none",
+          "milestoneMode": "none",
+          "blocked": false,
+          "archived": false,
+          "checklist": [],
+          "pullRequests": [],
+          "attachments": [],
+          "sprintHistory": [
+            {
+              "sprintId": "sprint_1798633393796_23dbb2",
+              "status": "backlog",
+              "parentId": 1,
+              "at": "2026-12-30T12:23:13.799Z"
+            }
+          ],
+          "createdAt": "2026-12-30T12:23:12.982Z",
+          "updatedAt": "2026-12-30T12:23:14.638Z",
+          "statusChangedAt": "2026-12-30T12:23:14.638Z"
+        },
+        "members": []
+      }
+    ]
+  },
+  "dayPlanner": {
+    "blocks": [
+      {
+        "id": "blk_1798633394927_trxy1s",
+        "date": "2026-12-11",
+        "start": "10:00",
+        "end": "11:00",
+        "workitemId": 2
+      }
+    ]
+  },
+  "projectControl": {
+    "records": []
+  },
+  "comments": [
+    {
+      "id": "cmt_1798633395219_e6dde874",
+      "eventId": "comment-event-cmt_1798633395219_e6dde874",
+      "at": "2026-12-30T12:23:15.220Z",
+      "author": {
+        "name": "Rui",
+        "kind": "local",
+        "memberId": "member_7ece6525"
+      },
+      "text": "Checked all columns.",
+      "images": [],
+      "subject": {
+        "kind": "workitem",
+        "workitemId": 2,
+        "workitemKey": "created:evt_1798633392986_iebnp7:2",
+        "workitemCreatedAt": "2026-12-30T12:23:12.982Z"
+      }
+    }
+  ],
+  "system": {
+    "sequences": {
+      "workitems": {
+        "lastId": 2
+      },
+      "sprints": {
+        "lastNumber": 1
+      },
+      "controlRecords": {
+        "lastNumber": 0
+      }
+    },
+    "sprintNumbers": [
+      {
+        "sprintId": "sprint_1798633393796_23dbb2",
+        "number": 1,
+        "createdAt": "2026-12-30T12:23:13.796Z"
+      }
+    ],
+    "storage": {
+      "baselineEventId": "baseline_h838a76c6",
+      "historyTransactionId": "tx_1798633395235_de248021",
+      "checkpointBytes": 6712,
+      "patchBytes": 0
+    },
+    "transfers": []
+  }
+}

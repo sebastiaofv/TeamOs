@@ -42,6 +42,14 @@ export async function applyWorkitemChange(current: BoardRecord, mutator: BoardMu
     const firstEvent = draft.data.extensions.timeline?.events.length || 0;
     const beforeTask = taskId === undefined ? null : captureTaskTimelineSnapshot(draft.data, taskId);
     if (mutator(draft.data, draft) === false) return false;
+    // A restore already contains the complete accepted state. Running the edit
+    // pipeline here would create children, reallocate work and fire rules again.
+    if (draft.data.extensions.timeline?.events[firstEvent]?.kind === 'board.restored') {
+        if (!isCurrent()) return false;
+        reserveTaskIdentities(draft.data, current.data);
+        annotateTimelineOperation(current.data, draft.data, firstEvent, createTimelineEventId());
+        return publish(draft);
+    }
     for (const bug of draft.data.board.tasks.filter((task) => task.type === 'bug' && !currentTasks.has(task.id))) {
         const id = nextTaskIdForBoard({ data: draft.data });
         draft.data.board.tasks.push(normalizeTask({ id, type: 'task', parentId: bug.id, title: bug.title,

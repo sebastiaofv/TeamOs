@@ -1,5 +1,5 @@
 import { loadV1Fixture } from '../support/v1Fixtures';
-import { showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, installControlledPortfolioWriter, mutateExternalBoardFile, triggerExternalFileCheck, setTimelineSlider, openProjectPicker, identifyOpenProjects, expectProjectCount } from '../support/portfolio';
+import { answerAppMessage, showTimeline, toggleLanguage, gotoApp, seedPortfolioBoards, portfolioCard, readSavedBoard, installControlledPortfolioWriter, mutateExternalBoardFile, triggerExternalFileCheck, setTimelineSlider, openProjectPicker, identifyOpenProjects, expectProjectCount } from '../support/portfolio';
 import { fixtureTree, mockFolderPicker, readFolderJson } from '../support/folderProjects';
 import { test, expect } from '@playwright/test';
 
@@ -249,8 +249,8 @@ test('manual volume fixture paginates by publication order and historic snapshot
     await expect(page.locator('.comment-publication').last()).toHaveAttribute('data-comment-id', 'us7-comment-1');
     await page.keyboard.press('Escape');
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await setTimelineSlider(page, 1);
+    await page.locator('[data-view-mode="board"]').click();
     // Historical cards retain their projected source and open a read-only detail.
     await portfolioCard(page, 'Delivery conversation').click();
     await page.getByRole('tab', { name: 'Comments', exact: true }).click();
@@ -258,6 +258,7 @@ test('manual volume fixture paginates by publication order and historic snapshot
     await expect(page.locator('.comment-composer')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.locator('[data-action="timeline-restore"]').click();
+    await answerAppMessage(page, { button: 'Restore this state' });
     await expect.poll(async () => (await readSavedBoard(page, 'p')).extensions.timeline.events.at(-1).kind).toBe('board.restored');
     await portfolioCard(page, 'Delivery conversation').click();
     await page.getByRole('tab', { name: 'Comments', exact: true }).click();

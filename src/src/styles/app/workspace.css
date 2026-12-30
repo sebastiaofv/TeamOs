@@ -212,8 +212,6 @@
 .settings-choices span { display: block; padding: 6px 8px; border: 1px solid var(--border); font-size: 0.75rem; }
 .settings-choices input:checked + span { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
 .settings-choices input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.app-settings-row.app-settings-toggle { flex-direction: row; margin: 0; font-size: 0.75rem; }
-.app-settings-toggle input { order: 1; margin-left: auto; }
 .board-column-options { min-width: 0; border: 0; border-block: 1px solid var(--border-light); padding: 12px 0; margin: 4px 0; }
 .board-column-options legend { padding: 0; font-weight: 600; }
 .board-column-options p { margin: 4px 0 8px; font-size: 0.6875rem; color: var(--text-secondary); }

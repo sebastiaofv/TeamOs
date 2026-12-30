@@ -1,7 +1,7 @@
 import { loadV1Fixture } from '../support/v1Fixtures';
 import { defaultHierarchyAutomations } from '@/domain/hierarchyAutomations';
 import { test, expect, type Page } from '@playwright/test';
-import { gotoApp, seedPortfolioBoards, readSavedBoard, answerAppMessage, openProjectSettingsFromPicker } from '../support/portfolio';
+import { gotoApp, seedPortfolioBoards, readSavedBoard, answerAppMessage, openProjectSettingsFromPicker, showTimeline } from '../support/portfolio';
 
 const fixture = loadV1Fixture('tests/fixtures/manual/us-30');
 async function seed(page: Page, writable = true) {
@@ -65,6 +65,31 @@ test('Automatic executes the cascade without review and persists rule history', 
     await expect(page.locator('#appMessageModal')).toHaveCount(0);
     const events = (await readSavedBoard(page, 'auto')).extensions.timeline.events;
     expect(events.filter((event: { meta?: { automationOutcome?: string } }) => event.meta?.automationOutcome === 'automatic')).toHaveLength(2);
+    await showTimeline(page);
+    await page.getByRole('button', { name: 'Event types' }).click();
+    await page.getByRole('checkbox', { name: 'Status changes', exact: true }).check();
+    await page.keyboard.press('Escape');
+    await page.locator('.timeline-filters select').first().selectOption('automation');
+    await page.locator('.timeline-filters select').last().selectOption({ index: 1 });
+    const row = page.locator('.timeline-event-item');
+    await expect(row).toHaveCount(1);
+    await row.locator('.timeline-disclosure').press('Enter');
+    await expect(row.locator('.timeline-effect')).toHaveCount(3);
+    await expect(row.locator('.timeline-effect').first()).toContainText('Start parent work');
+    await expect(row.locator('h4')).toHaveText('Other effects of this operation');
+    await expect(page.locator('.timeline-preview-banner')).toHaveCount(0);
+    await page.locator('.timeline-slider').press('ArrowLeft');
+    await expect(page.locator('.timeline-preview-banner')).toBeVisible();
+    await page.locator('[data-action="timeline-restore"]').click();
+    await answerAppMessage(page, { button: 'Restore this state' });
+    await expect.poll(async () => (await readSavedBoard(page, 'auto')).extensions.timeline.events.length).toBe(events.length + 1);
+    await expect(row).toHaveCount(1);
+    await row.locator('[data-action="timeline-select-event"]').click();
+    await page.locator('[data-view-mode="table"]').click();
+    await expect(page.locator('.timeline-preview-banner')).toBeVisible();
+    await showTimeline(page);
+    await expect(row).toHaveAttribute('aria-current', 'step');
+    await expect(page.locator('.timeline-filters select').first()).toHaveValue('automation');
 });
 
 test('Off suppresses proposals and read-only projects expose disabled controls', async ({ page }) => {

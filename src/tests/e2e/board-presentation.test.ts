@@ -49,8 +49,8 @@ test('visibility controls respect read-only projects and the selected historical
     const saved = await readSavedBoard(page, 'p');
     await page.keyboard.press('Escape');
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await setTimelineSlider(page, 0);
+    await page.locator('[data-view-mode="board"]').click();
     await expect(page.locator('.portfolio-column[data-status="done"]')).toHaveCount(1);
     await openFiltersPanel(page);
     await expect(page.locator('.board-column-options input:enabled')).toHaveCount(0);

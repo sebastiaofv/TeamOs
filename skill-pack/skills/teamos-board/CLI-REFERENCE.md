@@ -26,7 +26,7 @@ Every write command enforces a two-step preview-and-apply flow in the CLI:
 - `--root <dir>` — Project Folder or Portfolio Folder (defaults to cwd)
 - `--project <ref>` — Project acronym, folder name, id, or title (required for project-scoped commands in a multi-project Portfolio)
 - `--all` — Query across every discovered project in a Portfolio Folder (supported on `workitem list`, `control list`, `sprint list`, `planner list`, `report overview`, `report activity`, `report health`)
-- `--author <member>` — Existing project member name or id (or `TEAMOS_AUTHOR` env var) for comments, Project Control writes, Roadmap deletions, and Functional Acceptance. Never invent an AI member.
+- `--author <member>` — Required for every write, including preview. Ask the user to select a project member before the first write, reuse the name or id in the session (`--author` or `TEAMOS_AUTHOR`), and validate membership for each project. Include the author in `--members` on project creation. Reads require no author. Never invent an AI member.
 - `--read-only` (or `TEAMOS_READ_ONLY=1`) — Block all write commands and previews. Always pass on read-only workflows.
 - `--dry-run` / `--apply <token>` — Preview and commit mutations bound to the live project hash
 - `--confirm-delete` / `--confirm-accept` — Explicit confirmation flags required at `--apply` time for deletions/removals/replacements and Functional/Deliverable acceptance
@@ -37,7 +37,7 @@ Every write command enforces a two-step preview-and-apply flow in the CLI:
 Use `batch --json` with a JSON array of 1–50 command argument arrays targeting one existing project in a single revision and history transaction. Reference earlier step outputs via `$1`, `$2` (displayId, control ID, phase/milestone/sprint ID). Scope (`--root`, `--project`) and optional default `--author` go on the outer `batch` command. If any step fails, nothing is written.
 
 ```sh
-node .agents/skills/teamos-board/scripts/teamos-cli.mjs batch \
+node .agents/skills/teamos-board/scripts/teamos-cli.mjs batch --author Ana \
   --json '[["workitem","create","--type","story","--title","Export monthly totals"],["workitem","create","--parent","$1","--title","Test empty month"]]' \
   --dry-run
 ```

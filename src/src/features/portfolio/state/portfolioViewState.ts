@@ -77,7 +77,7 @@ function normalizeSelection(state: AppState) {
         : '';
     let viewMode = normalizePortfolioViewMode(state?.selectedPortfolioViewMode);
     if (boards.length === 0) viewMode = 'board';
-    if ((viewMode === 'table' || viewMode === 'dashboard' || viewMode === 'control') && !selectedBoardId) viewMode = 'board';
+    if ((viewMode === 'table' || viewMode === 'dashboard' || viewMode === 'timeline' || viewMode === 'control') && !selectedBoardId) viewMode = 'board';
     if (viewMode === 'calendar' && boards.length === 0) viewMode = 'board';
     return { selectedBoardId, viewMode };
 }
@@ -101,7 +101,7 @@ export function buildPortfolioDerivedState(state: AppState, previous: Partial<Ap
             'portfolioSortKey', 'portfolioSortDir', 'portfolioTimelineSelection')
             ? getFilteredSortedPortfolioRows(normalized) : previous.portfolioVisibleRows!,
         portfolioTimelineView: changed('portfolioBoards', 'projectIdentityByBoardId', 'selectedPortfolioBoardId',
-            'portfolioTimelineSelection', 'portfolioTimelineExpandedByBoardId')
+            'portfolioTimelineSelection')
             ? buildPortfolioTimelineViewModel(normalized) : previous.portfolioTimelineView!
     };
 }
@@ -128,6 +128,10 @@ export function derivePortfolioState(state: AppState, previous: Partial<AppState
     }
     const { selectedBoardId, viewMode } = normalizeSelection(next);
     next.selectedPortfolioBoardId = selectedBoardId;
+    if (previous.selectedPortfolioBoardId !== undefined && selectedBoardId !== previous.selectedPortfolioBoardId
+        && next.portfolioTimelineSelection.boardId && next.portfolioTimelineSelection.boardId !== selectedBoardId) {
+        next.portfolioTimelineSelection = { boardId: '', eventIndex: null };
+    }
     next.selectedPortfolioViewMode = viewMode;
     if (boardsChanged || selectedBoardId !== previous.selectedPortfolioBoardId || state.productProjectSelectionByKey !== previous.productProjectSelectionByKey) {
         const groups = new Map<string, string[]>();
@@ -143,8 +147,7 @@ export function derivePortfolioState(state: AppState, previous: Partial<AppState
     }
     const inputs: (keyof AppState)[] = [
         'portfolioBoards', 'projectIdentityByBoardId', 'selectedPortfolioBoardId', 'portfolioFilters',
-        'portfolioSortKey', 'portfolioSortDir', 'portfolioTimelineSelection',
-        'portfolioTimelineExpandedByBoardId'
+        'portfolioSortKey', 'portfolioSortDir', 'portfolioTimelineSelection'
     ];
     if (inputs.some((key) => next[key] !== previous[key])) {
         Object.assign(next, buildPortfolioDerivedState(next, previous));

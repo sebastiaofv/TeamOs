@@ -782,18 +782,10 @@ async function seedPortfolioBoards(
   const selectedBoard = seededBoards.find((board) => board.label === selectedBoardId);
   if (selectedBoard) {
     await selectPortfolioBoard(page, selectedBoard.title);
-    const loadBtn = page.locator('#portfolioTimelinePanel > button.btn');
-    if (await loadBtn.count()) {
-      await loadBtn.click();
-      await expect(loadBtn).toHaveCount(0);
-    } else {
-      const shouldLoadHistory = loadHistory ?? boards.some((board) => board.id === selectedBoardId && Boolean(board.extensions?.timeline));
-      if (shouldLoadHistory) {
-        await showTimeline(page);
-        await page.locator('#appSettingsBtn').click();
-        await page.locator('#appSettingsModal input[type="checkbox"]').first().uncheck();
-        await page.keyboard.press('Escape');
-      }
+    const shouldLoadHistory = loadHistory ?? boards.some((board) => board.id === selectedBoardId && Boolean(board.extensions?.timeline));
+    if (shouldLoadHistory) {
+      await showTimeline(page);
+      await page.locator('[data-view-mode="board"]').click();
     }
   } else {
     await page.locator('#projectPickerBtn').click();
@@ -941,19 +933,12 @@ async function renameTaskViaEditor(page: Page, fromTitle: string, toTitle: strin
 }
 
 async function showTimeline(page: Page, { load = true }: { load?: boolean } = {}) {
-  await page.locator('#appSettingsBtn').click();
-  await page.locator('#appSettingsModal input[type="checkbox"]').first().check();
-  await page.keyboard.press('Escape');
-  if (load) {
-    const loadBtn = page.locator('#portfolioTimelinePanel > button.btn');
-    if (await loadBtn.count()) {
-      await loadBtn.click();
-      await expect(loadBtn).toHaveCount(0);
-    }
-  }
+  await page.locator('[data-view-mode="timeline"]').click();
+  if (load) await expect(page.locator('#portfolioTimelinePanel .timeline-controls')).toBeVisible({ timeout: 15000 });
 }
 
 async function setTimelineSlider(page: Page, value: number) {
+  if (!await page.locator('#portfolioTimelinePanel').isVisible()) await showTimeline(page);
   await page.locator('#portfolioTimelinePanel .timeline-slider').evaluate((node, value) => {
     (node as HTMLInputElement).value = String(value);
     node.dispatchEvent(new Event('input', { bubbles: true }));

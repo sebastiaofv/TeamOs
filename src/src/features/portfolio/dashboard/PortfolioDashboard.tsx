@@ -43,7 +43,7 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
     const [historicalRange, setHistoricalRange] = useState<{ eventIndex: number; from: string; to: string } | null>(null);
     const [localActivityLayout, setLocalActivityLayout] = useState<DashboardActivityLayout | null>(null);
     const previewEventIndex = state.portfolioTimelineSelection.boardId === boardId ? state.portfolioTimelineSelection.eventIndex : null;
-    const isHistoricalPreview = previewEventIndex !== null;
+    const isHistoricalPreview = useAppStore((value) => value.portfolioTimelineView?.isPreview === true);
     const activeFrom = isHistoricalPreview && historicalRange?.eventIndex === previewEventIndex ? historicalRange.from : from;
     const activeTo = isHistoricalPreview && historicalRange?.eventIndex === previewEventIndex ? historicalRange.to : to;
     const context = useMemo(
@@ -117,7 +117,7 @@ function Dashboard({ boardId, hidden }: { boardId: string; hidden: boolean }) {
                     <Popover.Trigger asChild><button type="button" className="btn dashboard-range-field" aria-labelledby="dashboardDatesLabel dashboardDatesValue"><WorkspaceIcon name="planner" /><span id="dashboardDatesValue">{formatDate(start) || t('dashboard.na')} – {formatDate(end)}</span><WorkspaceIcon name="chevronDown" /></button></Popover.Trigger>
                     <FloatingPanel className="dashboard-range-panel" data-table-panel aria-labelledby="dashboardDatesLabel">
                         <label>{t('dashboard.startDate')}<DateInput aria-label={t('dashboard.startDate')} value={start} max={end} onChange={(event) => updateFrom(event.target.value)} /></label>
-                        <label>{t('dashboard.endDate')}<DateInput aria-label={t('dashboard.endDate')} value={end} min={start} max={referenceDate} onChange={(event) => updateTo(event.target.value)} /></label>
+                        <label>{t('dashboard.endDate')}<DateInput disabled={isHistoricalPreview} aria-label={t('dashboard.endDate')} value={end} min={start} max={referenceDate} onChange={(event) => updateTo(event.target.value)} /></label>
                     </FloatingPanel>
                 </Popover.Root>
             </div></> : <label className="dashboard-sprint-picker"><span className="sr-only">{t('roadmap.sprint')}</span><WorkspaceIcon name="runner" /><select aria-label={t('roadmap.sprint')} value={selectedSprintId} onChange={event => setSelectedSprint(event.target.value)}><option value="">{t('dashboard.allSprints')}</option>{sprintOptions.map(sprint => <option key={sprint.id} value={sprint.id}>{sprint.title}</option>)}</select></label>}

@@ -104,8 +104,8 @@ test.describe('Project Control formatting (issue #130)', () => {
         await modal.locator('.modal-close').click();
         await waitForBoardWrites(page, 2);
         await showTimeline(page);
-        await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
-        await page.locator('.timeline-event-item[data-event-index="1"]').click();
+        await page.locator('.timeline-event-item[data-event-index="1"] [data-action="timeline-select-event"]').click();
+        await page.locator('[data-view-mode="control"]').click();
         await checkDetails();
         await modal.locator('.modal-close').click();
         await gotoApp(page);

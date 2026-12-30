@@ -134,8 +134,8 @@ test('the selector also works for read-only projects and historical previews', a
         tasks: [{ title: 'Original task' }] }], { selectedBoardId: 'p1' });
     await renameTaskViaEditor(page, 'Original task', 'Current task');
     await showTimeline(page);
-    await page.locator('#portfolioTimelinePanel .timeline-toggle-btn').click();
     await setTimelineSlider(page, 0);
+    await page.locator('[data-view-mode="board"]').click();
     const saved = await readSavedBoard(page, 'p1');
     const writes = await page.evaluate(() => window.__portfolioTestWrites.length);
     await chooseTheme(page, 'Classic');

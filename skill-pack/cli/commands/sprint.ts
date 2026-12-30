@@ -1,3 +1,4 @@
+import { automationEvents } from '../automationEvents';
 import crypto from 'node:crypto';
 import type { RoadmapItem, SprintStatus } from '@/domain/types';
 import { applyHierarchyAutomations, type AutomationEffect } from '@/domain/hierarchyAutomations';
@@ -274,6 +275,7 @@ export function runSprintCommand(subcommand: string, args: ParsedArgs) {
             if (useToday) sprint.endDate = todayLocalIsoDate();
             closeSprint(draft, sprint.id, sprint);
 
+            const closed = createBoardStateSnapshot(draft);
             const proposals: AutomationEffect[] = [];
             const effects = applyHierarchyAutomations(draft, before, (effect) => {
                 if (approveAutomations) return true;
@@ -299,9 +301,9 @@ export function runSprintCommand(subcommand: string, args: ParsedArgs) {
                     entityType: 'board',
                     entityId: 'board',
                     summary: `${sprint.title}: done`,
-                    snapshot: createBoardStateSnapshot(draft),
+                    snapshot: closed,
                     meta: { roadmapKind: 'sprints', roadmapItemId: sprint.id, action: 'done', sprint }
-                }]
+                }, ...automationEvents(draft, closed.board.tasks, effects)]
             };
         }, { dryRun });
     }

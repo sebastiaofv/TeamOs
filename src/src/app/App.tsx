@@ -15,7 +15,6 @@ import { PortfolioBoard } from '@/features/portfolio/board/PortfolioBoard';
 import { PortfolioTimeline } from '@/features/portfolio/timeline/PortfolioTimeline';
 import { usePortfolioRuntime } from '@/features/portfolio/hooks/usePortfolioRuntime';
 import { AppSettingsDialog } from '@/app/overlays/AppSettingsDialog';
-import { useAppSettings } from '@/shared/hooks/useAppSettings';
 import { useTheme } from '@/shared/hooks/useTheme';
 import { usePortfolioFileIntegration } from '@/features/portfolio/hooks/usePortfolioFileIntegration';
 import { closeDialog } from '@/app/overlays/dialogs';
@@ -105,7 +104,6 @@ export function App() {
     usePortfolioRuntime();
     useInitializeLanguage();
     const { theme } = useTheme();
-    const { showTimeline, setShowTimeline } = useAppSettings();
     const { t } = useI18n();
     usePortfolioFileIntegration();
 
@@ -114,6 +112,7 @@ export function App() {
     const selectedBoardId = useAppStore((state) => state.selectedPortfolioBoardId);
     const roadmapActive = viewMode === 'roadmap';
     const plannerActive = hasBoards && (viewMode === 'planner' || viewMode === 'calendar');
+    const timelineActive = Boolean(selectedBoardId) && viewMode === 'timeline';
     const dashboardActive = Boolean(selectedBoardId) && viewMode === 'dashboard';
     const controlActive = Boolean(selectedBoardId) && viewMode === 'control';
     const tableActive = Boolean(selectedBoardId) && viewMode === 'table';
@@ -147,9 +146,9 @@ export function App() {
                         <ProjectFileNotices />
                         <PendingProjectTransfers />
                         {!hasBoards ? <PortfolioEmptyState /> : <>
-                        {showTimeline && <PortfolioTimeline />}
+                        {selectedBoardId && <PortfolioTimeline key={selectedBoardId} active={timelineActive} />}
                         <PortfolioBulkActions />
-                        <PortfolioBoard hidden={roadmapActive || plannerActive || tableActive || dashboardActive || controlActive} />
+                        <PortfolioBoard hidden={roadmapActive || plannerActive || tableActive || dashboardActive || controlActive || timelineActive} />
                         <MountOnFirstOpen active={dashboardActive}><PortfolioDashboard hidden={!dashboardActive} /></MountOnFirstOpen>
                         <MountOnFirstOpen active={tableActive}><PortfolioTable hidden={!tableActive} /></MountOnFirstOpen>
                         <Suspense fallback={null}>
@@ -165,10 +164,7 @@ export function App() {
                 <DocsView />
             </MountOnFirstOpen>
             <ErrorBoundary name="Dialogs" onError={() => closeAllDialogs(actions)}>
-                <AppSettingsDialog showTimeline={showTimeline} onShowTimelineChange={(visible) => {
-                    if (!visible) actions.clearPortfolioTimelineSelection({ keepModals: true });
-                    setShowTimeline(visible);
-                }} />
+                <AppSettingsDialog />
                 <MountOnFirstOpen active={activeDialog === 'shortcuts'}><ShortcutsDialog /></MountOnFirstOpen>
                 <MountOnFirstOpen active={activeDialog === 'commandPalette'}><CommandPalette /></MountOnFirstOpen>
                 <MountOnFirstOpen active={activeDialog === 'projectControl'}><ProjectControlDialog /></MountOnFirstOpen>

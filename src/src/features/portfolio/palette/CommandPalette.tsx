@@ -11,6 +11,8 @@ import { useShallow } from 'zustand/react/shallow';
 import type { CommandPaletteProps } from '@/features/portfolio/types';
 import { todayLocalIsoDate } from '@/domain/util';
 import { useAppStore } from '@/features/portfolio/state/store';
+import { getSelectedPortfolioTimelineView } from '../queries/portfolioTimelineViews';
+import { buildPortfolioRowsFromBoardData } from '../queries/portfolioRowViews';
 import { closeDialog } from '@/app/overlays/dialogs';
 import { getActivePortfolioSearch } from '@/features/portfolio/commands/portfolioControls';
 import { useReturnFocus } from '@/shared/ui/dialogs/useReturnFocus';
@@ -54,6 +56,7 @@ const sameFrame = (a: PaletteFrame | undefined, b: PaletteFrame) => Boolean(a)
 function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPaletteProps['contextTask']; initialQuery: string }) {
     const { t, language, toggleLanguage } = useI18n();
     const state = useAppStore(useShallow((s) => ({
+        preview: s.portfolioTimelineView?.isPreview ? getSelectedPortfolioTimelineView(s)?.projectedBoard : null,
         boards: s.portfolioBoards,
         projectIdentityByBoardId: s.projectIdentityByBoardId,
         rows: s.portfolioTasks,
@@ -68,8 +71,14 @@ function PaletteBody({ contextTask, initialQuery }: { contextTask: CommandPalett
     const inputRef = useRef<HTMLInputElement>(null);
     const now = new Date();
 
+    const selected = state.boards.find(board => board.id === state.selectedBoardId);
+    const historical = state.preview && selected ? {
+        boards: [{ ...selected, data: state.preview, title: state.preview.board.settings.title, handle: null }],
+        rows: buildPortfolioRowsFromBoardData(useAppStore.getState(), selected, state.preview, { historical: true, canMutate: false })
+    } : {};
     const model = buildPaletteModel({
         ...state,
+        ...historical,
         query,
         stack,
         contextTask,

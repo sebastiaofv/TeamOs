@@ -48,9 +48,15 @@ export function historicalLabels(data: LooseBoardData | State | null | undefined
 /** Annotate only newly appended canonical events. No shadow log or retroactive edits. */
 export function annotateTimelineOperation(before: BoardData, after: BoardData, firstEvent: number, operationId: string): void {
     const labels = { before: historicalLabels(before), after: historicalLabels(after) };
-    for (const event of after.extensions.timeline?.events.slice(firstEvent) || []) event.meta = {
-        ...event.meta, historyVersion: 1, operationId: event.meta?.operationId || operationId, labels
-    };
+    const tasks = new Map([...before.board.tasks, ...after.board.tasks].map(task => [String(task.id), task]));
+    for (const event of after.extensions.timeline?.events.slice(firstEvent) || []) {
+        const task = event.entityType === 'task' ? tasks.get(event.entityId) : undefined;
+        const allocation = event.changes?.sprintId;
+        const allocationCause = allocation && task?.type === 'task' && task.parentId != null ? 'inherited'
+            : allocation?.before && !allocation.after ? 'removed' : null;
+        event.meta = { ...event.meta, historyVersion: 1, operationId, labels,
+            ...(task?.displayId ? { displayId: task.displayId } : {}), ...(allocationCause ? { allocationCause } : {}) };
+    }
 }
 
 function reference(field: string, value: unknown, event: TimelineEvent, side: 'before' | 'after', state: State | null | undefined, current: BoardData): unknown {
