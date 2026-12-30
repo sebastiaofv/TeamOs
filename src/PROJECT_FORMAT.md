@@ -66,6 +66,7 @@ The two tables come from `WORKITEM_FIELD_TYPES` and `CONTROL_TYPE_FIELDS` in `sr
 - `null` shows that a date, reference, `priority` or `effort` has no value. `[]` shows an empty applicable list. If the file does not contain a field, that field does not apply.
 - `phaseId`/`milestoneId` are in the file only with mode `explicit`. `blockerReason` is in the file only when `blocked` is true.
 - Attachments store `sha256` and not a path. The file is `attachments/<sha256>`.
+- New formatted comments use the ID prefix `comment-rt1-` to distinguish them from existing plain-text comments without changing the v1 fields. In their `text`, `[image:1]` through `[image:10]` refer to the comment's own `images` in storage order. The first valid occurrence places each image; unmatched or repeated markers remain literal. Unplaced images follow the text. Other IDs retain plain text and a trailing gallery.
 - Closed Sprints keep their frozen workitems one time, in `closures[].workitems`, as they were at closure. Open Sprints keep their workitems in `sprintParticipation[].workitem`.
 
   Frozen rows use the same v1 workitem shape as `workitems`. They have `assigneeIds`/`responsibleId` and explicit planning modes. Each closure or participation entry has `members` (`id`, `name`) as they were at that moment. Thus, renames and removed members do not change a closed Sprint. Closure workflows have no internal version.

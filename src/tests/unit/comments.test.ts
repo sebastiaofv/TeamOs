@@ -5,13 +5,14 @@ import { createEmptyProjectData, validateBoardData } from '../../src/domain/boar
 import { normalizeTask, nextTaskIdForBoard } from '../../src/domain/task';
 import { buildComment, conversationWorkitemKey, getComments, parseConversations, validateCommentInput, visibleComments, type CommentInput } from '../../src/domain/comments';
 import { validateCommentImage, imageMimeFromBytes, decodeCommentImage } from '../../src/domain/commentImages';
+import { commentImageLayout, insertCommentImages, removeCommentImage } from '../../src/domain/commentContent';
 import { appendTimelineEvent, ensureBoardTimelineBaseline, reconstructBoardStateFromTimeline, recordTaskTimelineEvent } from '../../src/domain/timeline';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '../../src/domain/serialize';
 import { calculateBoardAttachmentBytes } from '../../src/domain/attachments';
 import { createAppStore } from '../../src/features/portfolio/state/store';
 import { createPortfolioMutationActions } from '../../src/features/portfolio/commands/portfolioCommands';
 import { allConversationDrafts, discardConversationDraft, getConversationDraft, updateConversationDraft } from '../../src/features/portfolio/task/conversationDrafts';
-import type { BoardData } from '../../src/domain/types';
+import type { Attachment, BoardData } from '../../src/domain/types';
 
 const stamp = '2026-10-19T10:00:00.000Z';
 const fixture = (): BoardData => loadV1Fixture('tests/fixtures/manual/us-7');
@@ -28,6 +29,41 @@ function publish(data: BoardData, value = input()) {
     appendTimelineEvent(data, { id: comment.eventId, at: comment.at, kind: 'task.comment.published', entityType: 'task', entityId: '1', summary: 'Comment published', meta: { commentId: comment.id, workitemKey: comment.workitemKey, author: comment.author } });
     return comment;
 }
+
+describe('formatted comment images', () => {
+    const first = fromPartial<Attachment>({ id: 'one' });
+    const second = fromPartial<Attachment>({ id: 'two' });
+    const third = fromPartial<Attachment>({ id: 'three' });
+
+    it('inserts a batch at the caret and keeps existing markers intact', () => {
+        const inserted = insertCommentImages('AB', 1, 0, 2);
+        expect(inserted.text).toBe('A[image:1][image:2]B');
+        expect(inserted.text.slice(inserted.cursor)).toBe('B');
+        expect(insertCommentImages(inserted.text, 4, 2, 1).text).toBe('A[image:1][image:3][image:2]B');
+    });
+
+    it('keeps moved images associated with their files after a removal', () => {
+        const result = removeCommentImage('A[image:3]B[image:1][image:2]C', [first, second, third], 1);
+        expect(result.text).toBe('A[image:2]B[image:1]C');
+        expect(commentImageLayout(result.images).parts(result.text)).toEqual([
+            { text: 'A' }, { images: [third] }, { text: 'B' }, { images: [first] }, { text: 'C' }
+        ]);
+    });
+
+    it('keeps unknown and repeated markers literal and includes unplaced images once', () => {
+        const layout = commentImageLayout([first, second]);
+        expect(layout.parts('[image:2]')).toEqual([{ images: [second] }]);
+        expect(layout.parts('[image:2][image:10]')).toEqual([{ text: '[image:2][image:10]' }]);
+        expect(layout.unplaced()).toEqual([first]);
+        expect(commentImageLayout([first, second]).unplaced()).toEqual([first, second]);
+    });
+
+    it('groups adjacent markers and preserves spaces around formatted text', () => {
+        const layout = commentImageLayout([first, second]);
+        expect(layout.parts(' [image:2][image:1] ')).toEqual([{ text: ' ' }, { images: [second, first] }, { text: ' ' }]);
+        expect(layout.unplaced()).toEqual([]);
+    });
+});
 
 describe('offline immutable conversations', () => {
     it('validates and round-trips the manual board, including 55 ordered comments, image-only content and old projects', () => {

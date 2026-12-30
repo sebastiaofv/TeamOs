@@ -439,7 +439,8 @@ export const DOCS_EN: DocSection[] = [
                 blocks: [
                     { kind: 'h', text: 'Comments' },
                     { kind: 'list', items: [
-                        'Plain text up to 10,000 characters plus up to 10 images (PNG, JPEG or WebP, 10 MiB each). Paste screenshots directly.',
+                        'Format and preview up to 10,000 characters, including formatting and image markers. Paste or select up to 10 images (PNG, JPEG or WebP, 10 MiB each).',
+                        'Place the cursor where the image belongs. Move its numbered marker to reposition it. Images without a marker appear at the end. Use **Remove** on a thumbnail to exclude the image.',
                         'Choose your Active User when opening your first project (or switch from the top-right header); comments and attachment uploads use your matched project member identity. [[Ctrl/⌘]] + [[Enter]] publishes.',
                         'Published comments cannot be edited or deleted in the app. Unsent drafts are kept for the session.'
                     ] },

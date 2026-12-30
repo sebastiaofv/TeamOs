@@ -439,7 +439,8 @@ export const DOCS_PT: DocSection[] = [
                 blocks: [
                     { kind: 'h', text: 'Comentários' },
                     { kind: 'list', items: [
-                        'Texto simples até 10 000 caracteres e até 10 imagens (PNG, JPEG ou WebP, 10 MiB cada). Cole capturas de ecrã diretamente.',
+                        'Formate e pré-visualize até 10 000 caracteres, incluindo os marcadores de formatação e de imagens. Cole ou selecione até 10 imagens (PNG, JPEG ou WebP, 10 MiB cada).',
+                        'Coloque o cursor onde pretende inserir a imagem. Mova o marcador numerado para a reposicionar. As imagens sem marcador aparecem no fim. Use **Remover** na miniatura para excluir a imagem.',
                         'Escolha o seu Utilizador Ativo ao abrir o primeiro projeto (ou troque no canto superior direito do cabeçalho); comentários e anexos usam a identidade do membro associado nesse projeto. [[Ctrl/⌘]] + [[Enter]] publica.',
                         'Os comentários publicados não podem ser editados nem apagados na aplicação. Os rascunhos por enviar são mantidos durante a sessão.'
                     ] },
