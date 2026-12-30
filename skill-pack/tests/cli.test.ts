@@ -158,6 +158,16 @@ describe('preview and installation safety', () => {
         expect(state()).toEqual(written);
     });
 
+    it('rejects a batch containing an unsupported operation without changing the project or journal', () => {
+        const { raw, state } = setup();
+        const before = state();
+        const batch = [['workitem', 'create', '--title', 'Check totals'], ['history', 'rewrite']];
+        const preview = raw('batch', '--json', JSON.stringify(batch), '--dry-run');
+        expect(preview.error.code).toBe('INVALID_INPUT');
+        expect(preview.token).toBeUndefined();
+        expect(state()).toEqual(before);
+    });
+
     it('keeps the source intact when mirroring a release unpacked in place', () => {
         const cwd = makeTempDir('teamos-release-');
         const skills = path.join(cwd, '.agents', 'skills');
@@ -548,10 +558,11 @@ describe('TeamOS Skill Pack CLI & round-trip compatibility', () => {
             expect(md).toMatch(new RegExp(`^---\\nname: ${name}\\ndescription: .+\\n---`, 'm'));
             expect(md).toContain('## Completion Criteria');
             expect(md).not.toMatch(/\bTOS-(EP|US|TK|BG)-\d+\b/);
-            // Every local Markdown link in SKILL.md must point to an existing file.
-            for (const match of md.matchAll(/\]\(([^)]+\.md)\)/g)) {
-                const targetFile = path.resolve(path.dirname(skillPath), match[1]);
-                expect(fs.existsSync(targetFile), `${name}: broken link ${match[1]}`).toBe(true);
+            const links = Array.from(md.matchAll(/\]\(([^)]+\.md)\)/g), match => path.resolve(path.dirname(skillPath), match[1]));
+            expect(links, name).toContain(path.join(skillsDir, 'teamos-board', 'references', 'safety.md'));
+            expect(links, name).toContain(path.join(skillsDir, 'teamos-board', 'CLI-REFERENCE.md'));
+            for (const targetFile of links) {
+                expect(fs.existsSync(targetFile), `${name}: broken link ${targetFile}`).toBe(true);
             }
         }
 

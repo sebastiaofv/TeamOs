@@ -57,6 +57,7 @@ You can place an optional `.agents/teamos-context.md` file in your Project or Po
 
 ## Safety & Guardrails
 
+- **Public CLI only**: All ten skills follow the shared rules in `teamos-board/references/safety.md`. When the CLI lacks an operation, agents must stop and explain the limitation. Direct writes, internal APIs, and selective reconstruction of history are prohibited, including during recovery. These are instructions for agents; they do not restrict filesystem access.
 - **Preview → Confirm → Execute**: Every mutation validates first via `--dry-run` bound to the live project hash and commits only with `--apply <token>`; batches execute atomically in one revision and history transaction.
 - **Strict CLI validation**: Unknown flags are rejected, `--read-only` (or `TEAMOS_READ_ONLY=1`) enforces read-only mode, `--confirm-delete` and `--confirm-accept` guard destructive and sign-off writes, incremental flags (`--add-tags`, `--add-assignees`, `--check`/`--uncheck`, `--prs`) preserve unrelated data, and `On 1 (confirm)` automations are decided before committing.
 - **Human Functional Acceptance gate**: Stories and Bugs stop at Testing; agents never grant Functional Acceptance unless you explicitly confirm under your **Author Identity**.

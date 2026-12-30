@@ -6,7 +6,9 @@ Every TeamOS skill reads and writes local v1 **Project Folders** (`project.json`
 node .agents/skills/teamos-board/scripts/teamos-cli.mjs <command> [args]
 ```
 
-Run from the user-selected Project or Portfolio root (or supply `--root <dir>`). Never hand-edit `project.json` or `history.json`. Read [Safety & privacy](references/safety.md) before the first query; consult [Domain & routing](references/domain.md) for invariants, [Optional preferences](references/context.md) for `.agents/teamos-context.md`, and [Recovery](references/recovery.md) on any CLI error.
+Run from the user-selected Project or Portfolio root (or supply `--root <dir>`). Read [Safety & privacy](references/safety.md) before the first query; consult [Domain & routing](references/domain.md) for invariants, [Optional preferences](references/context.md) for `.agents/teamos-context.md`, and [Recovery](references/recovery.md) on any CLI error.
+
+**Check support before previewing.** If the public commands and flags below cannot express the requested change, stop and follow [Public CLI only](references/safety.md). Never edit `project.json` or `history.json` by hand or through internal APIs. History is append-only.
 
 ## Mutation Protocol (Preview → Apply)
 
