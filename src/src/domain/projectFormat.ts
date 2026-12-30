@@ -243,6 +243,9 @@ export function controlToFile(record: ControlRecord, index: MemberIndex): Contro
     const typeFields = Object.fromEntries(CONTROL_TYPE_FIELDS[type].map((field) => (
         [field, CONTROL_DATE_FIELDS.has(field) ? emptyToNull(values[field]) : values[field]]
     )));
+    const related = record.kind === 'meetings'
+        ? { phaseIds: [...record.related.phaseIds], milestoneIds: [...record.related.milestoneIds], controlRecordIds: [...(record.related.controlRecordIds || [])] }
+        : { phaseIds: [...record.related.phaseIds], milestoneIds: [...record.related.milestoneIds] };
     return {
         id: record.id,
         type,
@@ -253,8 +256,7 @@ export function controlToFile(record: ControlRecord, index: MemberIndex): Contro
         assigneeIds: (record.assignees || []).map((name) => memberId(index, name)),
         tags: record.tags || [],
         attachments: record.attachments || [],
-        related: record.related,
-        dueDate: emptyToNull(record.dueDate),
+        related,
         ...typeFields,
         createdAt: record.createdAt,
         updatedAt: record.updatedAt
@@ -265,15 +267,29 @@ export function controlToFile(record: ControlRecord, index: MemberIndex): Contro
 const CONTROL_RUNTIME_DEFAULTS = {
     probability: 'medium', impact: 'medium', mitigationPlan: '', contingencyPlan: '', materializedDate: '', actualImpact: '',
     decisionMaker: '', decisionDate: '', rationale: '',
-    validator: '', deliveredDate: '', acceptedDate: ''
+    validator: '', dueDate: '', deliveredDate: '', acceptedDate: '',
+    date: '', startTime: '', endTime: '', minutes: ''
 } as const;
 
 export function controlFromFile(value: Rec, index: MemberIndex, comments: ControlComment[] = []): ControlRecord {
     assertControlRecordFile(value);
-    const typeFields = Object.fromEntries(CONTROL_TYPE_FIELDS[value.type].map((field) => [field, (value as Rec)[field] ?? '']));
+    const kind = CONTROL_KIND_FROM_FILE[value.type];
+    const typeFields = Object.fromEntries(CONTROL_TYPE_FIELDS[value.type].map((field) => [
+        field,
+        field === 'externalParticipants' ? ([...((value as Rec)[field] as string[])]) : ((value as Rec)[field] ?? '')
+    ]));
+    const related = kind === 'meetings'
+        ? {
+            phaseIds: Array.isArray(value.related.phaseIds) ? [...value.related.phaseIds] : value.related.phaseIds,
+            milestoneIds: Array.isArray(value.related.milestoneIds) ? [...value.related.milestoneIds] : value.related.milestoneIds,
+            controlRecordIds: value.related.controlRecordIds === undefined
+                ? []
+                : Array.isArray(value.related.controlRecordIds) ? [...value.related.controlRecordIds] : value.related.controlRecordIds
+        }
+        : value.related;
     return {
         id: value.id,
-        kind: CONTROL_KIND_FROM_FILE[value.type],
+        kind,
         title: value.title,
         description: value.description,
         status: value.status,
@@ -282,9 +298,9 @@ export function controlFromFile(value: Rec, index: MemberIndex, comments: Contro
         tags: value.tags,
         attachments: value.attachments || [],
         ...CONTROL_RUNTIME_DEFAULTS,
+        externalParticipants: [],
         ...typeFields,
-        dueDate: value.dueDate ?? '',
-        related: value.related,
+        related,
         createdAt: value.createdAt,
         updatedAt: value.updatedAt,
         comments,

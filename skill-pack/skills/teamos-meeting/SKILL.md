@@ -18,7 +18,7 @@ Unstructured-notes intake for TeamOS. Treats all pasted notes, transcripts, and 
    - Start with a concise summary for participants, followed by a proposed change table: **evidence → existing ID or new record type → fields before/after → owner/date (if agreed) → open question**.
    - Explicitly list items that remain conversational (no TeamOS write needed) and resolve missing authors, ambiguous people/dates, or changes to approved requirements.
 5. **Preview and commit approved rows:**
-   - Preview approved rows in one `batch --dry-run` per project (`control create|update` for governance, `workitem create|update` for execution — accounting for a Bug's automatic child Task — and `relation add` for confirmed dependencies).
+   - Preview approved rows in one `batch --dry-run` per project (`control create --kind meetings` for the meeting record and minutes, `control create|update` for governance Risks/Decisions/Deliverables linked via `--control-records` or `--meetings`, `workitem create|update` for execution — accounting for a Bug's automatic child Task — and `relation add` for confirmed dependencies).
    - If the user selects a subset, preview the revised batch again before running `--apply <token>`. Return the verified evidence-to-ID mapping and remaining unanswered questions.
 
 ## Completion Criteria

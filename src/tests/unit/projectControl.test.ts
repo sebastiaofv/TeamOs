@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import { createEmptyProjectData, validateBoardData } from '../../src/domain/board';
 import { createBoardStateSnapshot, serializeBoardDataFromObject } from '../../src/domain/serialize';
-import { ASSESSMENTS, controlRecords, deleteControlRecord, newControlRecord, parseProjectControl, removeDeletedControlLinks, riskLevel, saveControlRecord } from '../../src/domain/projectControl';
+import { ASSESSMENTS, controlPending, controlRecords, deleteControlRecord, meetingsLinkedToControlRecord, newControlRecord, parseProjectControl, removeDeletedControlLinks, riskLevel, saveControlRecord, syncControlRecordMeetings } from '../../src/domain/projectControl';
+import { mergeProject } from '../../src/domain/projectMerge';
+import { assertControlRecordFile } from '../../src/domain/projectFileSchema';
 import { planningCompletion } from '../../src/domain/planningProgress';
 import { appendTimelineEvent, ensureBoardTimelineBaseline, reconstructBoardStateFromTimeline } from '../../src/domain/timeline';
 import { applyProjectSettings } from '../../src/domain/projectData';
@@ -370,5 +372,131 @@ describe('Project Control persistence and lifecycle', () => {
         const eleven = Array.from({ length: 11 }, (_, i) => ({ ...att1, id: `att_${i}`, name: `f${i}.txt` }));
         expect(() => saveControlRecord(data, { ...updatedRisk, attachments: eleven }, 'Ana Silva')).toThrow();
         expect(() => saveControlRecord(data, { ...updatedRisk, attachments: [{ ...att1, sizeBytes: 11 * 1024 * 1024 }] }, 'Ana Silva')).toThrow();
+    });
+
+    it('supports Meetings lifecycle, date/time rules, external participants, bidirectional links, deletion cleanup, v1 format, and 3-way merge', () => {
+        const data = createEmptyProjectData('Meetings', 'MEET');
+        data.extensions.project!.members.push({ id: 'ana', name: 'Ana' }, { id: 'bruno', name: 'Bruno' });
+        data.extensions.roadmap = {
+            version: 5,
+            phases: [{ id: 'p1', title: 'Discovery', startDate: '2026-10-01', endDate: '2026-10-31' }],
+            milestones: [{ id: 'm1', title: 'Gate 1', dueDate: '2026-10-31' }],
+            sprints: []
+        };
+        data.board.tasks.push(fromPartial({
+            id: 1, type: 'task', title: 'Done work', status: 'done', archived: false, description: '',
+            assignees: ['Ana'], responsible: 'Ana', assigneeIds: ['ana'], responsibleId: 'ana',
+            tags: [], blocked: false, blockerReason: '', checklist: [], attachments: [],
+            dueDate: '', priority: null, effort: null, phaseId: 'p1', milestoneId: 'm1', sprintId: '',
+            phaseMode: 'explicit', milestoneMode: 'explicit', createdAt: data.meta.createdAt, updatedAt: data.meta.createdAt
+        }));
+        ensureBoardTimelineBaseline(data);
+
+        const risk = saveControlRecord(data, { ...newControlRecord('risks'), title: 'Vendor delay' }, 'Ana');
+        const decision = saveControlRecord(data, { ...newControlRecord('decisions'), title: 'Use v1 folder' }, 'Ana');
+        expect(risk.id).toBe('MEET-RK-1');
+        expect(decision.id).toBe('MEET-DC-2');
+
+        // Validation: held requires date; times require date and valid pair with end > start.
+        expect(() => saveControlRecord(data, { ...newControlRecord('meetings'), title: 'Held without date', status: 'held' }, 'Ana')).toThrow(/date is required/i);
+        expect(() => saveControlRecord(data, { ...newControlRecord('meetings'), title: 'Start only', date: '2026-10-15', startTime: '09:00' }, 'Ana')).toThrow(/provided together/i);
+        expect(() => saveControlRecord(data, { ...newControlRecord('meetings'), title: 'Inverted time', date: '2026-10-15', startTime: '10:00', endTime: '09:30' }, 'Ana')).toThrow(/after start time/i);
+        expect(() => saveControlRecord(data, { ...newControlRecord('meetings'), title: 'Times without date', startTime: '09:05', endTime: '09:50' }, 'Ana')).toThrow(/date is required/i);
+
+        // Create meeting sharing monotonic lastNumber, minute-precision times, external participants, links to Phase/Milestone/Risk.
+        const meeting = saveControlRecord(data, {
+            ...newControlRecord('meetings'),
+            title: 'Steering committee',
+            description: '**Agenda**: review risks',
+            minutes: '- Confirmed vendor fallback',
+            status: 'scheduled',
+            date: '2026-10-15',
+            startTime: '09:05',
+            endTime: '10:20',
+            owner: 'Ana',
+            assignees: ['Ana', 'Bruno'],
+            externalParticipants: ['Client Lead', 'client lead', '  External PM  '],
+            related: { phaseIds: ['p1'], milestoneIds: ['m1'], controlRecordIds: [risk.id] }
+        }, 'Ana');
+        expect(meeting.id).toBe('MEET-MT-3');
+        expect(meeting.dueDate).toBe('');
+        expect(meeting.externalParticipants).toEqual(['Client Lead', 'External PM']);
+        expect(controlPending(meeting)).toBe(true);
+        expect(meetingsLinkedToControlRecord(data, risk.id).map((m) => m.id)).toEqual(['MEET-MT-3']);
+
+        // Meeting links to Phases/Milestones are informative and never trigger the 99% completion gate.
+        const completion = planningCompletion(data);
+        expect(completion.group('phases', 'p1', data.board.tasks).progress.percent).toBe(100);
+        expect(completion.group('milestones', 'm1', data.board.tasks).progress.percent).toBe(100);
+
+        // External participants do not pollute project.members and do not block removing unused members.
+        expect(data.extensions.project!.members.map((m) => m.name)).toEqual(['Ana', 'Bruno']);
+
+        // Cannot link Meeting -> Meeting.
+        const secondMeeting = saveControlRecord(data, { ...newControlRecord('meetings'), title: 'Follow-up' }, 'Ana');
+        expect(secondMeeting.id).toBe('MEET-MT-4');
+        expect(() => saveControlRecord(data, {
+            ...secondMeeting,
+            related: { phaseIds: [], milestoneIds: [], controlRecordIds: [meeting.id] }
+        }, 'Ana')).toThrow(/no longer exists/);
+
+        // Bidirectional sync from the Decision side updates the Meeting's controlRecordIds.
+        expect(syncControlRecordMeetings(data, decision.id, [meeting.id], 'Bruno')).toBe(true);
+        expect(meetingsLinkedToControlRecord(data, decision.id).map((m) => m.id)).toEqual(['MEET-MT-3']);
+
+        // Held and cancelled meetings are not pending.
+        const held = saveControlRecord(data, { ...controlRecords(data).find((r) => r.id === meeting.id)!, status: 'held' }, 'Ana');
+        expect(controlPending(held)).toBe(false);
+
+        // v1 project.json serialization omits dueDate on meetings, includes meeting fields, and round-trips cleanly.
+        const file = JSON.parse(JSON.stringify(toProjectFile(data)));
+        const storedMeeting = file.projectControl.records.find((r: { id: string }) => r.id === 'MEET-MT-3');
+        expect(storedMeeting.type).toBe('meeting');
+        expect(storedMeeting).not.toHaveProperty('dueDate');
+        expect(storedMeeting).toMatchObject({
+            date: '2026-10-15',
+            startTime: '09:05',
+            endTime: '10:20',
+            minutes: '- Confirmed vendor fallback',
+            externalParticipants: ['Client Lead', 'External PM'],
+            related: { phaseIds: ['p1'], milestoneIds: ['m1'], controlRecordIds: [risk.id, decision.id] }
+        });
+        expect(() => assertControlRecordFile({ ...storedMeeting, dueDate: null })).toThrow(/dueDate, which does not apply to meeting/);
+        const storedRisk = file.projectControl.records.find((r: { id: string }) => r.id === risk.id);
+        expect(() => assertControlRecordFile({ ...storedRisk, related: { phaseIds: [], milestoneIds: [], controlRecordIds: ['MEET-MT-3'] } })).toThrow(/related\.controlRecordIds, which does not apply to risk/);
+        const restored = fromProjectFile(file);
+        validateBoardData(restored);
+        expect(controlRecords(restored).find((r) => r.id === 'MEET-MT-3')).toMatchObject({
+            kind: 'meetings',
+            date: '2026-10-15',
+            startTime: '09:05',
+            endTime: '10:20',
+            minutes: '- Confirmed vendor fallback',
+            externalParticipants: ['Client Lead', 'External PM'],
+            related: { phaseIds: ['p1'], milestoneIds: ['m1'], controlRecordIds: [risk.id, decision.id] }
+        });
+
+        // 3-way merge: concurrent delete of risk vs meeting linking to it triggers integrity conflict cleanly.
+        const base = serializeBoardDataFromObject(data);
+        const local = serializeBoardDataFromObject(data);
+        const external = serializeBoardDataFromObject(data);
+        saveControlRecord(local, { ...controlRecords(local).find((r) => r.id === 'MEET-MT-4')!, title: 'Follow-up edited', related: { phaseIds: [], milestoneIds: [], controlRecordIds: [risk.id] } }, 'Ana');
+        deleteControlRecord(external, risk.id, 'Bruno');
+        const merged = mergeProject(base, local, external);
+        expect(merged.conflicts.some((c) => c.reason === 'integrity')).toBe(true);
+
+        // Deleting a linked Risk removes the orphan link from surviving Meeting and records history.
+        deleteControlRecord(data, risk.id, 'Bruno');
+        const survivingMeeting = controlRecords(data).find((r) => r.id === 'MEET-MT-3')!;
+        expect(survivingMeeting.related.controlRecordIds).toEqual([decision.id]);
+        expect(survivingMeeting.history.at(-1)!.author).toBe('Bruno');
+        expect(survivingMeeting.history.at(-1)!.changes.related).toBeDefined();
+
+        // Deleting a linked Meeting records link removal in surviving Decision history.
+        deleteControlRecord(data, 'MEET-MT-3', 'Ana');
+        const survivingDecision = controlRecords(data).find((r) => r.id === decision.id)!;
+        expect(survivingDecision.history.at(-1)!.author).toBe('Ana');
+        expect(survivingDecision.history.at(-1)!.changes.meetings).toEqual({ before: ['MEET-MT-3'], after: [] });
+        validateBoardData(data);
     });
 });

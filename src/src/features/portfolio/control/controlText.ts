@@ -4,7 +4,8 @@ import type { ControlKind, ControlRecord } from '@/domain/projectControl';
 export const CONTROL_TEXT_FIELDS = {
     risks: ['description', 'mitigationPlan', 'contingencyPlan', 'actualImpact'],
     decisions: ['description', 'rationale'],
-    deliverables: ['description']
+    deliverables: ['description'],
+    meetings: ['description', 'minutes']
 } as const satisfies Record<ControlKind, readonly (keyof ControlRecord)[]>;
 
 export type ControlTextField = typeof CONTROL_TEXT_FIELDS[ControlKind][number];

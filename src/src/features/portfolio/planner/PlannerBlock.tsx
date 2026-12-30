@@ -20,8 +20,9 @@ export function PlannerBlock({ block, selected, dragging, handlers }: {
     handlers: PlannerBlockHandlers;
 }) {
     const { t } = useI18n();
+    const isMeeting = block.kind === 'meeting';
     const top = plannerMinutesToPx(block.startMinutes);
-    const height = plannerMinutesToPx(block.endMinutes) - top;
+    const height = Math.max(18, plannerMinutesToPx(block.endMinutes) - top);
     const compact = block.endMinutes - block.startMinutes <= PLANNER_SLOT_MINUTES;
     const style = {
         top: `${top + 1}px`,
@@ -33,11 +34,13 @@ export function PlannerBlock({ block, selected, dragging, handlers }: {
         '--planner-block-text': block.color.text
     } as CSSProperties;
     const className = ['planner-block',
+        isMeeting && 'planner-block-meeting',
         selected && 'selected', dragging && 'dragging', block.done && 'done',
-        block.archived && 'archived', !block.canEdit && 'read-only'].filter(Boolean).join(' ');
+        block.archived && 'archived', !block.canEdit && !isMeeting && 'read-only'].filter(Boolean).join(' ');
 
-    const label = compact ? `${block.title} ${block.start}–${block.end}`
-        : `${block.title} ${block.start}–${block.end} · ${formatPlannerDuration(block.endMinutes - block.startMinutes)} · ${block.boardTitle}`;
+    const durationText = formatPlannerDuration(block.rawDurationMinutes);
+    const label = compact ? `${isMeeting ? 'MT ' : ''}${block.title} ${block.start}–${block.end}`
+        : `${isMeeting ? 'MT ' : ''}${block.title} ${block.start}–${block.end} · ${durationText} · ${block.boardTitle}`;
     return <div className={`planner-block-position${dragging ? ' dragging' : ''}`} style={style}>
         <div
             className={className}
@@ -45,26 +48,31 @@ export function PlannerBlock({ block, selected, dragging, handlers }: {
             role="button"
             tabIndex={0}
             data-block-id={block.id}
+            data-block-kind={block.kind}
+            {...(block.recordId ? { 'data-meeting-id': block.recordId } : {})}
             aria-label={label}
-            aria-description={t('planner.blockLabel', { title: block.title, start: block.start, end: block.end, project: block.boardTitle })}
+            aria-description={isMeeting
+                ? t('planner.meetingBlockLabel', { id: block.displayId || '', title: block.title, start: block.start, end: block.end, project: block.boardTitle })
+                : t('planner.blockLabel', { title: block.title, start: block.start, end: block.end, project: block.boardTitle })}
             onClick={() => handlers.onSelect(block)}
-            onDoubleClick={() => handlers.onOpen(block)}
+            onDoubleClick={() => { if (!isMeeting) handlers.onOpen(block); }}
             onKeyDown={(event) => handlers.onKeyDown(event, block)}
-            onPointerDown={(event) => handlers.onGestureStart(event, block, 'move')}
+            onPointerDown={(event) => { if (!isMeeting) handlers.onGestureStart(event, block, 'move'); }}
         >
-            {block.canEdit && <span className="planner-block-handle top" aria-hidden="true" onPointerDown={(event) => handlers.onGestureStart(event, block, 'resize-start')} />}
+            {block.canEdit && !isMeeting && <span className="planner-block-handle top" aria-hidden="true" onPointerDown={(event) => handlers.onGestureStart(event, block, 'resize-start')} />}
             <span className="planner-block-title">
+                {isMeeting && <span className="planner-meeting-badge" aria-hidden="true">MT</span>}
                 {block.title}{' '}
-                {compact && <span className="planner-block-meta"> {block.start}</span>}
+                {compact && <span className="planner-block-meta"> {block.start}–{block.end}</span>}
             </span>
             {!compact && (
                 <span className="planner-block-meta">
-                    {block.start}–{block.end} · {formatPlannerDuration(block.endMinutes - block.startMinutes)} · {block.boardTitle}
+                    {block.start}–{block.end} · {durationText} · {block.boardTitle}
                 </span>
             )}
-            {block.canEdit && <span className="planner-block-handle bottom" aria-hidden="true" onPointerDown={(event) => handlers.onGestureStart(event, block, 'resize-end')} />}
+            {block.canEdit && !isMeeting && <span className="planner-block-handle bottom" aria-hidden="true" onPointerDown={(event) => handlers.onGestureStart(event, block, 'resize-end')} />}
         </div>
-        {block.canEdit && (
+        {block.canEdit && !isMeeting && (
             <button
                 className="planner-block-remove"
                 type="button"

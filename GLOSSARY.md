@@ -25,7 +25,16 @@ A **Workitem** that carries Story Points and can be allocated to a Sprint: a Use
 The time-based plan of a **Project**, composed of hierarchical Phases, Milestones, and Sprints.
 
 **Project Control**:
-Project-level governance tracking Risks, Decisions, and Deliverables linked to the **Roadmap**.
+Project-level governance tracking Risks, Decisions, Deliverables, and **Meetings** linked to the **Roadmap**.
+
+**Meeting**:
+A **Project Control** record of a scheduled, held, or cancelled discussion in one **Project**. Its agenda describes the intended discussion, and its minutes capture outcomes and action points.
+
+**External Participant**:
+A person named in a **Meeting** without a link to a **Project Member**.
+
+**Project Member**:
+A person in a **Project**'s member catalog, available for attribution and assignment.
 
 **Functional Acceptance**:
 Manual confirmation by an **Author Identity** that a completed User Story or Bug delivers its expected result.
@@ -34,7 +43,7 @@ Manual confirmation by an **Author Identity** that a completed User Story or Bug
 A **Project** member selected by the user for a working session to attribute comments, **Functional Acceptance**, and authored history.
 
 **Day Planner**:
-A personal time-blocking schedule placing **Workitems** onto daily or weekly slots without altering the **Workitem** itself.
+A personal daily or weekly schedule of time reserved for **Workitems** and timed **Meetings**. Scheduling time leaves the **Workitem** unchanged, and cancelled **Meetings** reserve no time.
 
 **Project Folder**:
 The local directory that holds a single **Project**'s state, history, and attachments.

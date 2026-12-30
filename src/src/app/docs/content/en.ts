@@ -19,7 +19,7 @@ export const DOCS_EN: DocSection[] = [
                     { kind: 'list', items: [
                         '**Plan** — break objectives into Epics, User Stories and Tasks; schedule them on the [Roadmap](plan-roadmap) and in [sprints](plan-sprints).',
                         '**Execute** — move work across the [Kanban board](wf-board), follow dependencies and blockers, and plan your own day in the [Day Planner](plan-day).',
-                        '**Track** — consult the [Table](views-table), the [Dashboard](views-dashboard) and [Project Control](views-control) for progress, risks, decisions and deliverables.',
+                        '**Track** — consult the [Table](views-table), the [Dashboard](views-dashboard) and [Project Control](views-control) for progress, risks, decisions, deliverables and meetings.',
                         '**Validate** — confirm that User Stories and Bugs deliver the expected result through [functional acceptance](wi-acceptance).'
                     ] },
                     { kind: 'h', text: 'How the data is stored' },
@@ -106,7 +106,7 @@ export const DOCS_EN: DocSection[] = [
                         ['Execute', 'Technical and Functional [Boards](wf-board)'],
                         ['Inspect progress', '[Dashboard](views-dashboard), Table → Sprints, history'],
                         ['Validate results', '[Functional acceptance](wi-acceptance) of Stories and Bugs'],
-                        ['Manage uncertainty', 'Risks, decisions and deliverables in [Project Control](views-control)']
+                        ['Manage uncertainty', 'Risks, decisions, deliverables and meetings in [Project Control](views-control)']
                     ] },
                     { kind: 'callout', tone: 'method', title: 'Agile practice', text: 'Keep iterations short (one to four weeks) and of a consistent length, so that what the team completes per sprint becomes a reliable reference for planning.' }
                 ],
@@ -656,7 +656,7 @@ export const DOCS_EN: DocSection[] = [
                         'Drag a block to move it or its edges to resize it. Select a block and press [[Delete]] to remove it.',
                         'Switch between **Day** and **Week** (Monday to Friday) and move through dates with the arrows or [[T]] for today.'
                     ] },
-                    { kind: 'p', text: 'Planner blocks are saved in each project file and recorded in the timeline. They never change the workitem itself — status, dates and sprint stay as they are.' },
+                    { kind: 'p', text: 'Planner blocks are saved in each project file and recorded in the timeline. They never change the workitem itself — status, dates and sprint stay as they are. Timed Project Control **Meetings** (except cancelled ones) appear automatically on the Day and Week schedule (including All projects) as read-only blocks clipped to 07:00–21:00 while always displaying their real time; click a meeting or press [[Enter]] to open its details. Compatible Board filters (search, responsible/organizer, participant, phase and milestone) also filter meetings, while workitem-only filters such as Sprint or priority keep meetings visible as schedule context.' },
                     { kind: 'callout', tone: 'tip', text: 'In the command palette, `plan login 14:00` puts the matching Task in today\'s plan at 14:00 for one hour.' }
                 ],
                 related: ['agile-execution', 'prod-palette']
@@ -677,7 +677,7 @@ export const DOCS_EN: DocSection[] = [
                         ['Dashboard', 'Report status, progress and activity in a period', 'One project'],
                         ['Table', 'Refine, plan sprints, review hierarchy, export CSV', 'One project'],
                         ['Roadmap', 'Plan phases, milestones and sprints over time; ALL groups active projects by phase', 'All active projects or one project'],
-                        ['Project Control', 'Manage risks, decisions and deliverables', 'One project'],
+                        ['Project Control', 'Manage risks, decisions, deliverables and meetings', 'One project'],
                         ['Calendar', 'Consult Task deadlines by month or year inside Day Planner', 'All projects or one'],
                         ['Day Planner', 'Schedule your own day or week', 'All projects or one']
                     ] },
@@ -729,27 +729,28 @@ export const DOCS_EN: DocSection[] = [
             {
                 id: 'views-control',
                 title: 'Project Control',
-                summary: 'Risks, decisions and deliverables, associated with phases and milestones.',
+                summary: 'Risks, decisions, deliverables and meetings, associated with phases and milestones.',
                 blocks: [
                     { kind: 'terms', items: [
                         ['Risk', 'Probability × impact gives the risk level (Low, Medium, High). Record mitigation and contingency plans; if it materialises, record the date and actual impact.'],
                         ['Decision', 'Proposed, Approved, Rejected, Superseded or Cancelled, with decision maker, date and rationale.'],
-                        ['Deliverable', 'Planned, In progress, Delivered, Accepted or Cancelled, with due, delivered and accepted dates and a validator.']
+                        ['Deliverable', 'Planned, In progress, Delivered, Accepted or Cancelled, with due, delivered and accepted dates and a validator.'],
+                        ['Meeting', 'Scheduled, Held or Cancelled, with optional date and minute-precision start/end time (date required when held or timed), organizer, internal and external participants, formatted Agenda/Context and Minutes/Notes, and bidirectional links to Risks, Decisions and Deliverables.']
                     ] },
-                    { kind: 'p', text: 'Records have IDs like `CHCK-RK-1`, participants, tags, attachments, comments and history, and can be associated with phases and milestones. Filter by All, Pending, Overdue or Pending acceptance.' },
+                    { kind: 'p', text: 'Records have IDs like `CHCK-RK-1` or `CHCK-MT-4`, participants, tags, attachments, comments and history, and can be associated with phases and milestones. Meetings with a date and time range appear automatically in Day Planner (Day and Week) unless cancelled.' },
                     { kind: 'list', items: [
-                        'Risks, Decisions and Deliverables keep separate subsections with the same table layout as **Table → All**. Counts and selection stay on the left; search, Filters, Columns, Export CSV, a divider and **+ New record** sit on the right.',
-                        'Open the **Filters** icon for status, responsible person, phase/milestone associations and Pending, plus the fields for each type: assessments/risk level, decision maker/date, or validator/due date/Overdue/Pending acceptance. Active filters appear as removable tags.',
+                        'Risks, Decisions, Deliverables and Meetings keep separate subsections with the same table layout as **Table → All**. Counts and selection stay on the left; search, Filters, Columns, Export CSV, a divider and **+ New record** sit on the right. Meetings default to ID, Title, Status, Organizer, Date and Related sorted by Date descending, with Time and Participants available in Columns.',
+                        'Open the **Filters** icon for status, responsible/organizer, associations and Pending, plus the fields for each type: assessments/risk level, decision maker/date, validator/due date/Overdue/Pending acceptance, or participant/date for meetings. Active filters appear as removable tags.',
                         'Select rows or the current page, clear selection, sort by any visible column and use 25, 50 or 100 rows per page. Click a row, ID or title to open its existing detail dialog.',
-                        'Use the formatting toolbar to edit and preview the **Description**, the **Rationale** for decisions and all three risk **Response** fields. Search includes these fields. Enable them in **Columns** to view and export their text without formatting marks.',
-                        'In a writable project, use the **⋯** menu in a record dialog to delete a Risk, Decision or Deliverable after confirmation. Associated phases and milestones are preserved, pending deliverable acceptance gates are removed, deleted ID numbers are not reused, and history/comments remain available in the project timeline.',
+                        'Use the formatting toolbar to edit and preview the **Description** (**Agenda / Context** on meetings), **Minutes / Notes** on meetings, the **Rationale** for decisions and all three risk **Response** fields. Search includes these fields. Enable them in **Columns** to view and export their text without formatting marks.',
+                        'In a writable project, use the **⋯** menu in a record dialog to delete a Risk, Decision, Deliverable or Meeting after confirmation. Associated phases, milestones and linked control records are preserved, affected reciprocal links are removed and recorded in surviving records’ history, pending deliverable acceptance gates are removed, deleted ID numbers are not reused, and history/comments remain available in the project timeline.',
                         'The **Columns** icon shows, hides, reorders or resets columns. ID and title are required. Visible and Hidden lists support eye/+ controls, drag handles and up/down arrows. Preferences are saved locally per project and subsection, independently of workitem-table columns. Status cells show only the item status.',
                         '**Export CSV** asks for comma or semicolon and exports all filtered/sorted records in the visible column order, including other pages. Read-only and historical views retain consultation and export; **+** is disabled.'
                     ] },
-                    { kind: 'callout', tone: 'rule', title: 'App rule', text: 'Deliverables awaiting acceptance keep the progress of their phases and milestones below 100%.' },
-                    { kind: 'callout', tone: 'method', title: 'Agile practice', text: 'Review open risks in sprint planning, and record important decisions — including retrospective agreements — as Decisions.' }
+                    { kind: 'callout', tone: 'rule', title: 'App rule', text: 'Deliverables awaiting acceptance keep the progress of their phases and milestones below 100%. Meeting links to phases and milestones are informative and never block completion.' },
+                    { kind: 'callout', tone: 'method', title: 'Agile practice', text: 'Review open risks in sprint planning, capture key discussions and action points in Meetings, and link resulting Risks, Decisions and Deliverables directly.' }
                 ],
-                related: ['views-dashboard', 'plan-roadmap', 'agile-review']
+                related: ['views-dashboard', 'plan-roadmap', 'plan-day', 'agile-review']
             },
             {
                 id: 'views-filters',

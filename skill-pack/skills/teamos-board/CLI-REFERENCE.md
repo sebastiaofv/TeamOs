@@ -82,13 +82,13 @@ node .agents/skills/teamos-board/scripts/teamos-cli.mjs batch \
 
 ### Project Control, Day Planner & Reports
 
-- `control list [--all] [--kind risks|decisions|deliverables] [--status <status>] [--pending]`
-- `control get <id>` — Full record with comments, history, and attachment disk paths
-- `control create --kind <risks|decisions|deliverables> --title <title> --author <member> [--description] [--status] [--owner] [--assignees] [--tags] [--due] [--phases] [--milestones] [--probability|--impact|--mitigation|--contingency|--materialized-date|--actual-impact] [--decision-maker|--decision-date|--rationale] [--validator|--delivered-date|--accepted-date] [--json ...]`
+- `control list [--all] [--kind risks|decisions|deliverables|meetings] [--status <status>] [--pending]`
+- `control get <id>` — Full record with comments, history, linked meetings (on Risks/Decisions/Deliverables), and attachment disk paths
+- `control create --kind <risks|decisions|deliverables|meetings> --title <title> --author <member> [--description] [--status] [--owner] [--assignees] [--tags] [--due] [--phases] [--milestones] [--meetings] [--probability|--impact|--mitigation|--contingency|--materialized-date|--actual-impact] [--decision-maker|--decision-date|--rationale] [--validator|--delivered-date|--accepted-date] [--date|--start-time|--end-time|--minutes|--external-participants|--control-records] [--json ...]`
 - `control update <id> --author <member> [same fields] [--json ...]` (`--confirm-accept` when setting a Deliverable `accepted`)
-- `control delete <id> --author <member>` (`--confirm-delete` at apply)
+- `control delete <id> --author <member>` (`--confirm-delete` at apply; cleans affected reciprocal meeting links and records the change in surviving records' history)
 - `control comment <id> --text <text> --author <member>`
-- `planner list [--all] [--date YYYY-MM-DD] [--week YYYY-MM-DD] [--responsible <name>] [--assignee <name>] [--with-deadlines]`
+- `planner list [--all] [--date YYYY-MM-DD] [--week YYYY-MM-DD] [--responsible <name>] [--assignee <name>] [--with-deadlines]` (returns scheduled Task `blocks` and non-cancelled timed `meetings`)
 - `planner set --task <task-ref> --start HH:MM --end HH:MM [--date YYYY-MM-DD] [--id <blockId>]` (Tasks only, 15-min grid, `07:00–21:00`)
 - `planner clear --id <blockId> | --date YYYY-MM-DD` (`--confirm-delete` at apply)
 - `report overview [--all] [--phase <ref>] [--as-of YYYY-MM-DD]`

@@ -6,7 +6,7 @@ import { setBoardColumnVisibility } from '@/domain/boardView';
 import { CommentError } from '@/domain/commentImages';
 import { buildComment, getComments, validateCommentInput, type CommentInput } from '@/domain/comments';
 import { allPermanentRelations, assertPermanentGraph, referenceFor, relationPairKey } from '@/domain/permanentRelations';
-import { controlRecords, deleteControlRecord, parseProjectControl, saveControlRecord, type ControlRecord } from '@/domain/projectControl';
+import { controlRecords, deleteControlRecord, meetingsLinkedToControlRecord, parseProjectControl, saveControlRecord, syncControlRecordMeetings, type ControlRecord } from '@/domain/projectControl';
 import { isValidProjectAcronym, ProjectDataError } from '@/domain/projectData';
 import { parsePullRequestLinks, PullRequestLinkError } from '@/domain/pullRequests';
 import { areSerializableValuesEqual, cloneSerializable } from '@/domain/serializable';
@@ -201,7 +201,7 @@ export function createWorkitemExtensionActions(
     }
 
     // --- Project Control ---
-    async function saveProjectControl(boardId: string, input: ControlRecord, author: string, onApplied?: (record: ControlRecord) => void, acronym?: string) {
+    async function saveProjectControl(boardId: string, input: ControlRecord, author: string, onApplied?: (record: ControlRecord) => void, acronym?: string, linkedMeetingIds?: readonly string[]) {
         author = projectActor(boardId)?.name || author;
         let savedRecord: ControlRecord | undefined;
         let unchanged = false;
@@ -214,8 +214,11 @@ export function createWorkitemExtensionActions(
                 data.extensions.project.acronym = normalized;
             }
             const saved = saveControlRecord(data, input, author);
-            savedRecord = saved;
-            if (saved === before) { unchanged = true; return false; }
+            const meetingsChanged = saved.kind !== 'meetings' && linkedMeetingIds !== undefined
+                ? syncControlRecordMeetings(data, saved.id, linkedMeetingIds, author)
+                : false;
+            savedRecord = controlRecords(data).find((record) => record.id === saved.id) || saved;
+            if (saved === before && !meetingsChanged) { unchanged = true; return false; }
             appendTimelineEvent(data, {
                 kind: 'board.control.updated', entityType: 'board', entityId: saved.id,
                 summary: `Project Control: ${saved.id} · ${saved.title}`,
@@ -229,7 +232,8 @@ export function createWorkitemExtensionActions(
 
     async function deleteProjectControl(boardId: string, recordId: string, options: { onApplied?: () => void } = {}): Promise<boolean> {
         const boardRecord = getBoardRecord(boardId);
-        const record = controlRecords(boardRecord?.data).find((item) => item.id === recordId);
+        const allRecords = controlRecords(boardRecord?.data);
+        const record = allRecords.find((item) => item.id === recordId);
         if (!boardRecord || !record) return false;
         if (!canUsePortfolioTaskMutations(boardId)) {
             notifyPortfolioMutationUnavailable(boardId);
@@ -238,15 +242,22 @@ export function createWorkitemExtensionActions(
         const typeLabel = translateCurrent(`control.type.${record.kind}`);
         const title = String(record.title || '').trim() || record.id;
         const roadmap = boardRecord.data.extensions.roadmap;
+        const linkedControlNames = record.kind === 'meetings'
+            ? (record.related.controlRecordIds || []).map((id) => {
+                const target = allRecords.find((item) => item.id === id);
+                return target ? `${target.id} · ${target.title}` : id;
+            })
+            : meetingsLinkedToControlRecord(boardRecord.data, record.id).map((meeting) => `${meeting.id} · ${meeting.title}`);
         const relatedNames = [
             ...record.related.phaseIds.map((id) => roadmap?.phases.find((phase) => phase.id === id)?.title || id),
-            ...record.related.milestoneIds.map((id) => roadmap?.milestones.find((milestone) => milestone.id === id)?.title || id)
+            ...record.related.milestoneIds.map((id) => roadmap?.milestones.find((milestone) => milestone.id === id)?.title || id),
+            ...linkedControlNames
         ];
         const impactParts: string[] = [];
         if (relatedNames.length) {
             impactParts.push(translateCurrent('control.deleteImpactRelated', { items: relatedNames.join(', ') }));
         }
-        if (record.kind === 'deliverables' && record.status !== 'accepted' && relatedNames.length) {
+        if (record.kind === 'deliverables' && record.status !== 'accepted' && (record.related.phaseIds.length || record.related.milestoneIds.length)) {
             impactParts.push(translateCurrent('control.deleteImpactGate'));
         }
         const impact = impactParts.length ? `\n\n${impactParts.join('\n\n')}` : '';
@@ -262,7 +273,7 @@ export function createWorkitemExtensionActions(
 
         const author = projectActor(boardId)?.name;
         return runPortfolioBoardMutation(boardId, (data) => {
-            const removed = deleteControlRecord(data, recordId);
+            const removed = deleteControlRecord(data, recordId, author || 'System');
             appendTimelineEvent(data, {
                 kind: 'board.control.deleted',
                 entityType: 'board',

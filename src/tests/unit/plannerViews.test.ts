@@ -1,6 +1,7 @@
 import { fromAny, fromPartial } from '@total-typescript/shoehorn';
 import { describe, expect, it } from 'vitest';
 import { createEmptyProjectData } from '../../src/domain/board';
+import { newControlRecord, saveControlRecord } from '../../src/domain/projectControl';
 import { createAppStore } from '../../src/features/portfolio/state/store';
 import { buildPortfolioPlannerViewModel } from '../../src/features/portfolio/queries/portfolioPlannerViews';
 import { DEFAULT_PORTFOLIO_FILTERS } from '../../src/domain/portfolioFilters';
@@ -116,5 +117,120 @@ describe('buildPortfolioPlannerViewModel', () => {
     expect(model.days[0].blocks.map((block) => block.taskId)).toEqual([1]);
     expect(model.trayGroups[0].items.map((item) => item.taskId)).toEqual([1]);
     expect(model.plannedMinutes).toBe(60);
+  });
+
+  it('projects timed scheduled/held meetings into Day and Week views (including All projects), clips 07:00–21:00 while preserving real times, and applies Q11/Q18/Q19 rules', () => {
+    const a = board('a', 'Alpha', [
+      task(1, 'Morning work', 'doing', { priority: 'high', sprintId: 's1', responsible: 'Ana', assignees: ['Ana'] })
+    ], [
+      { id: 't1', taskId: 1, date: TODAY, start: '07:30', end: '08:00' }
+    ]);
+    a.data.extensions.project!.acronym = 'ALPH';
+    a.data.extensions.project!.members.push({ id: 'ana', name: 'Ana' }, { id: 'bruno', name: 'Bruno' });
+    a.data.extensions.roadmap = {
+      version: 5,
+      phases: [{ id: 'p1', title: 'Build', startDate: '2026-09-01', endDate: '2026-09-30' }],
+      milestones: [{ id: 'm1', title: 'M1', dueDate: '2026-09-30' }],
+      sprints: [{ id: 's1', title: 'Sprint 1', startDate: '2026-09-21', endDate: '2026-09-25' }]
+    };
+
+    // Q19 case: meeting 06:30–08:00 clipped to 07:00–08:00 (60m) + task 07:30–08:00 (30m) = 90m planned!
+    saveControlRecord(a.data, {
+      ...newControlRecord('meetings'),
+      title: 'Early sync',
+      status: 'scheduled',
+      date: TODAY,
+      startTime: '06:30',
+      endTime: '08:00',
+      owner: 'Bruno',
+      assignees: ['Bruno'],
+      related: { phaseIds: ['p1'], milestoneIds: ['m1'], controlRecordIds: [] }
+    }, 'Bruno');
+
+    // Out-of-window meeting (05:00–06:30): omitted from grid and adds 0 minutes.
+    saveControlRecord(a.data, {
+      ...newControlRecord('meetings'),
+      title: 'Dawn call',
+      status: 'scheduled',
+      date: TODAY,
+      startTime: '05:00',
+      endTime: '06:30',
+      owner: 'Ana',
+      assignees: ['Ana']
+    }, 'Ana');
+
+    // Cancelled meeting: hidden from Day Planner.
+    saveControlRecord(a.data, {
+      ...newControlRecord('meetings'),
+      title: 'Cancelled review',
+      status: 'cancelled',
+      date: TODAY,
+      startTime: '11:00',
+      endTime: '12:00',
+      owner: 'Ana',
+      assignees: ['Ana']
+    }, 'Ana');
+
+    const b = board('b', 'Bravo', []);
+    b.data.extensions.project!.acronym = 'BRAV';
+    b.data.extensions.project!.members.push({ id: 'ana', name: 'Ana' });
+    // Held meeting with minute-precision time on another project in All projects view.
+    saveControlRecord(b.data, {
+      ...newControlRecord('meetings'),
+      title: 'Client demo',
+      status: 'held',
+      date: TODAY,
+      startTime: '10:05',
+      endTime: '10:50',
+      owner: 'Ana',
+      assignees: ['Ana']
+    }, 'Ana');
+
+    // Unfiltered All Projects view: Q19 (60m clipped + 30m task = 90m) + 45m held meeting = 135m.
+    const allModel = buildPortfolioPlannerViewModel(state([a, b]), { today: TODAY, trayStatuses: ACTIVE });
+    const blocks = allModel.days[0].blocks;
+    const early = blocks.find((block) => block.title === 'Early sync')!;
+    const demo = blocks.find((block) => block.title === 'Client demo')!;
+    expect(blocks.some((block) => block.title === 'Dawn call')).toBe(false);
+    expect(blocks.some((block) => block.title === 'Cancelled review')).toBe(false);
+    expect(early).toMatchObject({
+      kind: 'meeting',
+      recordId: 'ALPH-MT-1',
+      start: '06:30',
+      end: '08:00',
+      startMinutes: 7 * 60,
+      endMinutes: 8 * 60,
+      rawDurationMinutes: 90,
+      done: false,
+      canEdit: false,
+      columns: 2
+    });
+    expect(demo).toMatchObject({
+      kind: 'meeting',
+      recordId: 'BRAV-MT-1',
+      boardTitle: 'Bravo',
+      start: '10:05',
+      end: '10:50',
+      startMinutes: 10 * 60 + 5,
+      endMinutes: 10 * 60 + 50,
+      rawDurationMinutes: 45,
+      done: true,
+      canEdit: false
+    });
+    expect(allModel.plannedMinutes).toBe(60 + 30 + 45);
+
+    // Q18: Filtering by participant Ana hides Bruno's Early sync and stops counting its 60m.
+    const anaModel = buildPortfolioPlannerViewModel(state([a, b], {
+      portfolioFilters: { ...DEFAULT_PORTFOLIO_FILTERS, assignee: 'Ana' }
+    }), { today: TODAY, trayStatuses: ACTIVE });
+    expect(anaModel.days[0].blocks.map((block) => block.title)).toEqual(['Morning work', 'Client demo']);
+    expect(anaModel.plannedMinutes).toBe(30 + 45);
+
+    // Q11: Workitem-exclusive filters (Sprint, Priority) keep Meetings visible as schedule context.
+    const sprintModel = buildPortfolioPlannerViewModel(state([a, b], {
+      portfolioFilters: { ...DEFAULT_PORTFOLIO_FILTERS, sprintId: 's1', priority: 'low' }
+    }), { today: TODAY, trayStatuses: ACTIVE });
+    expect(sprintModel.days[0].blocks.map((block) => block.title)).toEqual(['Early sync', 'Client demo']);
+    expect(sprintModel.plannedMinutes).toBe(60 + 45);
   });
 });

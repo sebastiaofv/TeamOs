@@ -9,10 +9,13 @@ import {
     controlPending,
     controlRecords,
     deleteControlRecord,
+    meetingsLinkedToControlRecord,
     newControlRecord,
+    normalizeExternalParticipants,
     parseProjectControl,
     riskLevel,
     saveControlRecord,
+    syncControlRecordMeetings,
     type Assessment,
     type ControlKind,
     type ControlRecord
@@ -50,7 +53,8 @@ function normalizeKind(raw: string | undefined): ControlKind {
     if (value === 'risk' || value === 'risks') return 'risks';
     if (value === 'decision' || value === 'decisions') return 'decisions';
     if (value === 'deliverable' || value === 'deliverables') return 'deliverables';
-    throw new CliError('INVALID_INPUT', `Invalid --kind "${raw}". Valid: risks, decisions, deliverables.`);
+    if (value === 'meeting' || value === 'meetings') return 'meetings';
+    throw new CliError('INVALID_INPUT', `Invalid --kind "${raw}". Valid: risks, decisions, deliverables, meetings.`);
 }
 
 function formatControlSummary(record: ControlRecord) {
@@ -62,8 +66,17 @@ function formatControlSummary(record: ControlRecord) {
         pending: controlPending(record),
         owner: record.owner || null,
         assignees: record.assignees,
+        ...(record.kind === 'meetings' ? {
+            externalParticipants: record.externalParticipants || []
+        } : {}),
         tags: record.tags,
-        dueDate: record.dueDate || null,
+        ...(record.kind === 'meetings' ? {
+            date: record.date || null,
+            startTime: record.startTime || null,
+            endTime: record.endTime || null
+        } : {
+            dueDate: record.dueDate || null
+        }),
         related: record.related,
         ...(record.kind === 'risks' ? {
             probability: record.probability,
@@ -109,11 +122,31 @@ function formatControlDetail(loaded: LoadedProject, record: ControlRecord) {
         ...(record.kind === 'decisions' ? {
             rationale: record.rationale
         } : {}),
+        ...(record.kind === 'meetings' ? {
+            minutes: record.minutes
+        } : {
+            linkedMeetings: meetingsLinkedToControlRecord(loaded.data, record.id).map((meeting) => ({
+                id: meeting.id,
+                title: meeting.title,
+                status: meeting.status,
+                date: meeting.date || null,
+                startTime: meeting.startTime || null,
+                endTime: meeting.endTime || null
+            }))
+        }),
         attachments,
         comments: record.comments.map((c) => ({ id: c.id, at: c.at, author: c.author.name, text: c.text })),
         history: record.history,
         createdAt: record.createdAt
     };
+}
+
+function resolveControlRef(draft: LoadedProject['data'], raw: string, expectedMeeting: boolean): ControlRecord {
+    const target = controlRecords(draft).find((item) => item.id.toLowerCase() === raw.trim().toLowerCase());
+    if (!target || (expectedMeeting ? target.kind !== 'meetings' : target.kind === 'meetings')) {
+        throw new CliError('CONTROL_NOT_FOUND', `Related Project Control record "${raw}" not found.`);
+    }
+    return target;
 }
 
 function applyControlFields(
@@ -122,7 +155,7 @@ function applyControlFields(
     record: ControlRecord,
     flags: ParsedArgs['flags'],
     payload: Record<string, unknown>
-): void {
+): { linkedMeetingIds?: string[] } {
     const str = (flag: string, key: string) => getStringFlag(flags, flag) ?? (typeof payload[key] === 'string' ? String(payload[key]) : undefined);
 
     const title = str('title', 'title');
@@ -167,7 +200,10 @@ function applyControlFields(
     }
 
     const dueDate = str('due', 'dueDate');
-    if (dueDate !== undefined) record.dueDate = dueDate === 'none' ? '' : dueDate;
+    if (dueDate !== undefined) {
+        if (record.kind === 'meetings') throw new CliError('INVALID_INPUT', 'Meetings use --date, not --due.');
+        record.dueDate = dueDate === 'none' ? '' : dueDate;
+    }
 
     const phasesInput = getListFlag(flags, 'phases') ?? (Array.isArray(payload.phaseIds) ? payload.phaseIds.map(String) : undefined);
     if (phasesInput !== undefined) {
@@ -176,6 +212,13 @@ function applyControlFields(
     const milestonesInput = getListFlag(flags, 'milestones') ?? (Array.isArray(payload.milestoneIds) ? payload.milestoneIds.map(String) : undefined);
     if (milestonesInput !== undefined) {
         record.related.milestoneIds = [...new Set(milestonesInput.map((ref) => resolveMilestone(draft, ref).id))];
+    }
+
+    let linkedMeetingIds: string[] | undefined;
+    const meetingsInput = getListFlag(flags, 'meetings') ?? (Array.isArray(payload.meetingIds) ? payload.meetingIds.map(String) : undefined);
+    if (meetingsInput !== undefined) {
+        if (record.kind === 'meetings') throw new CliError('INVALID_INPUT', 'Meetings cannot link to other Meetings.');
+        linkedMeetingIds = [...new Set(meetingsInput.filter((ref) => ref && ref !== 'none').map((ref) => resolveControlRef(draft, ref, true).id))];
     }
 
     if (record.kind === 'risks') {
@@ -211,8 +254,26 @@ function applyControlFields(
         if (deliveredDate !== undefined) record.deliveredDate = deliveredDate === 'none' ? '' : deliveredDate;
         const acceptedDate = str('accepted-date', 'acceptedDate');
         if (acceptedDate !== undefined) record.acceptedDate = acceptedDate === 'none' ? '' : acceptedDate;
+    } else if (record.kind === 'meetings') {
+        const date = str('date', 'date');
+        if (date !== undefined) record.date = date === 'none' ? '' : date;
+        const startTime = str('start-time', 'startTime');
+        if (startTime !== undefined) record.startTime = startTime === 'none' ? '' : startTime;
+        const endTime = str('end-time', 'endTime');
+        if (endTime !== undefined) record.endTime = endTime === 'none' ? '' : endTime;
+        const minutes = str('minutes', 'minutes');
+        if (minutes !== undefined) record.minutes = minutes;
+        const externalsInput = getListFlag(flags, 'external-participants') ?? (Array.isArray(payload.externalParticipants) ? payload.externalParticipants.map(String) : undefined);
+        if (externalsInput !== undefined) {
+            record.externalParticipants = normalizeExternalParticipants(externalsInput.filter((entry) => entry !== 'none'));
+        }
+        const controlRecordsInput = getListFlag(flags, 'control-records') ?? (Array.isArray(payload.controlRecordIds) ? payload.controlRecordIds.map(String) : undefined);
+        if (controlRecordsInput !== undefined) {
+            record.related.controlRecordIds = [...new Set(controlRecordsInput.filter((ref) => ref && ref !== 'none').map((ref) => resolveControlRef(draft, ref, false).id))];
+        }
     }
     void loaded;
+    return { linkedMeetingIds };
 }
 
 export function runControlCommand(subcommand: string, args: ParsedArgs) {
@@ -269,9 +330,12 @@ export function runControlCommand(subcommand: string, args: ParsedArgs) {
         return commitMutation(loaded, (draft) => {
             const author = resolveAuthor(draft, args.flags);
             const record = newControlRecord(kind);
-            applyControlFields(loaded, draft, record, args.flags, payload);
+            const { linkedMeetingIds } = applyControlFields(loaded, draft, record, args.flags, payload);
             if (!record.title.trim()) throw new CliError('INVALID_INPUT', 'control create requires --title <title>.');
             const saved = saveControlRecord(draft, record, author.name);
+            if (saved.kind !== 'meetings' && linkedMeetingIds !== undefined) {
+                syncControlRecordMeetings(draft, saved.id, linkedMeetingIds, author.name);
+            }
             return {
                 result: { record: formatControlSummary(saved) },
                 events: [{
@@ -299,9 +363,12 @@ export function runControlCommand(subcommand: string, args: ParsedArgs) {
             const before = controlRecords(draft).find((r) => r.id.toLowerCase() === id.trim().toLowerCase());
             if (!before) throw new CliError('CONTROL_NOT_FOUND', `Project Control record "${id}" not found.`);
             const next = structuredClone(before);
-            applyControlFields(loaded, draft, next, args.flags, payload);
+            const { linkedMeetingIds } = applyControlFields(loaded, draft, next, args.flags, payload);
             const saved = saveControlRecord(draft, next, author.name);
-            if (saved === before) return { unchanged: true, result: { record: formatControlSummary(saved) }, events: [] };
+            const meetingsChanged = saved.kind !== 'meetings' && linkedMeetingIds !== undefined
+                ? syncControlRecordMeetings(draft, saved.id, linkedMeetingIds, author.name)
+                : false;
+            if (saved === before && !meetingsChanged) return { unchanged: true, result: { record: formatControlSummary(saved) }, events: [] };
             return {
                 result: { record: formatControlSummary(saved) },
                 events: [{
@@ -327,7 +394,7 @@ export function runControlCommand(subcommand: string, args: ParsedArgs) {
             const author = resolveAuthor(draft, args.flags).name;
             const existing = controlRecords(draft).find((r) => r.id.toLowerCase() === id.trim().toLowerCase());
             if (!existing) throw new CliError('CONTROL_NOT_FOUND', `Project Control record "${id}" not found.`);
-            const removed = deleteControlRecord(draft, existing.id);
+            const removed = deleteControlRecord(draft, existing.id, author);
             return {
                 result: { deleted: { id: removed.id, kind: removed.kind, title: removed.title } },
                 events: [{

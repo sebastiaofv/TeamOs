@@ -17,15 +17,21 @@ export const PLANNER_DEFAULT_BLOCK_MINUTES = 15;
 export type PlannerBlockTimes = Pick<DayPlanBlock, 'date' | 'start' | 'end'>;
 export type PlannerGestureMode = 'move' | 'resize-start' | 'resize-end';
 
-// Minutes for an on-grid "HH:MM" inside the planner window, otherwise null.
-export function parsePlannerTime(value: unknown): number | null {
+// Minutes since midnight for any valid 24-hour "HH:MM" clock time, otherwise null.
+export function parseClockMinutes(value: unknown): number | null {
     if (typeof value !== 'string') return null;
     const match = /^(\d{2}):(\d{2})$/.exec(value);
     if (!match) return null;
     const hours = Number(match[1]);
     const minutes = Number(match[2]);
     if (hours > 23 || minutes > 59) return null;
-    const total = hours * 60 + minutes;
+    return hours * 60 + minutes;
+}
+
+// Minutes for an on-grid "HH:MM" inside the planner window, otherwise null.
+export function parsePlannerTime(value: unknown): number | null {
+    const total = parseClockMinutes(value);
+    if (total === null) return null;
     if (total % PLANNER_SLOT_MINUTES !== 0) return null;
     if (total < PLANNER_DAY_START || total > PLANNER_DAY_END) return null;
     return total;
@@ -160,9 +166,11 @@ export type PlannerLayoutSlot = { column: number; columns: number };
 // Calendar-style packing: blocks that overlap (directly or through a chain)
 // form a group; each takes the first free column, and every block in a group
 // shares that group's column count.
-export function layoutPlannerBlocks(blocks: readonly { id: string; start: string; end: string }[]): Map<string, PlannerLayoutSlot> {
-    const sorted = [...blocks].sort((a, b) => plannerMinutes(a.start) - plannerMinutes(b.start)
-        || plannerMinutes(b.end) - plannerMinutes(a.end)
+export function layoutPlannerBlocks(blocks: readonly { id: string; start: string; end: string; startMinutes?: number; endMinutes?: number }[]): Map<string, PlannerLayoutSlot> {
+    const startOf = (block: { start: string; startMinutes?: number }) => block.startMinutes ?? parseClockMinutes(block.start) ?? PLANNER_DAY_START;
+    const endOf = (block: { end: string; endMinutes?: number }) => block.endMinutes ?? parseClockMinutes(block.end) ?? PLANNER_DAY_START;
+    const sorted = [...blocks].sort((a, b) => startOf(a) - startOf(b)
+        || endOf(b) - endOf(a)
         || a.id.localeCompare(b.id));
     const layout = new Map<string, PlannerLayoutSlot>();
     let group: { id: string; column: number }[] = [];
@@ -174,8 +182,8 @@ export function layoutPlannerBlocks(blocks: readonly { id: string; start: string
         columnEnds = [];
     };
     sorted.forEach((block) => {
-        const start = plannerMinutes(block.start);
-        const end = plannerMinutes(block.end);
+        const start = startOf(block);
+        const end = endOf(block);
         if (start >= groupEnd) {
             flush();
             groupEnd = -Infinity;

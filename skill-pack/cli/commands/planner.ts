@@ -7,6 +7,7 @@ import {
     getPlannerWeekDates,
     normalizeDayPlannerBlock
 } from '@/domain/dayPlanner';
+import { controlRecords } from '@/domain/projectControl';
 import { parseRoadmapIsoDate } from '@/domain/roadmap';
 import { workitemLabel } from '@/domain/taskIdentity';
 import { todayLocalIsoDate } from '@/domain/util';
@@ -107,9 +108,37 @@ export function runPlannerCommand(subcommand: string, args: ParsedArgs) {
             }).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.displayId.localeCompare(b.displayId));
         }
 
+        const meetings = targets.flatMap((loaded) => {
+            const project = loaded.data.extensions.project?.acronym || loaded.folder;
+            return controlRecords(loaded.data)
+                .filter((record) => {
+                    if (record.kind !== 'meetings' || record.status === 'cancelled') return false;
+                    if (!record.date || !record.startTime || !record.endTime) return false;
+                    if (dateFilter && record.date !== dateFilter) return false;
+                    if (weekDates && !weekDates.has(record.date)) return false;
+                    if (responsibleFilter && (record.owner || '').toLowerCase() !== responsibleFilter) return false;
+                    if (assigneeFilter && !(record.assignees || []).some((a) => a.toLowerCase() === assigneeFilter)) return false;
+                    return true;
+                })
+                .map((record) => ({
+                    project,
+                    projectFolder: loaded.folder,
+                    id: record.id,
+                    title: record.title,
+                    status: record.status,
+                    date: record.date,
+                    startTime: record.startTime,
+                    endTime: record.endTime,
+                    organizer: record.owner || null,
+                    assignees: record.assignees,
+                    externalParticipants: record.externalParticipants || []
+                }));
+        }).sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime) || a.id.localeCompare(b.id));
+
         return {
             total: blocks.length,
             blocks,
+            meetings,
             ...(deadlines !== undefined ? { deadlines } : {}),
             errors
         };

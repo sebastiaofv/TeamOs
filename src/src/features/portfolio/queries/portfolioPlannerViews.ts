@@ -6,15 +6,19 @@ import type { BoardData, Effort, Priority, ProjectColor, Task, TaskStatus, Workf
 import type { BoardRecord, PlannerMode } from '@/features/portfolio/types';
 import { createPortfolioProjectColor } from '@/domain/board';
 import {
+    PLANNER_DAY_END,
+    PLANNER_DAY_START,
     PLANNER_WORK_END,
     PLANNER_WORK_START,
     getDayPlannerBlocks,
     getPlannerWeekDates,
     layoutPlannerBlocks,
+    parseClockMinutes,
     plannerMinutes
 } from '@/domain/dayPlanner';
+import { controlRecords } from '@/domain/projectControl';
 import { statusCategory } from '@/domain/workflow';
-import { DEFAULT_PORTFOLIO_FILTERS, taskMatchesPortfolioFilters } from '@/domain/portfolioFilters';
+import { DEFAULT_PORTFOLIO_FILTERS, meetingMatchesPortfolioFilters, taskMatchesPortfolioFilters } from '@/domain/portfolioFilters';
 import type { SelectorState } from './portfolioRowViews';
 import { isBoardWritableForIdentity } from '@/features/portfolio/projects/projectIdentityModel';
 import { getSelectedPortfolioTimelineView, isBoardInHistoricalPreview } from './portfolioTimelineViews';
@@ -34,6 +38,8 @@ export type PlannerTrayItem = {
 export type PlannerTrayGroup = { boardId: string; boardTitle: string; color: ProjectColor; items: PlannerTrayItem[] };
 export type PlannerBlockView = {
     id: string;
+    kind: 'task' | 'meeting';
+    recordId?: string;
     boardId: string;
     boardTitle: string;
     taskId: number;
@@ -44,6 +50,7 @@ export type PlannerBlockView = {
     end: string;
     startMinutes: number;
     endMinutes: number;
+    rawDurationMinutes: number;
     color: ProjectColor;
     done: boolean;
     archived: boolean;
@@ -75,19 +82,24 @@ function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<
     );
     return boards.flatMap((board) => {
         const data = previewData(board);
+        const filters = { ...DEFAULT_PORTFOLIO_FILTERS, ...state?.portfolioFilters };
         const tasks = new Map<number, Task>(data.board.tasks.map((task) => [Number(task.id), task]));
         const canEdit = isBoardWritableForIdentity(board, state?.projectIdentityByBoardId) && !isBoardInHistoricalPreview(state, board.id);
-        return getDayPlannerBlocks(data).flatMap((block) => {
+        const taskBlocks: PlannerBlockView[] = getDayPlannerBlocks(data).flatMap((block) => {
             const task = tasks.get(block.taskId);
             if (!task || workitemType(task) !== 'task' || !dates.has(block.date)
-                || (!ignoreBoardFilters && !taskMatchesPortfolioFilters(task, { ...DEFAULT_PORTFOLIO_FILTERS, ...state?.portfolioFilters }, data))) return [];
+                || (!ignoreBoardFilters && !taskMatchesPortfolioFilters(task, filters, data))) return [];
+            const startMinutes = plannerMinutes(block.start);
+            const endMinutes = plannerMinutes(block.end);
             return [{
                 ...block,
+                kind: 'task' as const,
                 boardId: board.id,
                 boardTitle: boardTitle(board),
                 title: task.title,
-                startMinutes: plannerMinutes(block.start),
-                endMinutes: plannerMinutes(block.end),
+                startMinutes,
+                endMinutes,
+                rawDurationMinutes: endMinutes - startMinutes,
                 color: boardColor(board),
                 done: statusCategory(task.status, data, task) === 'completed',
                 archived: false,
@@ -96,6 +108,40 @@ function buildDayBlocks(state: SelectorState, boards: BoardRecord[], dates: Set<
                 columns: 1
             }];
         });
+        const meetingBlocks: PlannerBlockView[] = controlRecords(data).flatMap((record) => {
+            if (record.kind !== 'meetings' || record.status === 'cancelled' || !record.date || !dates.has(record.date)) return [];
+            if (!record.startTime || !record.endTime) return [];
+            const rawStart = parseClockMinutes(record.startTime);
+            const rawEnd = parseClockMinutes(record.endTime);
+            if (rawStart === null || rawEnd === null || rawEnd <= rawStart) return [];
+            const startMinutes = Math.max(PLANNER_DAY_START, rawStart);
+            const endMinutes = Math.min(PLANNER_DAY_END, rawEnd);
+            if (endMinutes <= startMinutes) return [];
+            if (!ignoreBoardFilters && !meetingMatchesPortfolioFilters(record, filters, data)) return [];
+            return [{
+                id: `meeting:${board.id}:${record.id}`,
+                kind: 'meeting' as const,
+                recordId: record.id,
+                boardId: board.id,
+                boardTitle: boardTitle(board),
+                taskId: 0,
+                displayId: record.id,
+                title: record.title,
+                date: record.date,
+                start: record.startTime,
+                end: record.endTime,
+                startMinutes,
+                endMinutes,
+                rawDurationMinutes: rawEnd - rawStart,
+                color: boardColor(board),
+                done: record.status === 'held',
+                archived: false,
+                canEdit: false,
+                column: 0,
+                columns: 1
+            }];
+        });
+        return [...taskBlocks, ...meetingBlocks];
     });
 }
 
@@ -123,7 +169,7 @@ export function buildPortfolioPlannerViewModel(
         };
     });
 
-    const plannedKeys = new Set(blocks.map((block) => `${block.boardId}:${block.taskId}`));
+    const plannedKeys = new Set(blocks.filter((block) => block.kind === 'task').map((block) => `${block.boardId}:${block.taskId}`));
     const statusSet = new Set(trayStatuses);
     const groups = new Map<string, PlannerTrayGroup>();
     const sourceRows = ignoreBoardFilters

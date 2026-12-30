@@ -43,6 +43,11 @@
 .control-type[data-control-kind="risks"] { color: var(--control-risk-fg); background: var(--control-risk-bg); }
 .control-type[data-control-kind="decisions"] { color: var(--control-decision-fg); background: var(--control-decision-bg); }
 .control-type[data-control-kind="deliverables"] { color: var(--control-deliverable-fg); background: var(--control-deliverable-bg); }
+.control-type[data-control-kind="meetings"] { color: var(--control-meeting-fg); background: var(--control-meeting-bg); }
+.control-time-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.control-participant-badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.6875rem; font-weight: 500; color: var(--text-secondary); background: var(--bg-secondary); border: 1px solid var(--border-light); }
+.control-external-add { display: flex; gap: 6px; margin-top: 8px; }
+.control-external-add input { flex: 1; min-width: 0; }
 .control-associations > h3 { margin-bottom: 12px; }
 .control-associations .workitem-child-section { margin-top: 24px; }
 .control-record-list { list-style: none; margin: 12px 0 0; padding: 0; }
