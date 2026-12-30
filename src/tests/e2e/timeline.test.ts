@@ -8,6 +8,53 @@ test.describe('timeline', () => {
     await gotoApp(page);
   });
 
+  for (const width of [390, 1280]) test(`event filters use themed panels and validate dates at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await seedPortfolioBoards(page, [{ id: 'events', title: 'Events', hasHandle: true,
+      tasks: [{ id: 1, title: 'Before', status: 'backlog' }] }], { selectedBoardId: 'events' });
+    await renameTaskViaEditor(page, 'Before', 'After');
+    await showTimeline(page);
+    if (width === 390) {
+      await page.locator('#appSettingsBtn').click();
+      await page.getByRole('radio', { name: 'Modern' }).check();
+      await page.keyboard.press('Escape');
+      await toggleTheme(page);
+      await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    }
+    const panel = page.locator('#portfolioTimelinePanel');
+    const trigger = panel.getByRole('button', { name: /Event types/ });
+    await trigger.press('Enter');
+    const menu = page.getByRole('dialog', { name: 'Event types' });
+    await expect(menu).toBeInViewport({ ratio: 0.99 });
+    await expect(menu).toHaveCSS('background-color', await panel.locator('.timeline-controls').evaluate(el => getComputedStyle(el).backgroundColor));
+    const project = menu.getByRole('checkbox', { name: 'Project and settings' });
+    await project.check();
+    await expect(panel.getByRole('article')).toHaveCount(1);
+    await menu.getByRole('checkbox', { name: 'Comments' }).check();
+    await expect(trigger).toContainText('2');
+    await menu.getByRole('button', { name: 'Reset' }).click();
+    await expect(project).not.toBeChecked();
+    await expect(panel.getByRole('article')).toHaveCount(2);
+    await menu.getByRole('button', { name: 'Done' }).click();
+    await expect(trigger).toBeFocused();
+    const from = panel.getByLabel('From', { exact: true });
+    const through = panel.getByLabel('Through', { exact: true });
+    await expect(from).toHaveCSS('border-style', 'solid');
+    await expect(from).toHaveCSS('border-width', '1px');
+    await from.fill('31022026');
+    await through.focus();
+    await expect(panel.getByText(/Enter a valid date/)).toBeVisible();
+    await from.fill('02012026');
+    await through.fill('01012026');
+    await expect(panel.getByRole('alert')).toContainText('end date');
+    await from.fill('01012026');
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+    await expect(through).toHaveValue('01/01/2026');
+    await panel.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(through).toHaveValue('');
+    await expect(panel.getByRole('article')).toHaveCount(2);
+  });
+
   test('restore retry writes a single event and keeps the selected point in the journal', async ({ page }) => {
     await seedPortfolioBoards(page, [{ id: 'retry', title: 'Retry restore', hasHandle: true,
       tasks: [{ id: 1, title: 'Earlier', status: 'backlog' }] }], { selectedBoardId: 'retry' });

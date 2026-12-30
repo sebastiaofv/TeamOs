@@ -11,7 +11,7 @@ import { portfolioActions } from '../commands/portfolioCommands';
 import { getSelectedPortfolioTimelineView } from '../queries/portfolioTimelineViews';
 import { useI18n } from '@/shared/i18n';
 import { FIELDS } from './historyFields';
-import { describeTimelineEvent, describeTimelineEventKind } from './timelineEventText';
+import { describeTimelineEvent } from './timelineEventText';
 
 type I18n = ReturnType<typeof useI18n>;
 
@@ -41,9 +41,7 @@ export function effectSummary({ event }: ActivityEffect, i18n: I18n) {
         return prefix + t(`automations.history.${outcome}`, { rule: t(`automations.${rule}.name`),
             from: valueText(meta?.previousStatus, 'status', 'before', event, i18n), to: valueText(meta?.proposedStatus, 'status', 'after', event, i18n) });
     }
-    const text = describeTimelineEvent(event, language);
-    const summary = text.startsWith(`${kind}:`) ? describeTimelineEventKind(kind, language) + text.slice(kind.length)
-        : text && text !== kind ? text : describeTimelineEventKind(kind, language);
+    const summary = describeTimelineEvent(event, language);
     if (outcome === 'failed' || outcome === 'unchanged') return `${prefix}${summary} · ${t(outcome === 'failed' ? 'timeline.failed' : 'timeline.noChange')}`;
     if (meta?.action === 'done' && meta.roadmapKind === 'sprints') return `${summary} · ${t('timeline.sprintClose')}`;
     if (changes?.status) return `${prefix}${summary} · ${valueText(changes.status.before, 'status', 'before', event, i18n)} → ${valueText(changes.status.after, 'status', 'after', event, i18n)}`;
@@ -66,17 +64,17 @@ function EntityLink({ event }: { event: TimelineEvent }) {
     return record ? <button className="btn btn-compact" onClick={() => openDialog('projectControl', { boardId, recordId: record.id, kind: record.kind })}>{record.id} · {record.title}</button> : <span>{t('timeline.missing')}</span>;
 }
 
-export function ActivityDetail({ item, data }: { item: ActivityEffect; data: BoardData }) {
+export function ActivityDetail({ item, data, showHeading = true }: { item: ActivityEffect; data: BoardData; showHeading?: boolean }) {
     const i18n = useI18n();
     const { t } = i18n;
     const { event, origin, author } = item;
     const changes = useMemo(() => activityChanges(data, item), [data, item]);
     const comment = typeof event.meta?.commentId === 'string' && getComments(data).find(entry => entry.id === event.meta?.commentId);
     return <section className="timeline-effect">
-        <strong>{effectSummary(item, i18n)}</strong>
-        <div className="timeline-meta">{formatTimestamp(event.at)} · {author || t('history.unknown')} · {t(`timeline.${origin}`)}
-            {typeof event.meta?.causeTaskId === 'number' && <> · {t('timeline.trigger', { id: event.meta.causeTaskId })}</>}
-        </div>
+        {showHeading && <div><strong>{effectSummary(item, i18n)}</strong>
+            <div className="timeline-meta">{formatTimestamp(event.at)} · {author || t('history.unknown')} · {t(`timeline.${origin}`)}</div>
+        </div>}
+        {typeof event.meta?.causeTaskId === 'number' && <p>{t('timeline.trigger', { id: event.meta.causeTaskId })}</p>}
         <EntityLink event={event} />
         {comment ? <p>{comment.text}</p> : null}
         {changes.length ? <table><thead><tr><th>{t('history.details')}</th><th>{t('common.before')}</th><th>{t('common.after')}</th></tr></thead>

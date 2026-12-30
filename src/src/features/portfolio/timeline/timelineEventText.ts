@@ -126,5 +126,9 @@ export function describeTimelineEvent(event: TimelineEvent | null | undefined, l
             return translate(language, descriptor.key, { ...values, ...extra });
         }
     }
-    return event.summary;
+    // CLI events can use the internal kind as a prefix. Keep the saved detail
+    // and use the same localised label in the feed, preview and restore prompt.
+    const { kind, summary } = event;
+    if (summary?.startsWith(`${kind}:`)) return describeTimelineEventKind(kind, language) + summary.slice(kind.length);
+    return summary && summary !== kind ? summary : describeTimelineEventKind(kind, language);
 }
