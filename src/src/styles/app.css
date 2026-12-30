@@ -25,4 +25,5 @@
 @import './foundation/theme-dark.css';
 @import './foundation/theme-modern.css';
 @import './app/workspace.css';
+@import './overlays/excel.css';
 @import './foundation/accessibility.css';

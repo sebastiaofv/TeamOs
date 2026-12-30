@@ -175,6 +175,7 @@ export type DialogPropsByName = {
     projectReconciliation: { boardId: string };
     projectControl: { boardId: string; recordId?: string; kind: import('@/domain/projectControl').ControlKind };
     appSettings: null;
+    excelImport: { boardId: string };
     projectSettings: { boardId: string; data: BoardData; readOnly: boolean; onCreate?: (data: BoardData) => Promise<boolean> };
     commandPalette: CommandPaletteProps;
     taskEditor: TaskEditorViewModel;

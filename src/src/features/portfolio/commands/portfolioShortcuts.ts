@@ -306,6 +306,7 @@ export const SHORTCUTS: Shortcut[] = createPortfolioShortcuts();
 
 const SHORTCUT_CONTEXT_BY_DIALOG: Record<DialogName, ShortcutContext> = {
     projectReconciliation: 'roadmapEntityModal',
+    excelImport: 'roadmapEntityModal',
     appSettings: 'appSettingsModal',
     projectSettings: 'roadmapEntityModal',
     projectControl: 'roadmapEntityModal',

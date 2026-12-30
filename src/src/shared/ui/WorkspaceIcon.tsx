@@ -5,7 +5,7 @@ import {
     Ellipsis, Eye, FileText, Flag, FlaskConical, Folder, Gauge, GanttChart, GripVertical, Info, Italic,
     Keyboard, LayoutDashboard, List, LockKeyhole, Palette, Pencil, Play, Plus, Search, Settings,
     ShieldCheck, SlidersHorizontal, SquareCheck, Strikethrough, Table2, Terminal, Timer, Trash2, TriangleAlert,
-    Underline, UserRound, Waypoints, X, Zap, type LucideProps
+    Underline, UserRound, Waypoints, X, Zap, FileSpreadsheet, type LucideProps
 } from 'lucide-react';
 
 const icons = {
@@ -23,7 +23,7 @@ const icons = {
     priority: Flag, archive: Archive, clock: Clock, assign: AtSign, external: ArrowUpRight,
     command: Terminal, activity: Activity, edit: Pencil, delete: Trash2, file: FileText,
     bold: Bold, italic: Italic, underline: Underline, strikethrough: Strikethrough,
-    list: List, palette: Palette
+    list: List, palette: Palette, excel: FileSpreadsheet
 };
 export type WorkspaceIconName = keyof typeof icons;
 

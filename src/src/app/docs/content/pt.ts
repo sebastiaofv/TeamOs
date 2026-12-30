@@ -1,4 +1,5 @@
 import { skillsSection } from './skills';
+import { excelTopic } from './excel';
 import type { DocSection } from '../docsModel';
 
 // Documentação em português (pt-PT). Os ids de secções e tópicos têm de ser
@@ -306,6 +307,7 @@ export const DOCS_PT: DocSection[] = [
                 ],
                 related: ['projects-settings', 'views-filters']
             },
+            excelTopic(true),
             {
                 id: 'projects-transfers',
                 title: 'Copiar e mover entre projetos',

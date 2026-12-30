@@ -1,4 +1,5 @@
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
+import { ExcelDownloads } from '@/features/portfolio/projects/ExcelDownloads';
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useAppStore } from '@/features/portfolio/state/store';
 import { PaletteHelp } from '@/features/portfolio/palette/PaletteHelp';
@@ -153,6 +154,7 @@ function TopicArticle({ topic, onNavigate }: { topic: DocTopic; onNavigate: Navi
             <h1 className="docs-title" id={DOCS_HEADING_ID} tabIndex={-1}>{topic.title}</h1>
             <p className="docs-lead">{topic.summary}</p>
             <div className="docs-body">
+                {topic.id === 'projects-excel' && <ExcelDownloads />}
                 {topic.blocks.map((block, blockIndex) => <Block block={block} onNavigate={onNavigate} key={blockIndex} />)}
             </div>
             {related.length > 0 && (

@@ -2,6 +2,7 @@
 import { createBoardMutationContext, type BoardMutationOptions } from './changePipeline';
 import { createBoardInteractions } from './boardCommands';
 import { createDashboardActions } from './dashboardCommands';
+import { createExcelActions } from './excelCommands';
 import { createTaskActions, type TaskActions } from './taskCommands';
 import { createRoadmapActions } from './roadmapCommands';
 import { createTimelineActions } from './timelineCommands';
@@ -30,7 +31,7 @@ export function createPortfolioMutationActions(options: BoardMutationOptions = {
     const extensions = createWorkitemExtensionActions(context, tasks.movePortfolioTaskToStatus);
     const transfers = createProjectTransferActions(context);
     const settings = createProjectSettingsActions(context);
-    return { ...dashboard, ...tasks, ...roadmap, ...timeline, ...planner, ...interactions, ...extensions, ...transfers, ...settings };
+    return { ...dashboard, ...tasks, ...roadmap, ...timeline, ...planner, ...interactions, ...extensions, ...transfers, ...settings, ...createExcelActions(context) };
 }
 
 export type PortfolioMutationActions = ReturnType<typeof createPortfolioMutationActions>;

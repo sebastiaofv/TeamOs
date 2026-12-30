@@ -23,7 +23,7 @@ export const DOCS_TOPIC_IDS: ReadonlySet<string> = new Set([
     'start-what', 'start-layout', 'start-first-project', 'start-first-flow',
     'agile-principles', 'agile-backlog', 'agile-decomposition', 'agile-sprints',
     'agile-execution', 'agile-review', 'agile-rules',
-    'projects-products', 'projects-settings', 'projects-people', 'projects-tags', 'projects-transfers',
+    'projects-products', 'projects-settings', 'projects-people', 'projects-tags', 'projects-excel', 'projects-transfers',
     'wi-types', 'wi-hierarchy', 'wi-fields', 'wi-acceptance', 'wi-dependencies', 'wi-collab',
     'wf-two', 'wf-states', 'wf-editing', 'wf-board', 'wf-automation',
     'plan-roadmap', 'plan-sprints', 'plan-inheritance', 'plan-calendar', 'plan-day',
