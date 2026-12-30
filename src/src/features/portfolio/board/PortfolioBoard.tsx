@@ -4,8 +4,7 @@ import { boardKeyboardCoordinates } from './boardKeyboardCoordinates';
 import { WorkspaceIcon } from '@/shared/ui/WorkspaceIcon';
 import { pointerOrKeyboardCollision } from '@/shared/ui/dragCollision';
 import { PortfolioQueryControls } from '@/features/portfolio/shell/PortfolioQueryControls';
-import { resetPortfolioFilters, setPortfolioFilter } from '@/features/portfolio/commands/portfolioControls';
-import { getActivePortfolioFilterNames } from '@/domain/portfolioFilters';
+import { setPortfolioFilter } from '@/features/portfolio/commands/portfolioControls';
 import { useLocalToday } from '@/shared/hooks/useLocalToday';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -121,7 +120,6 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
     const { columns, buckets } = useMemo(() => buildPortfolioBoardView({ portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection }, mode, { activeSprintsOnly, today }),
         [portfolioBoards, selectedPortfolioBoardId, portfolioVisibleRows, portfolioFilters, portfolioTimelineSelection, mode, activeSprintsOnly, today]);
     const visibleCount = columns.reduce((sum, col) => sum + (buckets[col.status]?.length || 0), 0);
-    const filtersActive = Boolean(portfolioFilters.search?.trim()) || getActivePortfolioFilterNames(portfolioFilters).length > 0;
     const layout = useBoardColumnLayout(columns.length);
     const activeRow = activeCardId ? rows.find((row) => cardDragId(row) === activeCardId) : null;
 
@@ -181,12 +179,6 @@ function PortfolioBoardView({ state }: { state: BoardViewState }) {
                         )}
                     </div>
                 </div>
-                {columns.length > 0 && visibleCount === 0 && filtersActive && (
-                    <div className="board-empty-context" role="status">
-                        <span>{t('board.noMatchingTasks')}</span>
-                        <button type="button" className="btn" onClick={() => resetPortfolioFilters()}>{t('toolbar.clearAllFilters')}</button>
-                    </div>
-                )}
                 {columns.length > 1 && (
                     <div className="board-mobile-columns" role="tablist" aria-label={t('board.mobileColumnSelect')}>
                         {columns.map((column) => {

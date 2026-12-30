@@ -223,9 +223,13 @@ test.describe('filters and sort', () => {
     await expect(page.locator('#portfolioFiltersPanel')).toContainText('2 filters on');
     await expect(page.locator('#portfolioPriorityFilter')).toHaveClass(/changed/);
 
+    await page.locator('#portfolioPriorityFilter').selectOption('low');
     await page.keyboard.press('Escape');
     await expect(page.locator('#portfolioFiltersPanel')).toHaveCount(0);
     await expect(button).toBeFocused();
+    await expect(page.locator('#portfolioBoard .portfolio-task-card')).toHaveCount(0);
+    await expect(page.locator('#portfolioBoard .portfolio-column').first()).toBeVisible();
+    await expect(page.locator('#portfolioBoard').getByRole('button', { name: 'Clear all', exact: true })).toHaveCount(0);
 
     await expect(tags).toHaveCount(0);
     await openFiltersPanel(page);
